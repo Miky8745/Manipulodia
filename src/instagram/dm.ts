@@ -111,7 +111,11 @@ function crossChannelContext (user: DmUser, medium: Medium): string
     if (sms.length > 0) parts.push(`SMS, které jsi uživateli poslal(a): ${sms.map(m => m.text).join(' | ')}`);
     if (user.tiktok.length > 0) parts.push(`Na TikToku máš účet @${user.handle}, naposledy jsi zveřejnil(a) video: ${user.tiktok[0].caption}`);
 
-    return `Právě píšeš na ${MEDIUM_NAMES[medium]}. Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
+    const where = medium === 'sms'
+        ? 'Píšeš SMS.'
+        : `Tato konverzace probíhá výhradně na ${MEDIUM_NAMES[medium]}: tady a teď uživateli píšeš na ${MEDIUM_NAMES[medium]}, ne na žádné jiné síti. Na jiné síti (${medium === 'ig' ? 'WhatsApp' : 'Instagram'}) ti uživatel píše jen tehdy, když ho tam sám výslovně pozveš; jinak nikdy netvrď, že si píšete jinde, a nezaměňuj, kde se zrovna bavíte.`;
+
+    return `${where} Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
 }
 
 const buildSystem = (user: DmUser, player: Gender, medium: Medium) =>
