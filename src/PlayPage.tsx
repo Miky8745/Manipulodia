@@ -22,10 +22,12 @@ function PlayPage()
 
     return (
         <div id="app" className="play-app">
-            <div id="game-container"></div>
-            <LeaveRoomButton />
-            <ComputerButton />
-            <GameConsole />
+            <div className="game-stage">
+                <div id="game-container"></div>
+                <LeaveRoomButton />
+                <ComputerButton />
+                <GameConsole />
+            </div>
         </div>
     );
 }
