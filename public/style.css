@@ -985,7 +985,7 @@ body {
     background: rgba(127, 216, 255, 0.92);
     color: #04293a;
     padding: 6px 14px;
-    font-size: 0.6em;
+    font-size: 0.85em;
     letter-spacing: 1px;
     border: 2px solid rgba(3, 12, 22, 0.85);
 }
@@ -993,7 +993,7 @@ body {
 .dialog-text {
     min-height: 68px;
     color: #e8fbff;
-    font-size: 0.72em;
+    font-size: 1em;
     line-height: 1.8;
     letter-spacing: 0.5px;
     text-shadow: 0 0 6px rgba(127, 216, 255, 0.5);

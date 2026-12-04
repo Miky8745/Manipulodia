@@ -6,6 +6,8 @@ import spaceEntresText from '../../../bounding_boxes/space_entres.txt?raw';
 import catPettingText from '../../../bounding_boxes/cat_petting.txt?raw';
 import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 
+import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
+
 export interface BorderBox
 {
     x: number;
@@ -31,6 +33,7 @@ export interface SceneBorders
     main: BorderBox[];
     roomTrigger: BorderBox;
     classEntry: BorderBox;
+    classIndoor: BorderBox[];
     house1: BorderBox[];
     spaceEntres: BorderBox[];
     catPetting: BorderBox[];
@@ -43,6 +46,7 @@ export function loadSceneBorders (): SceneBorders
         main: parseBorders(bordersText),
         roomTrigger: parseBorders(roomTriggerText)[0],
         classEntry: parseBorders(classEntryText)[0],
+        classIndoor: parseBorders(classIndoorText),
         house1: parseBorders(house1BordersText),
         spaceEntres: parseBorders(spaceEntresText),
         catPetting: parseBorders(catPettingText),
