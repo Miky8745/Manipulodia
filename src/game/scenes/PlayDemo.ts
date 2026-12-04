@@ -33,6 +33,7 @@ const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
 const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
+const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
 
 type Character = 'tadeas' | 'zena' | 'alzak' | 'lukas' | 'mikulas' | 'ondra' | 'prusa' | 'robot' | 'stepan' | 'tomas';
@@ -303,9 +304,16 @@ export class PlayDemo extends Scene
         EventBus.emit('computer-zone', this.atComputer);
     }
 
+    // Outside: 1x, in the house: 3x, in the classroom: 2x.
+    private characterScaleMultiplier ()
+    {
+        if (this.inClass) return CLASS_CHARACTER_SCALE_MULTIPLIER;
+        return this.inRoom ? ROOM_CHARACTER_SCALE_MULTIPLIER : 1;
+    }
+
     private applyCharacterScale ()
     {
-        const targetHeight = this.inRoom ? TARGET_CHARACTER_HEIGHT * ROOM_CHARACTER_SCALE_MULTIPLIER : TARGET_CHARACTER_HEIGHT;
+        const targetHeight = TARGET_CHARACTER_HEIGHT * this.characterScaleMultiplier();
         this.player.setScale(targetHeight / CONTENT_HEIGHT[this.character]);
     }
 
@@ -330,7 +338,7 @@ export class PlayDemo extends Scene
 
     private canStandAt (x: number, y: number)
     {
-        const footOffset = this.inRoom ? FOOT_OFFSET * ROOM_CHARACTER_SCALE_MULTIPLIER : FOOT_OFFSET;
+        const footOffset = FOOT_OFFSET * this.characterScaleMultiplier();
         return !this.isInsideBorder(x, y + footOffset);
     }
 
