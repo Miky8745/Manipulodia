@@ -8,6 +8,7 @@ import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
 import classExitText from '/src/bounding_boxes/exit_classarea.txt?raw';
+import spawnText from '/src/bounding_boxes/spawn.txt?raw';
 
 export interface BorderBox
 {
@@ -36,6 +37,7 @@ export interface SceneBorders
     classEntry: BorderBox;
     classIndoor: BorderBox[];
     classExit: BorderBox[];
+    spawn?: BorderBox;
     house1: BorderBox[];
     spaceEntres: BorderBox[];
     catPetting: BorderBox[];
@@ -50,6 +52,7 @@ export function loadSceneBorders (): SceneBorders
         classEntry: parseBorders(classEntryText)[0],
         classIndoor: parseBorders(classIndoorText),
         classExit: parseBorders(classExitText),
+        spawn: parseBorders(spawnText)[0],
         house1: parseBorders(house1BordersText),
         spaceEntres: parseBorders(spaceEntresText),
         catPetting: parseBorders(catPettingText),
