@@ -4,7 +4,6 @@ import { GameConsole } from './GameConsole';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { ComputerButton } from './ComputerButton';
 import { OnlineWorldButton } from './OnlineWorldButton';
-import { InstagramButton } from './InstagramButton';
 import { StoryDialogBox } from './StoryDialogBox';
 import { PetCatButton } from './PetCatButton';
 
@@ -31,7 +30,6 @@ function PlayPage()
                 <LeaveRoomButton />
                 <ComputerButton />
                 <OnlineWorldButton />
-                <InstagramButton />
                 <StoryDialogBox />
                 <PetCatButton />
                 <GameConsole />
