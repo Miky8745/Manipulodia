@@ -102,7 +102,10 @@ export function useDmThreads (player: Gender)
             if (!response.ok || !response.body)
             {
                 const raw = await response.text().catch(() => '');
-                let message = raw || `Chyba ${response.status}`;
+                // An empty 500/502 means the dev proxy could not reach the API server (it is not running).
+                let message = raw || (response.status >= 500
+                    ? `AI server neběží (chyba ${response.status}). Doplň API_KEY do .env a spusť „npm run dev:all“.`
+                    : `Chyba ${response.status}`);
                 try { message = JSON.parse(raw).error || message; } catch { /* not JSON */ }
                 throw new Error(message);
             }
