@@ -5,6 +5,7 @@ import backgroundUrl from '../../sprites/main.jpg';
 import roomBackgroundUrl from '../../sprites/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
+import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D,M';
@@ -73,6 +74,7 @@ export class PlayDemo extends Scene
 
     private inRoom = false;
     private roomTrigger!: BorderBox;
+    private house1Borders: BorderBox[] = [];
 
     constructor ()
     {
@@ -103,6 +105,7 @@ export class PlayDemo extends Scene
 
         this.borders = parseBorders(bordersText);
         this.roomTrigger = parseBorders(roomTriggerText)[0];
+        this.house1Borders = parseBorders(house1BordersText);
 
         for (const character of ['tadeas', 'zena'] as Character[])
         {
@@ -207,7 +210,7 @@ export class PlayDemo extends Scene
         this.background.setTexture('room-background');
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
         this.background.setScale(this.backgroundScale);
-        this.borders = [];
+        this.borders = this.house1Borders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
     }
 
