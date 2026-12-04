@@ -1,6 +1,9 @@
 import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/tadeas.png';
 import zenaSheetUrl from '../../sprites/tadeas-zena.png';
+import { EventBus } from '../EventBus';
+
+const CAPTURED_KEYS = 'W,A,S,D,M';
 
 const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
@@ -70,6 +73,17 @@ export class PlayDemo extends Scene
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
         this.input.keyboard!.on('keydown-M', () => this.toggleCharacter());
+
+        const onConsoleToggle = (open: boolean) =>
+        {
+            const keyboard = this.input.keyboard!;
+            keyboard.enabled = !open;
+            if (open) keyboard.removeCapture(CAPTURED_KEYS);
+            else keyboard.addCapture(CAPTURED_KEYS);
+        };
+
+        EventBus.on('console-toggle', onConsoleToggle);
+        this.events.once('shutdown', () => EventBus.off('console-toggle', onConsoleToggle));
     }
 
     private applyCharacterScale ()
