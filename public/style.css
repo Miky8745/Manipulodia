@@ -108,6 +108,49 @@ body {
     position: relative;
 }
 
+.leave-room-button {
+    position: absolute;
+    top: 72px;
+    left: 248px;
+    z-index: 10;
+    width: 150px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background-color: #e5383b;
+    color: #fff5f0;
+    border: none;
+    cursor: pointer;
+    font-family: "Press Start 2p", monospace;
+    font-size: 0.6em;
+    line-height: 1;
+    letter-spacing: 1px;
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve. */
+    clip-path: polygon(
+        0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
+        140px 0, 145px 0, 145px 5px, 150px 5px, 150px 10px,
+        150px 36px, 150px 41px, 145px 41px, 145px 46px, 140px 46px,
+        10px 46px, 5px 46px, 5px 41px, 0 41px, 0 36px
+    );
+    /* Hard, flat offset silhouette (no gradient/bevel) that follows the
+       stepped shape, for a pixel-art "pressed into the page" look. */
+    filter: drop-shadow(3px 3px 0 #6a0a10);
+    transition: none;
+}
+
+.leave-room-button:hover {
+    background-color: #ff5a5a;
+}
+
+.leave-room-button:active {
+    background-color: #b3161b;
+    filter: none;
+    transform: translate(3px, 3px);
+}
+
 .game-console {
     position: absolute;
     left: 16px;

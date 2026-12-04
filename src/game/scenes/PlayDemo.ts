@@ -13,6 +13,7 @@ const CAPTURED_KEYS = 'W,A,S,D,M';
 const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
 const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
+const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 
 type Character = 'tadeas' | 'zena';
 type Facing = 'down' | 'up' | 'left';
@@ -74,6 +75,7 @@ export class PlayDemo extends Scene
 
     private inRoom = false;
     private roomTrigger!: BorderBox;
+    private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
 
     constructor ()
@@ -103,7 +105,8 @@ export class PlayDemo extends Scene
         this.backgroundScale = Math.max(width / this.background.width, height / this.background.height);
         this.background.setScale(this.backgroundScale);
 
-        this.borders = parseBorders(bordersText);
+        this.mainBorders = parseBorders(bordersText);
+        this.borders = this.mainBorders;
         this.roomTrigger = parseBorders(roomTriggerText)[0];
         this.house1Borders = parseBorders(house1BordersText);
 
@@ -159,11 +162,22 @@ export class PlayDemo extends Scene
 
         EventBus.on('console-toggle', onConsoleToggle);
         this.events.once('shutdown', () => EventBus.off('console-toggle', onConsoleToggle));
+
+        const onLeaveRoomRequest = () =>
+        {
+            if (this.inRoom) this.leaveRoom();
+        };
+
+        EventBus.on('leave-room-request', onLeaveRoomRequest);
+        this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
+
+        EventBus.emit('room-state', this.inRoom);
     }
 
     private applyCharacterScale ()
     {
-        this.player.setScale(TARGET_CHARACTER_HEIGHT / CONTENT_HEIGHT[this.character]);
+        const targetHeight = this.inRoom ? TARGET_CHARACTER_HEIGHT * ROOM_CHARACTER_SCALE_MULTIPLIER : TARGET_CHARACTER_HEIGHT;
+        this.player.setScale(targetHeight / CONTENT_HEIGHT[this.character]);
     }
 
     private toggleCharacter ()
@@ -201,7 +215,8 @@ export class PlayDemo extends Scene
 
     private canStandAt (x: number, y: number)
     {
-        return !this.isInsideBorder(x, y + FOOT_OFFSET);
+        const footOffset = this.inRoom ? FOOT_OFFSET * ROOM_CHARACTER_SCALE_MULTIPLIER : FOOT_OFFSET;
+        return !this.isInsideBorder(x, y + footOffset);
     }
 
     private enterRoom ()
@@ -212,6 +227,27 @@ export class PlayDemo extends Scene
         this.background.setScale(this.backgroundScale);
         this.borders = this.house1Borders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+        this.applyCharacterScale();
+        EventBus.emit('room-state', true);
+    }
+
+    private leaveRoom ()
+    {
+        this.inRoom = false;
+        this.background.setTexture('background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        this.borders = this.mainBorders;
+
+        // Step back out just below the door so the trigger doesn't fire again immediately.
+        const exitPoint = this.toScreenCoords(
+            this.roomTrigger.x + this.roomTrigger.width / 2,
+            this.roomTrigger.y + this.roomTrigger.height + 20
+        );
+        this.player.setPosition(exitPoint.x, exitPoint.y);
+
+        this.applyCharacterScale();
+        EventBus.emit('room-state', false);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,

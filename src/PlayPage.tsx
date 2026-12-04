@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import StartPlayGame from './game/playMain';
 import { GameConsole } from './GameConsole';
+import { LeaveRoomButton } from './LeaveRoomButton';
 
 function PlayPage()
 {
@@ -21,6 +22,7 @@ function PlayPage()
     return (
         <div id="app" className="play-app">
             <div id="game-container"></div>
+            <LeaveRoomButton />
             <GameConsole />
         </div>
     );
