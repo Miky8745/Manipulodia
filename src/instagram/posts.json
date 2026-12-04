@@ -1,0 +1,72 @@
+[
+  {
+    "id": "tadeas", "name": "Tadeáš",
+    "look": "a bearded man in his 30s wearing a beige bucket hat with a small red patch, a cream t-shirt with dark patches and brown trousers",
+    "post": { "caption": "Klid na lavičce po dlouhém dni ☕ #park #pohoda", "likes": 128, "comments": 14, "time": "před 2 hodinami", "scene": "sitting on a wooden park bench at golden hour, smiling, holding a paper coffee cup, candid photo" },
+    "reel": { "caption": "Procházka lesem, jen já a ticho 🌲", "audio": "originální zvuk", "scene": "walking along a forest path, backlit by the sun, handheld vertical video frame" },
+    "story": { "caption": "Dneska zase v parku 🌳", "scene": "taking a selfie in front of a playground at dusk" }
+  },
+  {
+    "id": "zena", "name": "Zuzka",
+    "look": "a young woman with long wavy dark brown hair in a low braid, a beige bucket hat, a cream short-sleeve shirt, dark brown shorts and tan boots",
+    "post": { "caption": "Nový den, nová výprava ✨ #explore", "likes": 241, "comments": 32, "time": "před 3 hodinami", "scene": "standing on a hilltop viewpoint at sunrise, looking over a misty valley, natural light photo" },
+    "reel": { "caption": "Vyšlapaná cesta, nejlepší výhled 🥾", "audio": "Dobrodružství · Zuzka", "scene": "hiking on a mountain trail, laughing, vertical smartphone video frame" },
+    "story": { "caption": "Snídaně v přírodě 🍳", "scene": "cooking breakfast on a small camping stove outdoors, morning light" }
+  },
+  {
+    "id": "alzak", "name": "Alzák",
+    "look": "a friendly green alien creature with big round eyes and a small antenna bump on its head, wearing a grey vest, realistic practical-effects creature",
+    "post": { "caption": "Na Zemi to mají fajn 👽 #pozemšťané", "likes": 512, "comments": 61, "time": "před 5 hodinami", "scene": "browsing fruit at a sunny farmers market, curious expression, candid street photo" },
+    "reel": { "caption": "Můj první den ve městě 🛸", "audio": "originální zvuk", "scene": "riding an escalator in a shopping mall, vertical smartphone video frame" },
+    "story": { "caption": "Ochutnávám pizzu 🍕", "scene": "holding a slice of pizza in a pizzeria, selfie angle" }
+  },
+  {
+    "id": "lukas", "name": "Lukáš",
+    "look": "a young man with messy brown hair and red-framed glasses wearing a purple suit",
+    "post": { "caption": "Meeting za mnou, káva přede mnou ☕💜 #outfit", "likes": 187, "comments": 19, "time": "před 4 hodinami", "scene": "standing in a modern office lobby with a coffee, confident pose, fashion photo" },
+    "reel": { "caption": "Outfit check 💜", "audio": "Sound of the day", "scene": "walking down a city street in a stylish way, vertical smartphone video frame" },
+    "story": { "caption": "Pondělní nálada 😎", "scene": "mirror selfie in a hallway, adjusting glasses" }
+  },
+  {
+    "id": "mikulas", "name": "Mikuláš",
+    "look": "a man with swept light-brown hair wearing a cream trench coat and a black tie",
+    "post": { "caption": "Podzimní procházka městem 🍂 #street", "likes": 96, "comments": 8, "time": "včera", "scene": "walking through a city square in autumn, fallen leaves, soft overcast light, street photography" },
+    "reel": { "caption": "Ráno v ulicích 🚶", "audio": "originální zvuk", "scene": "crossing a pedestrian crossing at morning rush, vertical smartphone video frame" },
+    "story": { "caption": "Dobré ráno ☀️", "scene": "reading a newspaper at a café terrace" }
+  },
+  {
+    "id": "ondra", "name": "Ondra",
+    "look": "a man with dark tousled hair and a mustache wearing a red racing team jacket with headphones around his neck",
+    "post": { "caption": "Víkend na okruhu 🏁 #závody", "likes": 403, "comments": 47, "time": "před 6 hodinami", "scene": "standing in a racing pit lane with cars blurred behind, headphones around neck, sports photography" },
+    "reel": { "caption": "Zvuk motorů = nejlepší hudba 🔊", "audio": "Engine Sounds", "scene": "watching a race car pass by on a track, vertical smartphone video frame" },
+    "story": { "caption": "Pit stop ⛽", "scene": "selfie in a garage next to a race car" }
+  },
+  {
+    "id": "prusa", "name": "Průša",
+    "look": "a bearded man with glasses wearing a grey flat cap and a black t-shirt with orange text print",
+    "post": { "caption": "Další tisk hotový 🛠️ #maker #3Dprint", "likes": 689, "comments": 74, "time": "před hodinou", "scene": "in a workshop holding a freshly 3D-printed object, 3D printers running behind him, warm light, candid photo" },
+    "reel": { "caption": "Takhle vzniká první vrstva 🖨️", "audio": "Workshop vibes", "scene": "close-up of a 3D printer laying the first layer, his hands adjusting it, vertical smartphone video frame" },
+    "story": { "caption": "V dílně to žije 🔧", "scene": "selfie in a workshop with tools on the wall" }
+  },
+  {
+    "id": "robot", "name": "Robot",
+    "look": "a sleek humanoid robot with white and grey armor panels, a black head with a glowing cyan visor and orange lettering on its chest",
+    "post": { "caption": "Dnes jsem se naučil nový trik 🤖 #AI", "likes": 842, "comments": 120, "time": "před 8 hodinami", "scene": "standing in a bright modern laboratory beside a window, looking at a tablet, cinematic documentary photo" },
+    "reel": { "caption": "Dokážu i tančit 💃", "audio": "Electro Beat", "scene": "dancing in an empty warehouse, dynamic pose, vertical video frame" },
+    "story": { "caption": "Nabíjím baterky 🔋", "scene": "sitting at a charging station in a lab, soft blue light" }
+  },
+  {
+    "id": "stepan", "name": "Štěpán",
+    "look": "a bearded man with dark hair tied in a man bun wearing a blue knit sweater",
+    "post": { "caption": "Víkend u vody 🌊 #chill", "likes": 154, "comments": 21, "time": "před 7 hodinami", "scene": "sitting on a wooden dock by a calm lake at sunset, relaxed, golden hour photo" },
+    "reel": { "caption": "Ráno na jezeře 🛶", "audio": "Lake Morning", "scene": "paddling a canoe on a misty lake at dawn, vertical smartphone video frame" },
+    "story": { "caption": "Táborák 🔥", "scene": "sitting by a campfire at night, warm firelight on his face" }
+  },
+  {
+    "id": "tomas", "name": "Tomáš",
+    "look": "a young man with short brown hair wearing a colorful patterned jacket over a yellow shirt and navy trousers",
+    "post": { "caption": "Barvy dělají den 🎨 #streetart", "likes": 275, "comments": 38, "time": "před 9 hodinami", "scene": "posing in front of a vibrant street-art mural in a city alley, bright daylight, fashion photo" },
+    "reel": { "caption": "Co vy na to? 🎨", "audio": "originální zvuk", "scene": "walking past colorful murals, turning to the camera, vertical smartphone video frame" },
+    "story": { "caption": "Nová kapela 🎧", "scene": "listening to music with headphones on a city rooftop at dusk" }
+  }
+]
