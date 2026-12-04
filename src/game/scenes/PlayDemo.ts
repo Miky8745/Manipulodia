@@ -232,6 +232,16 @@ export class PlayDemo extends Scene
         EventBus.on('leave-room-request', onLeaveRoomRequest);
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
 
+        // Coming back from /computerhouse (?dum=1): resume inside the house, at the computer.
+        if (new URLSearchParams(window.location.search).get('dum') === '1')
+        {
+            this.applyEnterRoom();
+            // Pick the first computer zone whose centre isn't blocked by furniture.
+            const spots = this.spaceEntres.map(z => this.toScreenCoords(z.x + z.width / 2, z.y + z.height / 2));
+            const spot = spots.find(p => this.canStandAt(p.x, p.y)) ?? spots[0];
+            if (spot) this.player.setPosition(spot.x, spot.y);
+        }
+
         EventBus.emit('room-state', this.inRoom);
         EventBus.emit('computer-zone', this.atComputer);
     }
