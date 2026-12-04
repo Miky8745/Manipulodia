@@ -76,4 +76,3 @@
 .ig-dm-input button { background: none; border: 0; color: #0095f6; font-weight: 600; cursor: pointer; }
 .ig-dm-input button:disabled { opacity: .4; cursor: default; }
 
-.ig-sms-toast { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 60; background: rgba(28,28,30,.95); color: #fff; padding: 10px 16px; border-radius: 14px; font-size: 14px; box-shadow: 0 4px 16px rgba(0,0,0,.35); cursor: pointer; }
