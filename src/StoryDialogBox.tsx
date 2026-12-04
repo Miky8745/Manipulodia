@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EventBus } from './game/EventBus';
 import { CHARACTERS, isCharacterId } from './characters';
 import '@fontsource/press-start-2p/latin-ext-400.css';
@@ -21,6 +21,11 @@ export function StoryDialogBox ()
     const [state, setState] = useState<StoryDialogState>({ open: false });
     const [active, setActive] = useState(false);
     const [answer, setAnswer] = useState('');
+    const inputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (state.open && state.askOpenAnswer && !state.busy) inputRef.current?.focus();
+    }, [state.open, state.askOpenAnswer, state.busy]);
 
     useEffect(() => {
         const onState = (next: StoryDialogState) => { setState(next); setAnswer(''); };
@@ -71,6 +76,7 @@ export function StoryDialogBox ()
             {state.askOpenAnswer && (
                 <div className="dialog-answer-row">
                     <input
+                        ref={inputRef}
                         type="text"
                         className="dialog-answer-input"
                         value={answer}

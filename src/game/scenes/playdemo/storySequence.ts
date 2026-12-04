@@ -49,6 +49,7 @@ export class StorySequence
     private dedaFinished = false;
     private dedaTimer?: Phaser.Time.TimerEvent;
     private dedaConversation: ChatMessage[] = [];
+    private awaitingNarratorDismiss = false;
 
     constructor (private host: StorySequenceHost)
     {
@@ -94,6 +95,7 @@ export class StorySequence
         this.storyImageSprite = image;
         this.dedaStarted = false;
         this.dedaFinished = false;
+        this.awaitingNarratorDismiss = false;
         backdrop.setInteractive();
         backdrop.on('pointerdown', () => this.advance());
 
@@ -113,16 +115,24 @@ export class StorySequence
 
     // Click/Esc/Enter/Space while the story picture is up: dismiss the
     // dialog and kick off the grandfather reveal. Once that cycle has
-    // started it runs to completion on its own timers — further presses
-    // are ignored so an eager click can't skip past deda3. Once the
-    // reveal reaches deda3 the player is talking to the old man and the
-    // conversation loops indefinitely — there is currently no way to
-    // close it from here; that will come from an AI tool call later.
+    // started it runs to completion on its own timers, except for the
+    // narrator line, which waits for the player to dismiss it — so an
+    // eager click can't skip past deda3. Once the reveal reaches deda3
+    // the player is talking to the old man and the conversation loops
+    // indefinitely — there is currently no way to close it from here;
+    // that will come from an AI tool call later.
     advance ()
     {
         if (!this.storyImage) return;
 
         if (this.dedaFinished) return;
+
+        if (this.awaitingNarratorDismiss)
+        {
+            this.awaitingNarratorDismiss = false;
+            this.playDedaFrame(2);
+            return;
+        }
 
         if (this.dedaStarted) return;
 
@@ -164,6 +174,8 @@ export class StorySequence
                 speaker: 'Vypravěč',
                 text: 'Postarší muž snižuje vzdálenost mezi vámi a ním'
             });
+            this.awaitingNarratorDismiss = true;
+            return;
         }
         else
         {
@@ -187,6 +199,7 @@ export class StorySequence
         this.dedaStarted = false;
         this.dedaFinished = false;
         this.dedaConversation = [];
+        this.awaitingNarratorDismiss = false;
 
         if (!this.storyImage) return;
 
