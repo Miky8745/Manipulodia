@@ -17,6 +17,3 @@
 .ig-body { padding: 0 12px 14px; font-size: 14px; line-height: 1.4; }
 .ig-muted { color: #8e8e8e; font-size: 12px; margin-top: 4px; }
 .ig-nav { position: sticky; bottom: 0; margin-top: auto; background: #fff; border-top: 1px solid #dbdbdb; display: flex; justify-content: space-around; align-items: center; height: 50px; }
-.ig-open-button { position: absolute; bottom: 16px; left: 16px; z-index: 10; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,0.8); border-radius: 14px; background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5); color: #fff; cursor: pointer; text-decoration: none; }
-.ig-open-button:hover { filter: brightness(1.12); }
-.ig-open-button:active { transform: translate(2px, 2px); }

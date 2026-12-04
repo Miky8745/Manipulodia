@@ -46,6 +46,7 @@ export class PlayDemo extends Scene
     private transitioning = false;
     private atComputer = false;
     private inOnlineWorld = false;
+    private instagramHotspot?: Phaser.GameObjects.Rectangle;
     private roomTrigger!: BorderBox;
     private classEntry!: BorderBox;
     // The classroom reuses the "inside a room" state (inRoom stays true) and just swaps the picture.
@@ -302,11 +303,32 @@ export class PlayDemo extends Scene
         this.background.setScale(this.backgroundScale);
         EventBus.emit('computer-zone', false);
         EventBus.emit('online-world-state', true);
+        this.createInstagramHotspot();
+    }
+
+    // Clickable area over the Instagram tile (icon + label) in internet.jpg,
+    // in original image pixels; opens the /instagram side page.
+    private createInstagramHotspot ()
+    {
+        const tile = { x: 562, y: 174, width: 141, height: 185 };
+        const topLeft = this.toScreenCoords(tile.x, tile.y);
+        const w = tile.width * this.backgroundScale;
+        const h = tile.height * this.backgroundScale;
+
+        this.instagramHotspot?.destroy();
+        this.instagramHotspot = this.add.rectangle(topLeft.x + w / 2, topLeft.y + h / 2, w, h, 0xffffff, 0)
+            .setDepth(50)
+            .setInteractive({ useHandCursor: true });
+        this.instagramHotspot.on('pointerover', () => this.instagramHotspot?.setFillStyle(0xffffff, 0.18));
+        this.instagramHotspot.on('pointerout', () => this.instagramHotspot?.setFillStyle(0xffffff, 0));
+        this.instagramHotspot.on('pointerdown', () => { window.location.href = '/instagram'; });
     }
 
     private applyLeaveOnlineWorld ()
     {
         this.inOnlineWorld = false;
+        this.instagramHotspot?.destroy();
+        this.instagramHotspot = undefined;
         this.player.setVisible(true);
         this.background.setTexture('room-background');
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
