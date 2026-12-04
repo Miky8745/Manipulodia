@@ -126,7 +126,7 @@ export class PlayDemo extends Scene
     private rampaZones: BorderBox[] = [];
     private atRampa = false;
     private storyImage?: Phaser.GameObjects.Container;
-    private petButton!: Phaser.GameObjects.Text;
+    private catButtonShown = false;
     private meowText!: Phaser.GameObjects.Text;
 
     constructor ()
@@ -195,20 +195,14 @@ export class PlayDemo extends Scene
         this.player = this.add.sprite(width / 2, height / 2, this.character, 0);
         this.applyCharacterScale();
 
-        // "Pohladit" button shown above the player while standing in a cat_petting zone.
-        const pixelFont = '"Press Start 2P", monospace';
-        this.petButton = this.add.text(0, 0, 'Pohladit', {
-            fontFamily: pixelFont,
-            fontSize: '12px',
-            color: '#04293a',
-            backgroundColor: '#7fd8ff',
-            padding: { x: 8, y: 6 }
-        }).setOrigin(0.5, 1).setDepth(500).setVisible(false)
-            .setInteractive({ useHandCursor: true });
-        this.petButton.on('pointerdown', () => this.showMeow());
+        // The "Pohladit" button is an HTML component (PetCatButton) driven by 'cat-zone'
+        // events; it asks for a pet through 'cat-pet-request'.
+        const onCatPetRequest = () => { if (this.catButtonShown) this.showMeow(); };
+        EventBus.on('cat-pet-request', onCatPetRequest);
+        this.events.once('shutdown', () => EventBus.off('cat-pet-request', onCatPetRequest));
 
         this.meowText = this.add.text(0, 0, 'meow', {
-            fontFamily: pixelFont,
+            fontFamily: '"Press Start 2P", monospace',
             fontSize: '16px',
             color: '#ffffff',
             stroke: '#000000',
@@ -329,7 +323,7 @@ export class PlayDemo extends Scene
     private transition (swap: () => void)
     {
         this.transitioning = true;
-        this.petButton.setVisible(false);
+        this.setCatButton(false);
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
 
@@ -366,7 +360,7 @@ export class PlayDemo extends Scene
     {
         this.tweens.killTweensOf(this.meowText);
         this.meowText
-            .setPosition(this.player.x, this.petButton.y - this.petButton.height - 6)
+            .setPosition(this.player.x, this.player.y - this.player.displayHeight / 2 - 80)
             .setAlpha(1)
             .setVisible(true);
         this.tweens.add({
@@ -401,6 +395,7 @@ export class PlayDemo extends Scene
 
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
+
         this.petButton.setVisible(false);
 
         if (dialog)
@@ -412,6 +407,7 @@ export class PlayDemo extends Scene
                 character: this.character
             });
         }
+        this.setCatButton(false);
     }
 
     private closeStoryImage ()
@@ -441,11 +437,19 @@ export class PlayDemo extends Scene
         const atCat = this.inRoom
             && this.catZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
 
-        if (atCat)
-        {
-            this.petButton.setPosition(this.player.x, this.player.y - this.player.displayHeight / 2 - 8);
-        }
-        this.petButton.setVisible(atCat);
+        this.setCatButton(atCat);
+    }
+
+    // Tell the HTML button where to float (just above the player's head) and whether to show.
+    private setCatButton (visible: boolean)
+    {
+        if (!visible && !this.catButtonShown) return;
+        this.catButtonShown = visible;
+        EventBus.emit('cat-zone', {
+            visible,
+            x: this.player.x,
+            y: this.player.y - this.player.displayHeight / 2
+        });
     }
 
     private applyEnterRoom ()
