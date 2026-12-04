@@ -7,6 +7,7 @@ import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
 import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
 import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
+import catPettingText from '../../bounding_boxes/cat_petting.txt?raw';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D,M';
@@ -92,6 +93,9 @@ export class PlayDemo extends Scene
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
+    private catZones: BorderBox[] = [];
+    private petButton!: Phaser.GameObjects.Text;
+    private meowText!: Phaser.GameObjects.Text;
 
     constructor ()
     {
@@ -125,6 +129,7 @@ export class PlayDemo extends Scene
         this.roomTrigger = parseBorders(roomTriggerText)[0];
         this.house1Borders = parseBorders(house1BordersText);
         this.spaceEntres = parseBorders(spaceEntresText);
+        this.catZones = parseBorders(catPettingText);
 
         for (const character of CHARACTER_ORDER)
         {
@@ -135,6 +140,26 @@ export class PlayDemo extends Scene
 
         this.player = this.add.sprite(width / 2, height / 2, this.character, 0);
         this.applyCharacterScale();
+
+        // "Pohladit" button shown above the player while standing in a cat_petting zone.
+        const pixelFont = '"Press Start 2P", monospace';
+        this.petButton = this.add.text(0, 0, 'Pohladit', {
+            fontFamily: pixelFont,
+            fontSize: '12px',
+            color: '#04293a',
+            backgroundColor: '#7fd8ff',
+            padding: { x: 8, y: 6 }
+        }).setOrigin(0.5, 1).setDepth(500).setVisible(false)
+            .setInteractive({ useHandCursor: true });
+        this.petButton.on('pointerdown', () => this.showMeow());
+
+        this.meowText = this.add.text(0, 0, 'meow', {
+            fontFamily: pixelFont,
+            fontSize: '16px',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 4
+        }).setOrigin(0.5, 1).setDepth(501).setVisible(false);
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
         this.input.keyboard!.on('keydown-M', () => this.toggleCharacter());
@@ -254,6 +279,7 @@ export class PlayDemo extends Scene
     private transition (swap: () => void)
     {
         this.transitioning = true;
+        this.petButton.setVisible(false);
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
 
@@ -274,6 +300,35 @@ export class PlayDemo extends Scene
     private leaveRoom ()
     {
         this.transition(() => this.applyLeaveRoom());
+    }
+
+    private showMeow ()
+    {
+        this.tweens.killTweensOf(this.meowText);
+        this.meowText
+            .setPosition(this.player.x, this.petButton.y - this.petButton.height - 6)
+            .setAlpha(1)
+            .setVisible(true);
+        this.tweens.add({
+            targets: this.meowText,
+            y: this.meowText.y - 24,
+            alpha: 0,
+            duration: 1200,
+            ease: 'Quad.easeOut',
+            onComplete: () => this.meowText.setVisible(false)
+        });
+    }
+
+    private updatePetButton ()
+    {
+        const atCat = this.inRoom
+            && this.catZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+
+        if (atCat)
+        {
+            this.petButton.setPosition(this.player.x, this.player.y - this.player.displayHeight / 2 - 8);
+        }
+        this.petButton.setVisible(atCat);
     }
 
     private applyEnterRoom ()
@@ -521,5 +576,7 @@ export class PlayDemo extends Scene
                 EventBus.emit('computer-zone', atComputer);
             }
         }
+
+        this.updatePetButton();
     }
 }
