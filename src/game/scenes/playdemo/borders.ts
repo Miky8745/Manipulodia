@@ -1,0 +1,51 @@
+import bordersText from '../../../bounding_boxes/borders.txt?raw';
+import roomTriggerText from '../../../bounding_boxes/room.txt?raw';
+import classEntryText from '../../../bounding_boxes/class_entry.txt?raw';
+import house1BordersText from '../../../bounding_boxes/house_1.txt?raw';
+import spaceEntresText from '../../../bounding_boxes/space_entres.txt?raw';
+import catPettingText from '../../../bounding_boxes/cat_petting.txt?raw';
+import rampaText from '../../../bounding_boxes/rampa.txt?raw';
+
+export interface BorderBox
+{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
+
+export function parseBorders (text: string): BorderBox[]
+{
+    return text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+        .map(line => {
+            const [x, y, width, height] = line.split(',').map(Number);
+            return { x, y, width, height };
+        });
+}
+
+export interface SceneBorders
+{
+    main: BorderBox[];
+    roomTrigger: BorderBox;
+    classEntry: BorderBox;
+    house1: BorderBox[];
+    spaceEntres: BorderBox[];
+    catPetting: BorderBox[];
+    rampa: BorderBox[];
+}
+
+export function loadSceneBorders (): SceneBorders
+{
+    return {
+        main: parseBorders(bordersText),
+        roomTrigger: parseBorders(roomTriggerText)[0],
+        classEntry: parseBorders(classEntryText)[0],
+        house1: parseBorders(house1BordersText),
+        spaceEntres: parseBorders(spaceEntresText),
+        catPetting: parseBorders(catPettingText),
+        rampa: parseBorders(rampaText)
+    };
+}

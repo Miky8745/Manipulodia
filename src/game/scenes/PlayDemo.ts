@@ -1,31 +1,21 @@
 import { Scene } from 'phaser';
-import tadeasSheetUrl from '../../sprites/characters/tadeas.png';
-import zenaSheetUrl from '../../sprites/characters/tadeas-zena.png';
-import alzakSheetUrl from '../../sprites/characters/alzak.png';
-import lukasSheetUrl from '../../sprites/characters/lukas.png';
-import mikulasSheetUrl from '../../sprites/characters/mikulas.png';
-import ondraSheetUrl from '../../sprites/characters/ondra.png';
-import prusaSheetUrl from '../../sprites/characters/prusa.png';
-import robotSheetUrl from '../../sprites/characters/robot.png';
-import stepanSheetUrl from '../../sprites/characters/stepan.png';
-import tomasSheetUrl from '../../sprites/characters/tomas.png';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
-import playgroundBenchUrl from '../../sprites/story/park/playground-bench.jpg';
-import deda1Url from '../../sprites/story/park/deda1.jpg';
-import deda2Url from '../../sprites/story/park/deda2.jpg';
-import deda3Url from '../../sprites/story/park/deda3.jpg';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
-import bordersText from '../../bounding_boxes/borders.txt?raw';
-import roomTriggerText from '../../bounding_boxes/room.txt?raw';
-import classEntryText from '../../bounding_boxes/class_entry.txt?raw';
-import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
-import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
-import catPettingText from '../../bounding_boxes/cat_petting.txt?raw';
-import rampaText from '../../bounding_boxes/rampa.txt?raw';
 import { CHARACTERS } from '../../characters';
 import { EventBus } from '../EventBus';
+import {
+    Character,
+    CONTENT_HEIGHT,
+    createCharacterAnimations,
+    initialCharacter,
+    preloadCharacterSheets
+} from './playdemo/characterSheets';
+import { BorderBox, loadSceneBorders } from './playdemo/borders';
+import { DebugBorderTool } from './playdemo/debugTool';
+import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
+import { CatInteraction } from './playdemo/catInteraction';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -36,71 +26,11 @@ const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
 
-type Character = 'tadeas' | 'zena' | 'alzak' | 'lukas' | 'mikulas' | 'ondra' | 'prusa' | 'robot' | 'stepan' | 'tomas';
-const CHARACTER_ORDER: Character[] = ['tadeas', 'zena', 'alzak', 'lukas', 'mikulas', 'ondra', 'prusa', 'robot', 'stepan', 'tomas'];
 type Facing = 'down' | 'up' | 'left';
-
-interface BorderBox
-{
-    x: number;
-    y: number;
-    width: number;
-    height: number;
-}
-
-const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
-    tadeas: { width: 456, height: 591 },
-    zena: { width: 256, height: 384 },
-    alzak: { width: 128, height: 171 },
-    lukas: { width: 128, height: 171 },
-    mikulas: { width: 128, height: 171 },
-    ondra: { width: 128, height: 171 },
-    prusa: { width: 128, height: 171 },
-    robot: { width: 128, height: 171 },
-    stepan: { width: 128, height: 171 },
-    tomas: { width: 128, height: 171 }
-};
-
-// The actual drawn character only fills part of each frame (the rest is
-// padding/shadow), and that fraction differs between the two sheets, so
-// scaling by frame height alone made the girl render noticeably smaller.
-// These are the measured pixel heights of the character art itself within
-// a frame, used to normalize both to the same on-screen size.
-const CONTENT_HEIGHT: Record<Character, number> = {
-    tadeas: 551,
-    zena: 276,
-    alzak: 164,
-    lukas: 163,
-    mikulas: 156,
-    ondra: 150,
-    prusa: 151,
-    robot: 163,
-    stepan: 156,
-    tomas: 153
-};
-
-// Character chosen on the selection page (?postava=...), default tadeas.
-function initialCharacter (): Character
-{
-    const wanted = new URLSearchParams(window.location.search).get('postava');
-    return CHARACTER_ORDER.find(c => c === wanted) ?? 'tadeas';
-}
 
 function clamp (value: number, min: number, max: number)
 {
     return Math.min(Math.max(value, min), max);
-}
-
-function parseBorders (text: string): BorderBox[]
-{
-    return text
-        .split('\n')
-        .map(line => line.trim())
-        .filter(line => line.length > 0)
-        .map(line => {
-            const [x, y, width, height] = line.split(',').map(Number);
-            return { x, y, width, height };
-        });
 }
 
 export class PlayDemo extends Scene
@@ -111,14 +41,6 @@ export class PlayDemo extends Scene
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
     private facing: Facing = 'down';
     private character: Character = initialCharacter();
-
-    private debugMode = false;
-    private debugTarget: 'live' | 'clean' = 'live';
-    private debugGraphics!: Phaser.GameObjects.Graphics;
-    private debugLabel!: Phaser.GameObjects.Text;
-    private borders: BorderBox[] = [];
-    private cleanBorders: BorderBox[] = [];
-    private dragStart: { x: number, y: number } | null = null;
 
     private inRoom = false;
     private transitioning = false;
@@ -131,15 +53,11 @@ export class PlayDemo extends Scene
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
-    private catZones: BorderBox[] = [];
-    private rampaZones: BorderBox[] = [];
-    private atRampa = false;
-    private storyImage?: Phaser.GameObjects.Container;
-    private storyImageSprite?: Phaser.GameObjects.Image;
-    private dedaStarted = false;
-    private dedaTimer?: Phaser.Time.TimerEvent;
-    private catButtonShown = false;
-    private meowText!: Phaser.GameObjects.Text;
+    private borders: BorderBox[] = [];
+
+    private debugTool!: DebugBorderTool;
+    private story!: StorySequence;
+    private cat!: CatInteraction;
 
     constructor ()
     {
@@ -151,38 +69,9 @@ export class PlayDemo extends Scene
         this.load.image('background', backgroundUrl);
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
-        this.load.image('playground-bench', playgroundBenchUrl);
-        this.load.image('deda1', deda1Url);
-        this.load.image('deda2', deda2Url);
-        this.load.image('deda3', deda3Url);
         this.load.image('internet-background', internetBackgroundUrl);
-        this.load.spritesheet('tadeas', tadeasSheetUrl, {
-            frameWidth: FRAME_DIMS.tadeas.width,
-            frameHeight: FRAME_DIMS.tadeas.height
-        });
-        this.load.spritesheet('zena', zenaSheetUrl, {
-            frameWidth: FRAME_DIMS.zena.width,
-            frameHeight: FRAME_DIMS.zena.height
-        });
-
-        const extraSheets: [Character, string][] = [
-            ['alzak', alzakSheetUrl],
-            ['lukas', lukasSheetUrl],
-            ['mikulas', mikulasSheetUrl],
-            ['ondra', ondraSheetUrl],
-            ['prusa', prusaSheetUrl],
-            ['robot', robotSheetUrl],
-            ['stepan', stepanSheetUrl],
-            ['tomas', tomasSheetUrl]
-        ];
-
-        for (const [character, url] of extraSheets)
-        {
-            this.load.spritesheet(character, url, {
-                frameWidth: FRAME_DIMS[character].width,
-                frameHeight: FRAME_DIMS[character].height
-            });
-        }
+        preloadStoryImages(this);
+        preloadCharacterSheets(this);
     }
 
     create ()
@@ -193,77 +82,59 @@ export class PlayDemo extends Scene
         this.backgroundScale = Math.max(width / this.background.width, height / this.background.height);
         this.background.setScale(this.backgroundScale);
 
-        this.mainBorders = parseBorders(bordersText);
+        const sceneBorders = loadSceneBorders();
+        this.mainBorders = sceneBorders.main;
         this.borders = this.mainBorders;
-        this.roomTrigger = parseBorders(roomTriggerText)[0];
-        this.classEntry = parseBorders(classEntryText)[0];
-        this.house1Borders = parseBorders(house1BordersText);
-        this.spaceEntres = parseBorders(spaceEntresText);
-        this.catZones = parseBorders(catPettingText);
-        this.rampaZones = parseBorders(rampaText);
+        this.roomTrigger = sceneBorders.roomTrigger;
+        this.classEntry = sceneBorders.classEntry;
+        this.house1Borders = sceneBorders.house1;
+        this.spaceEntres = sceneBorders.spaceEntres;
 
-        for (const character of CHARACTER_ORDER)
-        {
-            this.anims.create({ key: `${character}-walk-down`, frames: this.anims.generateFrameNumbers(character, { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
-            this.anims.create({ key: `${character}-walk-up`, frames: this.anims.generateFrameNumbers(character, { start: 4, end: 7 }), frameRate: 8, repeat: -1 });
-            this.anims.create({ key: `${character}-walk-left`, frames: this.anims.generateFrameNumbers(character, { start: 8, end: 11 }), frameRate: 8, repeat: -1 });
-        }
+        createCharacterAnimations(this);
 
         this.player = this.add.sprite(width / 2, height / 2, this.character, 0);
         this.applyCharacterScale();
 
-        // The "Pohladit" button is an HTML component (PetCatButton) driven by 'cat-zone'
-        // events; it asks for a pet through 'cat-pet-request'.
-        const onCatPetRequest = () => { if (this.catButtonShown) this.showMeow(); };
-        EventBus.on('cat-pet-request', onCatPetRequest);
-        this.events.once('shutdown', () => EventBus.off('cat-pet-request', onCatPetRequest));
+        this.cat = new CatInteraction({
+            scene: this,
+            isInRoom: () => this.inRoom,
+            isInClass: () => this.inClass,
+            getPlayer: () => this.player,
+            boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y)
+        });
+        this.cat.setCatZones(sceneBorders.catPetting);
+        this.cat.create();
 
-        this.meowText = this.add.text(0, 0, 'meow', {
-            fontFamily: '"Press Start 2P", monospace',
-            fontSize: '16px',
-            color: '#ffffff',
-            stroke: '#000000',
-            strokeThickness: 4
-        }).setOrigin(0.5, 1).setDepth(501).setVisible(false);
+        this.story = new StorySequence({
+            scene: this,
+            isInRoom: () => this.inRoom,
+            getFootOffset: () => FOOT_OFFSET,
+            boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y),
+            resetPlayerToIdle: () => {
+                this.player.anims.stop();
+                this.player.setTexture(this.character, this.idleFrame());
+            },
+            characterLabel: () => this.characterLabel(),
+            characterId: () => this.character,
+            setCatButtonVisible: visible => this.cat.setVisible(visible)
+        });
+        this.story.setRampaZones(sceneBorders.rampa);
+
+        this.debugTool = new DebugBorderTool({
+            scene: this,
+            getLiveBorders: () => this.borders,
+            getBackgroundScale: () => this.backgroundScale,
+            toImageCoords: (x, y) => this.toImageCoords(x, y),
+            toScreenCoords: (x, y) => this.toScreenCoords(x, y)
+        });
+        this.debugTool.create();
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
-            this.input.keyboard!.on(`keydown-${key}`, () => this.advanceStory());
+            this.input.keyboard!.on(`keydown-${key}`, () => this.story.advance());
         }
-
-        this.debugGraphics = this.add.graphics().setDepth(1000);
-        this.debugLabel = this.add.text(8, 8, '', {
-            fontSize: '14px',
-            color: '#00ff88',
-            backgroundColor: '#000000aa',
-            padding: { x: 6, y: 4 }
-        }).setDepth(1001).setVisible(false);
-
-        this.input.keyboard!.on('keydown-B', (event: KeyboardEvent) => {
-            if (event.shiftKey) this.enterCleanLayer();
-            else this.toggleDebugMode();
-        });
-        this.input.keyboard!.on('keydown-Z', () => { if (this.debugMode) this.undoLastBorder(); });
-        this.input.keyboard!.on('keydown-X', () => { if (this.debugMode) this.exportBorders(); });
-
-        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-            if (!this.debugMode) return;
-            this.dragStart = { x: pointer.x, y: pointer.y };
-        });
-
-        this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-            if (!this.debugMode || !this.dragStart) return;
-            this.renderDebug(pointer.x, pointer.y);
-        });
-
-        this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-            if (!this.debugMode || !this.dragStart) return;
-            this.commitBorder(this.dragStart, { x: pointer.x, y: pointer.y });
-            this.dragStart = null;
-            this.renderDebug();
-        });
 
         const onConsoleToggle = (open: boolean) =>
         {
@@ -322,6 +193,11 @@ export class PlayDemo extends Scene
         return this.facing === 'down' ? 0 : this.facing === 'up' ? 4 : 8;
     }
 
+    private characterLabel ()
+    {
+        return CHARACTERS.find(c => c.id === this.character)?.label ?? this.character;
+    }
+
     private boxContainsScreenPoint (box: BorderBox, screenX: number, screenY: number)
     {
         const topLeft = this.toScreenCoords(box.x, box.y);
@@ -347,7 +223,7 @@ export class PlayDemo extends Scene
     private transition (swap: () => void)
     {
         this.transitioning = true;
-        this.setCatButton(false);
+        this.cat.setVisible(false);
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
 
@@ -360,176 +236,11 @@ export class PlayDemo extends Scene
         cam.fadeOut(TRANSITION_MS, 0, 0, 0);
     }
 
-    private enterRoom ()
-    {
-        this.transition(() => this.applyEnterRoom());
-    }
-
-    private leaveRoom ()
-    {
-        this.transition(() => this.applyLeaveRoom());
-    }
-
-    private enterOnlineWorld ()
-    {
-        this.transition(() => this.applyEnterOnlineWorld());
-    }
-
-    private leaveOnlineWorld ()
-    {
-        this.transition(() => this.applyLeaveOnlineWorld());
-    }
-
-    private showMeow ()
-    {
-        this.tweens.killTweensOf(this.meowText);
-        this.meowText
-            .setPosition(this.player.x, this.player.y - this.player.displayHeight / 2 - 80)
-            .setAlpha(1)
-            .setVisible(true);
-        this.tweens.add({
-            targets: this.meowText,
-            y: this.meowText.y - 24,
-            alpha: 0,
-            duration: 1200,
-            ease: 'Quad.easeOut',
-            onComplete: () => this.meowText.setVisible(false)
-        });
-    }
-
-    private characterLabel ()
-    {
-        return CHARACTERS.find(c => c.id === this.character)?.label ?? this.character;
-    }
-
-    // Full-screen story picture, shown once each time the player steps into the rampa zone.
-    // An optional dialog payload drives the HTML dialog box overlaid on top of it.
-    private openStoryImage (key: string, dialog?: { speaker: string, text: string })
-    {
-        if (this.storyImage) return;
-
-        const { width, height } = this.scale;
-        const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.75);
-        const image = this.add.image(width / 2, height / 2, key);
-        image.setDisplaySize(width, height);
-
-        this.storyImage = this.add.container(0, 0, [backdrop, image]).setDepth(900);
-        this.storyImageSprite = image;
-        this.dedaStarted = false;
-        backdrop.setInteractive();
-        backdrop.on('pointerdown', () => this.advanceStory());
-
-        this.player.anims.stop();
-        this.player.setTexture(this.character, this.idleFrame());
-
-        if (dialog)
-        {
-            EventBus.emit('story-dialog-state', {
-                open: true,
-                speaker: dialog.speaker,
-                text: dialog.text,
-                character: this.character
-            });
-        }
-        this.setCatButton(false);
-    }
-
-    // Click/Esc/Enter/Space while the story picture is up: dismiss the
-    // dialog and kick off the grandfather reveal. Once that cycle has
-    // started it runs to completion on its own timers — further presses
-    // are ignored so an eager click can't skip past deda3.
-    private advanceStory ()
-    {
-        if (!this.storyImage || this.dedaStarted) return;
-
-        this.dedaStarted = true;
-        EventBus.emit('story-dialog-state', { open: false });
-        this.playDedaFrame(0);
-    }
-
-    private readonly dedaKeys = ['deda1', 'deda2', 'deda3'];
-
-    private playDedaFrame (index: number)
-    {
-        if (!this.storyImageSprite) return;
-
-        this.storyImageSprite.setTexture(this.dedaKeys[index]);
-        // Each deda picture has different native dimensions, so the
-        // full-screen scale from the previous texture doesn't carry over.
-        this.storyImageSprite.setDisplaySize(this.scale.width, this.scale.height);
-
-        if (index === 1)
-        {
-            EventBus.emit('story-dialog-state', {
-                open: true,
-                speaker: 'Vypravěč',
-                text: 'Postarší muž snižuje vzdálenost mezi vámi a ním'
-            });
-        }
-        else
-        {
-            EventBus.emit('story-dialog-state', { open: false });
-        }
-
-        this.dedaTimer = this.time.delayedCall(750, () => {
-            if (index < this.dedaKeys.length - 1) this.playDedaFrame(index + 1);
-            else this.closeStoryImage();
-        });
-    }
-
-    private closeStoryImage ()
-    {
-        this.dedaTimer?.remove();
-        this.dedaTimer = undefined;
-        this.dedaStarted = false;
-
-        if (!this.storyImage) return;
-
-        this.storyImage?.destroy();
-        this.storyImage = undefined;
-        this.storyImageSprite = undefined;
-        EventBus.emit('story-dialog-state', { open: false });
-    }
-
-    private updateRampa ()
-    {
-        const atRampa = !this.inRoom
-            && this.rampaZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y + FOOT_OFFSET));
-
-        if (atRampa && !this.atRampa)
-        {
-            this.openStoryImage('playground-bench', {
-                speaker: this.characterLabel(),
-                text: 'Zde bude text dialogu...'
-            });
-        }
-        this.atRampa = atRampa;
-    }
-
-    private updatePetButton ()
-    {
-        const atCat = this.inRoom && !this.inClass
-            && this.catZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
-
-        this.setCatButton(atCat);
-    }
-
-    // Tell the HTML button where to float (just above the player's head) and whether to show.
-    private setCatButton (visible: boolean)
-    {
-        if (!visible && !this.catButtonShown) return;
-        this.catButtonShown = visible;
-        EventBus.emit('cat-zone', {
-            visible,
-            x: this.player.x,
-            y: this.player.y - this.player.displayHeight / 2
-        });
-    }
-
-    private enterClass ()
-    {
-        this.transition(() => this.applyEnterClass());
-    }
+    private enterRoom () { this.transition(() => this.applyEnterRoom()); }
+    private leaveRoom () { this.transition(() => this.applyLeaveRoom()); }
+    private enterClass () { this.transition(() => this.applyEnterClass()); }
+    private enterOnlineWorld () { this.transition(() => this.applyEnterOnlineWorld()); }
+    private leaveOnlineWorld () { this.transition(() => this.applyLeaveOnlineWorld()); }
 
     private applyEnterClass ()
     {
@@ -621,120 +332,9 @@ export class PlayDemo extends Scene
         };
     }
 
-    // Drawing in normal debug mode edits the scene's live colliders directly;
-    // Shift+B instead opens an empty scratch layer (background stays visible,
-    // only the box set resets) so you can sketch new boxes without existing
-    // ones in the way, with its own separate export.
-    private activeDebugBorders ()
-    {
-        return this.debugTarget === 'clean' ? this.cleanBorders : this.borders;
-    }
-
-    private toggleDebugMode ()
-    {
-        if (this.debugMode)
-        {
-            this.exitDebugMode();
-            return;
-        }
-
-        this.debugMode = true;
-        this.debugTarget = 'live';
-        this.dragStart = null;
-        this.debugLabel.setVisible(true);
-        this.debugLabel.setText('DEBUG — drag: new box  Z: undo  X: export borders.txt  B: exit');
-        this.renderDebug();
-    }
-
-    private enterCleanLayer ()
-    {
-        this.debugMode = true;
-        this.debugTarget = 'clean';
-        this.cleanBorders = [];
-        this.dragStart = null;
-        this.debugLabel.setVisible(true);
-        this.debugLabel.setText('DEBUG (clean layer) — drag: new box  Z: undo  X: export clean_layer.txt  B: exit');
-        this.renderDebug();
-    }
-
-    private exitDebugMode ()
-    {
-        this.debugMode = false;
-        this.dragStart = null;
-        this.debugLabel.setVisible(false);
-        this.debugGraphics.clear();
-    }
-
-    private commitBorder (start: { x: number, y: number }, end: { x: number, y: number })
-    {
-        const screenW = Math.abs(end.x - start.x);
-        const screenH = Math.abs(end.y - start.y);
-        if (screenW < 4 || screenH < 4) return;
-
-        const topLeft = this.toImageCoords(Math.min(start.x, end.x), Math.min(start.y, end.y));
-
-        this.activeDebugBorders().push({
-            x: Math.round(topLeft.x),
-            y: Math.round(topLeft.y),
-            width: Math.round(screenW / this.backgroundScale),
-            height: Math.round(screenH / this.backgroundScale)
-        });
-    }
-
-    private undoLastBorder ()
-    {
-        this.activeDebugBorders().pop();
-        this.renderDebug();
-    }
-
-    private exportBorders ()
-    {
-        const content = this.activeDebugBorders().map(b => `${b.x},${b.y},${b.width},${b.height}`).join('\n');
-        const blob = new Blob([content], { type: 'text/plain' });
-        const url = URL.createObjectURL(blob);
-
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = this.debugTarget === 'clean' ? 'clean_layer.txt' : 'borders.txt';
-        link.click();
-
-        URL.revokeObjectURL(url);
-    }
-
-    // Redraws every committed border plus, while dragging, a live preview
-    // rectangle from the drag start to (previewX, previewY).
-    private renderDebug (previewX?: number, previewY?: number)
-    {
-        this.debugGraphics.clear();
-        if (!this.debugMode) return;
-
-        this.debugGraphics.lineStyle(2, 0x00ff88, 1);
-        this.debugGraphics.fillStyle(0x00ff88, 0.15);
-
-        for (const border of this.activeDebugBorders())
-        {
-            const topLeft = this.toScreenCoords(border.x, border.y);
-            const w = border.width * this.backgroundScale;
-            const h = border.height * this.backgroundScale;
-            this.debugGraphics.fillRect(topLeft.x, topLeft.y, w, h);
-            this.debugGraphics.strokeRect(topLeft.x, topLeft.y, w, h);
-        }
-
-        if (this.dragStart && previewX !== undefined && previewY !== undefined)
-        {
-            const x0 = Math.min(this.dragStart.x, previewX);
-            const y0 = Math.min(this.dragStart.y, previewY);
-            const w = Math.abs(previewX - this.dragStart.x);
-            const h = Math.abs(previewY - this.dragStart.y);
-
-            this.debugGraphics.lineStyle(2, 0xff4444, 1);
-            this.debugGraphics.strokeRect(x0, y0, w, h);
-        }
-    }
-
     update (_time: number, delta: number)
     {
-        if (this.debugMode || this.transitioning || this.inOnlineWorld || this.storyImage) return;
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active) return;
 
         const dt = delta / 1000;
         let dx = 0;
@@ -818,7 +418,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        this.updateRampa();
-        this.updatePetButton();
+        this.story.update(this.player.x, this.player.y);
+        this.cat.update();
     }
 }
