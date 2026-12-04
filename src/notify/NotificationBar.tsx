@@ -25,7 +25,8 @@ export function NotificationBar ()
         return () => window.clearTimeout(timer);
     }, [current]);
 
-    // Enter opens the notice that is on screen, unless the player is typing in a field (Enter sends the message there).
+    // Enter opens the notice that is on screen. In a text field it only does so while the field is empty
+    // (with text typed in, Enter sends the message there).
     useEffect(() => {
         if (!current) return;
 
@@ -33,7 +34,12 @@ export function NotificationBar ()
         {
             if (e.key !== 'Enter' || e.repeat) return;
             const target = e.target instanceof HTMLElement ? e.target : null;
-            if (target && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))) return;
+            if (target)
+            {
+                const isField = ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName);
+                const text = isField ? (target as HTMLInputElement).value : target.isContentEditable ? target.textContent : '';
+                if ((isField || target.isContentEditable) && text?.trim()) return;
+            }
             e.preventDefault();
             window.location.href = noticeUrl(current, playerCharacter().id);
         };
