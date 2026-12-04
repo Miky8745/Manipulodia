@@ -36,10 +36,10 @@ export class CatInteraction
 
         this.meowText = scene.add.text(0, 0, 'meow', {
             fontFamily: '"Press Start 2P", monospace',
-            fontSize: '16px',
+            fontSize: '32px',
             color: '#ffffff',
             stroke: '#000000',
-            strokeThickness: 4
+            strokeThickness: 8
         }).setOrigin(0.5, 1).setDepth(501).setVisible(false);
     }
 
@@ -73,12 +73,12 @@ export class CatInteraction
 
         scene.tweens.killTweensOf(this.meowText);
         this.meowText
-            .setPosition(player.x, player.y - player.displayHeight / 2 - 80)
+            .setPosition(player.x, player.y - player.displayHeight / 2 - 160)
             .setAlpha(1)
             .setVisible(true);
         scene.tweens.add({
             targets: this.meowText,
-            y: this.meowText.y - 24,
+            y: this.meowText.y - 48,
             alpha: 0,
             duration: 1200,
             ease: 'Quad.easeOut',
