@@ -6,6 +6,7 @@ import UcitelPage from './UcitelPage.tsx';
 import VerejnostPage from './VerejnostPage.tsx';
 import PostavaPage from './PostavaPage.tsx';
 import WelcomePage from './WelcomePage.tsx';
+import ZaciPage from './ZaciPage.tsx';
 import UcitelPrehledPage from './UcitelPrehledPage.tsx';
 import DialogPage from './DialogPage.tsx';
 import InstagramPage from './InstagramPage.tsx';
@@ -29,6 +30,14 @@ else if (window.location.pathname === '/dialog')
 else if (window.location.pathname === '/welcome')
 {
     root.render(<WelcomePage />);
+}
+else if (window.location.pathname === '/zaci/postava')
+{
+    root.render(<PostavaPage />);
+}
+else if (window.location.pathname === '/zaci')
+{
+    root.render(<ZaciPage />);
 }
 else if (window.location.pathname === '/verejnost/postava')
 {

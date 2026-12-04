@@ -4,7 +4,7 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 
-function VerejnostPage()
+function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
 {
     const [prezdivka, setPrezdivka] = useState('');
     const [chyba, setChyba] = useState<string | null>(null);
@@ -17,7 +17,7 @@ function VerejnostPage()
         }
 
         const params = new URLSearchParams({ prezdivka: prezdivka.trim() });
-        window.location.href = `/verejnost/postava?${params.toString()}`;
+        window.location.href = `${basePath}/postava?${params.toString()}`;
     };
 
     return (
