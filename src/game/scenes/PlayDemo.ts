@@ -154,7 +154,7 @@ export class PlayDemo extends Scene
 
         const onLeaveRoomRequest = () =>
         {
-            if (this.inRoom && !this.transitioning) this.leaveRoom();
+            if (this.inRoom && !this.inClass && !this.transitioning) this.leaveRoom();
         };
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
@@ -257,7 +257,8 @@ export class PlayDemo extends Scene
         this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
-        EventBus.emit('room-state', true);
+        // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
+        EventBus.emit('room-state', false);
     }
 
     private applyEnterRoom ()
