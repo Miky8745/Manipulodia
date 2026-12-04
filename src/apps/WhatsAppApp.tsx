@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { DM_USERS, type useDmThreads } from '../instagram/dm';
-import { PersonAvatar } from './PersonAvatar';
-import { useTypeToFocus } from './useTypeToFocus';
+import { PersonAvatar } from './PersonAvatar';import { useTypeToFocus } from './useTypeToFocus';
 
 // WhatsApp chat with the same AI personas as Instagram: same names, and the AI remembers what was said elsewhere.
 export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof useDmThreads>; initialId?: string | null })

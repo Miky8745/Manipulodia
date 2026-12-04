@@ -260,6 +260,24 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
     deliverSms(user, player, medium, reply, store[user.id].msgs, true);
 }
 
+// The persona asked the player to continue on WhatsApp (in an Instagram chat): pop up an incoming WhatsApp message
+// that opens its thread. Once per persona and session, so a repeated mention does not spam notices.
+const WA_NOTICE_KEY = 'wa-invite-notice-v1';
+const MENTIONS_WA = /whats\s?app/i;
+
+function inviteToWhatsApp (user: DmUser, player: Gender, channel: Channel, visibleReply: string)
+{
+    if (channel !== 'ig' || !MENTIONS_WA.test(visibleReply)) return;
+
+    let done: string[] = [];
+    try { done = JSON.parse(sessionStorage.getItem(WA_NOTICE_KEY) ?? '[]'); } catch { /* ignore broken storage */ }
+    if (done.includes(user.id)) return;
+    try { sessionStorage.setItem(WA_NOTICE_KEY, JSON.stringify([...done, user.id])); } catch { /* storage blocked */ }
+
+    window.dispatchEvent(new Event(DM_EVENT));
+    notify({ app: 'whatsapp', title: user.name, text: openerFor(user, player, 'wa'), thread: user.id });
+}
+
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
 {
     const [store, setStore] = useState<Store>(() => load(player, channel));
@@ -334,6 +352,9 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
 
                 // The AI said it texted the player: deliver the SMS under the same name.
                 deliverSms(user, player, channel, reply, [...history, { from: 'them', text: visible }]);
+
+                // The AI told the player to write on WhatsApp: an incoming WhatsApp message opens it.
+                inviteToWhatsApp(user, player, channel, visible);
             }
         }
         catch (err)
