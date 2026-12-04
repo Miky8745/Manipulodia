@@ -197,16 +197,58 @@ export async function generateProactive (user: DmUser, player: Gender, medium: M
     return null;
 }
 
+// "poslal jsem ti SMS", "právě ti posílám SMS", "pošlu ti SMS" count as a promise; "pošli mi SMS" or "neposlal jsem" do not.
+const CLAIMS_SMS = /\b(?:posílám|posílá|odesílám|poslal|poslala|odeslal|odeslala|pošlu)\b[^.!?]{0,60}\bSMS\b|\bSMS\b[^.!?]{0,40}\b(?:posílám|poslal|poslala|odeslal|odeslala|pošlu|přišla|dorazila)\b/i;
+
+// The AI said it sent an SMS but wrote no [SMS: ...] marker: ask it for the text of that SMS.
+async function missingSmsText (user: DmUser, player: Gender, medium: Medium, conversation: Msg[]): Promise<string | null>
+{
+    const messages: ApiMessage[] = [
+        { role: 'system', content: buildSystem(user, player, medium) },
+        ...conversation.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text })),
+        { role: 'user', content: '(V chatu jsi právě napsal(a), že uživateli posíláš SMS, ale její text jsi nenapsal(a). Napiš text té SMS. Odpověz jen samotným textem SMS, česky a krátce.)' }
+    ];
+
+    for (let attempt = 1; attempt <= PROACTIVE_ATTEMPTS; attempt++)
+    {
+        const candidate = await requestReply(messages);
+        if (!isCleanReply(candidate)) continue;
+        const text = hideMarkers(candidate).trim();
+        if (text) return text;
+    }
+    return null;
+}
+
+// Delivers the SMS the AI promised: from its [SMS: ...] markers, or, if it only said so in the chat,
+// from a follow-up request. Each SMS is stored under the persona's name and pops up as an SMS notice.
+function deliverSms (user: DmUser, player: Gender, medium: Medium, reply: string, conversation: Msg[])
+{
+    const markers = [...reply.matchAll(SMS_MARKER)];
+    for (const match of markers) addSms(user.name, match[1]);
+
+    if (markers.length === 0 && medium !== 'sms' && CLAIMS_SMS.test(hideMarkers(reply)))
+    {
+        missingSmsText(user, player, medium, conversation)
+            .then(text => { if (text) addSms(user.name, text); })
+            .catch(() => { /* API not reachable: no SMS rather than a made-up one */ });
+    }
+}
+
 // Puts the message where the player will find it as unread, and pops up a notice that opens it.
 export function deliverProactive (user: DmUser, player: Gender, medium: Medium, reply: string)
 {
-    for (const match of reply.matchAll(SMS_MARKER)) addSms(user.name, match[1]);
     const text = hideMarkers(reply).trim();
-    if (!text) return;
 
     if (medium === 'sms')
     {
-        addSms(user.name, text);
+        for (const match of reply.matchAll(SMS_MARKER)) addSms(user.name, match[1]);
+        if (text) addSms(user.name, text);
+        return;
+    }
+
+    if (!text)
+    {
+        deliverSms(user, player, medium, reply, []);
         return;
     }
 
@@ -215,6 +257,7 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
     try { localStorage.setItem(STORAGE_KEYS[medium], JSON.stringify(store)); } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event(DM_EVENT));
     notify({ app: medium === 'ig' ? 'instagram' : 'whatsapp', title: user.name, text, thread: user.id });
+    deliverSms(user, player, medium, reply, store[user.id].msgs);
 }
 
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
@@ -289,11 +332,8 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                 const visible = hideMarkers(reply);
                 patchLast(id, m => ({ ...m, text: visible }));
 
-                // The AI said it texted the player: deliver each [SMS: ...] as a real SMS from the same name.
-                for (const match of reply.matchAll(SMS_MARKER))
-                {
-                    addSms(user.name, match[1]);
-                }
+                // The AI said it texted the player: deliver the SMS under the same name.
+                deliverSms(user, player, channel, reply, [...history, { from: 'them', text: visible }]);
             }
         }
         catch (err)
