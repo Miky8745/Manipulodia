@@ -212,7 +212,7 @@ body {
    blue/black glass backdrop that the button floats on top of. */
 .computer-button-frame {
     position: absolute;
-    top: 64px;
+    top: 54px;
     left: 298px;
     transform: translateX(-50%);
     z-index: 10;
