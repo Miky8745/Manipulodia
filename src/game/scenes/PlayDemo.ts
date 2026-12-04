@@ -2,7 +2,9 @@ import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/tadeas.png';
 import zenaSheetUrl from '../../sprites/tadeas-zena.png';
 import backgroundUrl from '../../sprites/main.jpg';
+import roomBackgroundUrl from '../../sprites/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
+import roomTriggerText from '../../bounding_boxes/room.txt?raw';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D,M';
@@ -69,6 +71,9 @@ export class PlayDemo extends Scene
     private borders: BorderBox[] = [];
     private dragStart: { x: number, y: number } | null = null;
 
+    private inRoom = false;
+    private roomTrigger!: BorderBox;
+
     constructor ()
     {
         super('PlayDemo');
@@ -77,6 +82,7 @@ export class PlayDemo extends Scene
     preload ()
     {
         this.load.image('background', backgroundUrl);
+        this.load.image('room-background', roomBackgroundUrl);
         this.load.spritesheet('tadeas', tadeasSheetUrl, {
             frameWidth: FRAME_DIMS.tadeas.width,
             frameHeight: FRAME_DIMS.tadeas.height
@@ -96,6 +102,7 @@ export class PlayDemo extends Scene
         this.background.setScale(this.backgroundScale);
 
         this.borders = parseBorders(bordersText);
+        this.roomTrigger = parseBorders(roomTriggerText)[0];
 
         for (const character of ['tadeas', 'zena'] as Character[])
         {
@@ -175,20 +182,33 @@ export class PlayDemo extends Scene
         return this.facing === 'down' ? 0 : this.facing === 'up' ? 4 : 8;
     }
 
+    private boxContainsScreenPoint (box: BorderBox, screenX: number, screenY: number)
+    {
+        const topLeft = this.toScreenCoords(box.x, box.y);
+        const w = box.width * this.backgroundScale;
+        const h = box.height * this.backgroundScale;
+        return screenX >= topLeft.x && screenX <= topLeft.x + w
+            && screenY >= topLeft.y && screenY <= topLeft.y + h;
+    }
+
     private isInsideBorder (screenX: number, screenY: number)
     {
-        return this.borders.some(border => {
-            const topLeft = this.toScreenCoords(border.x, border.y);
-            const w = border.width * this.backgroundScale;
-            const h = border.height * this.backgroundScale;
-            return screenX >= topLeft.x && screenX <= topLeft.x + w
-                && screenY >= topLeft.y && screenY <= topLeft.y + h;
-        });
+        return this.borders.some(border => this.boxContainsScreenPoint(border, screenX, screenY));
     }
 
     private canStandAt (x: number, y: number)
     {
         return !this.isInsideBorder(x, y + FOOT_OFFSET);
+    }
+
+    private enterRoom ()
+    {
+        this.inRoom = true;
+        this.background.setTexture('room-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        this.borders = [];
+        this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,
@@ -351,6 +371,11 @@ export class PlayDemo extends Scene
         {
             this.player.anims.stop();
             this.player.setTexture(this.character, this.idleFrame());
+        }
+
+        if (!this.inRoom && this.boxContainsScreenPoint(this.roomTrigger, this.player.x, this.player.y + FOOT_OFFSET))
+        {
+            this.enterRoom();
         }
     }
 }
