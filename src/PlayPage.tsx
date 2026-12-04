@@ -6,6 +6,7 @@ import { ComputerButton } from './ComputerButton';
 import { OnlineWorldButton } from './OnlineWorldButton';
 import { StoryDialogBox } from './StoryDialogBox';
 import { SmsPanel } from './SmsPanel';
+import { AppHost } from './apps/AppHost';
 import { PetCatButton } from './PetCatButton';
 
 function PlayPage()
@@ -33,6 +34,7 @@ function PlayPage()
                 <OnlineWorldButton />
                 <StoryDialogBox />
                 <SmsPanel />
+                <AppHost />
                 <PetCatButton />
                 <GameConsole />
             </div>

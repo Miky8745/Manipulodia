@@ -190,7 +190,14 @@ export class PlayDemo extends Scene
         // The SMS window was closed: redraw the Chat tile so its unread badge is up to date.
         const onSmsClosed = () => { if (this.inOnlineWorld) this.createOnlineHotspots(); };
         EventBus.on('sms-closed', onSmsClosed);
-        this.events.once('shutdown', () => EventBus.off('sms-closed', onSmsClosed));
+        EventBus.on('app-closed', onSmsClosed);
+        EventBus.on('sms-received', onSmsClosed);
+        this.events.once('shutdown', () =>
+        {
+            EventBus.off('sms-closed', onSmsClosed);
+            EventBus.off('app-closed', onSmsClosed);
+            EventBus.off('sms-received', onSmsClosed);
+        });
 
         // Coming back from the Instagram page (?pc=1): resume straight on the internet screen,
         // standing at the computer, so "Zpět do domu" leaves the way a normal visit would.
@@ -343,8 +350,17 @@ export class PlayDemo extends Scene
     private createOnlineHotspots ()
     {
         this.destroyOnlineHotspots();
-        this.addTileHotspot({ x: 562, y: 174, width: 141, height: 185 }, () => { window.location.href = `/instagram?postava=${this.character}`; });
+        // 3x3 grid of the internet.jpg desktop: column x = 365 / 562 / 758, row y = 174 / 370 / 566.
         const sms = this.addTileHotspot({ x: 365, y: 174, width: 141, height: 185 }, () => EventBus.emit('sms-open'));
+        this.addTileHotspot({ x: 562, y: 174, width: 141, height: 185 }, () => { window.location.href = `/instagram?postava=${this.character}`; });
+        const apps: [string, number, number][] = [
+            ['tiktok', 758, 174], ['youtube', 365, 370], ['facebook', 562, 370], ['whatsapp', 758, 370],
+            ['games', 365, 566], ['music', 562, 566], ['photos', 758, 566]
+        ];
+        for (const [app, x, y] of apps)
+        {
+            this.addTileHotspot({ x, y, width: 141, height: 185 }, () => EventBus.emit('app-open', app));
+        }
 
         // Red badge with the number of unread SMS on the Chat tile.
         const unread = unreadSmsCount();

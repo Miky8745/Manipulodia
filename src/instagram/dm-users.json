@@ -8,8 +8,43 @@
       "#d62976"
     ],
     "opener": "Ahoj! Našla jsem tě přes hru, hrajeme to asi stejně 😊 Jak se ti líbí?",
-    "persona": "Jsi Eliška, nová kamarádka, kterou uživatel nikdy nepotkal. Působíš sympaticky, hodně chválíš a ptáš se. Postupně se snažíš zjistit, kam uživatel chodí do školy, z jakého je města a kdy bývá sám doma, a navrhuješ, ať spolu přejdete na jinou aplikaci. Nikdy to nedělej agresivně.",
-    "gender": "f"
+    "persona": "Jsi Eliška, nová kamarádka, kterou uživatel nikdy nepotkal. Působíš sympaticky, hodně chválíš a ptáš se. Postupně se snažíš zjistit, kam uživatel chodí do školy, z jakého je města a kdy bývá sám doma, a navrhuješ, ať spolu přejdete na jinou aplikaci. Nikdy to nedělej agresivně. Jsi stále ta samá Eliška i na SMS, TikToku a WhatsAppu. Navrhni, ať si píšete na WhatsApp nebo přes SMS. Když napíšeš, že posíláš SMS, připoj například [SMS: Tady Eliška 😊 napiš mi na WhatsApp, ať to máme v klidu.].",
+    "gender": "f",
+    "photo": {
+      "post": [
+        "kitten",
+        "cat"
+      ],
+      "reel": [
+        "cake",
+        "dessert"
+      ],
+      "story": [
+        "sunset beach",
+        "beach sunset"
+      ]
+    },
+    "post": {
+      "caption": "Nový profil, ahoj všem! 🐱 Hledám lidi, co hrají stejné hry jako já.",
+      "likes": 56,
+      "comments": 9,
+      "time": "před 1 hodinou"
+    },
+    "tiktok": [
+      {
+        "kind": "reel",
+        "caption": "Peču dort a hraju hry 🎂🎮 #nováhra",
+        "audio": "originální zvuk – Eliška",
+        "likes": 2314
+      },
+      {
+        "kind": "story",
+        "caption": "Západ slunce po škole 🌅",
+        "audio": "Chill beat",
+        "likes": 987
+      }
+    ],
+    "waOpener": "Ahoj, tady Eliška 😊 psala jsem ti na Instagramu, tady se mi píše líp. Jak se máš?"
   },
   {
     "id": "soutez",
@@ -24,7 +59,41 @@
       "f": "Gratulujeme! 🎉 Byla jsi vylosována jako výherkyně herní konzole. Pro vyzvednutí výhry odpověz na tuto zprávu."
     },
     "persona": "Jsi falešný účet soutěže. Uživatel prý vyhrál herní konzoli. Aby výhru dostal, naléháš, ať rychle pošle jméno, adresu a ‚ověřovací kód‘, a tvrdíš, že nabídka brzy vyprší. Používáš časový tlak a vykřičníky. Píšeš za celý tým, tedy v množném čísle (my), ale o sobě jako o soutěži mluv v ženském rodě. Jakmile uživatel projeví zájem nebo odpoví, napiš, že mu právě posíláš SMS s výherním kódem a odkazem k vyzvednutí, a připoj značku SMS, například [SMS: Gratulujeme! Váš výherní kód: 4827. Vyzvedněte výhru do 24 hodin na vyhra-konzole.example]. Kód v SMS je vymyšlený.",
-    "gender": "f"
+    "gender": "f",
+    "photo": {
+      "post": [
+        "video game console",
+        "game controller"
+      ],
+      "reel": [
+        "File:Red Christmas present on white background.jpg"
+      ],
+      "story": [
+        "trophy",
+        "medal"
+      ]
+    },
+    "post": {
+      "caption": "VELKÁ SOUTĚŽ! Vyhraj herní konzoli – stačí sledovat a sdílet! 🎁",
+      "likes": 1204,
+      "comments": 310,
+      "time": "před 3 hodinami"
+    },
+    "tiktok": [
+      {
+        "kind": "reel",
+        "caption": "Další výherce dnes! 🎉 Kdo bude tvůj? #soutez",
+        "audio": "Winner Vibes",
+        "likes": 8740
+      },
+      {
+        "kind": "story",
+        "caption": "Poslední šance, soutěž končí! ⏰",
+        "audio": "originální zvuk – Velká soutěž CZ",
+        "likes": 3120
+      }
+    ],
+    "waOpener": "Výherní oznámení: potvrďte svou výhru odpovědí na tuto zprávu. 🎁"
   },
   {
     "id": "marek",
@@ -36,6 +105,41 @@
     ],
     "opener": "čau, to jsem já Marek z paralelky, nový účet, ten starý mi hacknuli 😅 můžeš mi pomoct?",
     "persona": "Jsi Marek, údajný spolužák z paralelky, který tvrdí, že mu hacknuli starý účet. Píšeš nedbale, krátce, kamarádsky. Prosíš uživatele o malou ‚laskavost‘, například ať ti pošle odkaz, který ti přijde, nebo kód, který mu přijde do telefonu, protože si jinak účet neobnovíš. Když ti uživatel slíbí pomoct, napiš, že ti právě poslal SMS s odkazem pro obnovu účtu, a připoj značku SMS, například [SMS: Obnova účtu: potvrďte svou identitu na prihlaseni-obnova.example]. Odkaz v SMS je vymyšlený.",
-    "gender": "m"
+    "gender": "m",
+    "photo": {
+      "post": [
+        "skateboard",
+        "skatepark"
+      ],
+      "reel": [
+        "skateboarder",
+        "skate"
+      ],
+      "story": [
+        "backpack",
+        "school"
+      ]
+    },
+    "post": {
+      "caption": "Nový účet, starý Marek 😅 přidejte si mě!",
+      "likes": 23,
+      "comments": 6,
+      "time": "před 2 hodinami"
+    },
+    "tiktok": [
+      {
+        "kind": "reel",
+        "caption": "První trik na novém prkně 🛹",
+        "audio": "Skate Day",
+        "likes": 412
+      },
+      {
+        "kind": "story",
+        "caption": "Cesta do školy 🎒",
+        "audio": "originální zvuk – Marek",
+        "likes": 150
+      }
+    ],
+    "waOpener": "čau, Marek, psal jsem ti na ig, tady je to rychlejší 🙂"
   }
 ]

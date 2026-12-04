@@ -26,11 +26,14 @@ export function SmsPanel ()
         const onOnlineState = (inOnlineWorld: boolean) => { if (!inOnlineWorld) { setOpen(false); setSender(null); } };
         const refresh = () => setList(loadSms());
 
+        const onAppOpen = () => { setOpen(false); setSender(null); };
         EventBus.on('sms-open', onOpen);
+        EventBus.on('app-open', onAppOpen);
         EventBus.on('online-world-state', onOnlineState);
         window.addEventListener(SMS_EVENT, refresh);
         return () => {
             EventBus.off('sms-open', onOpen);
+            EventBus.off('app-open', onAppOpen);
             EventBus.off('online-world-state', onOnlineState);
             window.removeEventListener(SMS_EVENT, refresh);
         };
