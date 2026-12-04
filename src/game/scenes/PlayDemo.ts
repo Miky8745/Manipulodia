@@ -54,6 +54,7 @@ export class PlayDemo extends Scene
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
     private classBorders: BorderBox[] = [];
+    private classExit: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     private borders: BorderBox[] = [];
 
@@ -91,6 +92,7 @@ export class PlayDemo extends Scene
         this.classEntry = sceneBorders.classEntry;
         this.house1Borders = sceneBorders.house1;
         this.classBorders = sceneBorders.classIndoor;
+        this.classExit = sceneBorders.classExit;
         this.spaceEntres = sceneBorders.spaceEntres;
 
         createCharacterAnimations(this);
@@ -430,6 +432,16 @@ export class PlayDemo extends Scene
         else if (!this.inRoom && this.classEntry && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
         {
             this.enterClass();
+        }
+
+        if (this.inClass)
+        {
+            const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            if (this.classExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
+            {
+                this.leaveRoom();
+                return;
+            }
         }
 
         if (this.inRoom && !this.inClass)
