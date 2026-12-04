@@ -49,8 +49,17 @@ export class DebugBorderTool
         scene.input.keyboard!.on('keydown-Z', () => { if (this.debugMode) this.undoLastBorder(); });
         scene.input.keyboard!.on('keydown-X', () => { if (this.debugMode) this.exportBorders(); });
 
+        // Right click is used to delete boxes, so the browser menu must not open.
+        scene.input.mouse?.disableContextMenu();
+
         scene.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
             if (!this.debugMode) return;
+            if (pointer.rightButtonDown())
+            {
+                this.dragStart = null;
+                this.deleteBorderAt(pointer.x, pointer.y);
+                return;
+            }
             this.dragStart = { x: pointer.x, y: pointer.y };
         });
 
@@ -84,7 +93,7 @@ export class DebugBorderTool
         this.debugTarget = 'live';
         this.dragStart = null;
         this.debugLabel.setVisible(true);
-        this.debugLabel.setText('DEBUG — drag: new box  Z: undo  X: export borders.txt  B: exit');
+        this.debugLabel.setText('DEBUG — drag: new box  right click: delete box  Z: undo  X: export borders.txt  B: exit');
         this.render();
     }
 
@@ -95,7 +104,7 @@ export class DebugBorderTool
         this.cleanBorders = [];
         this.dragStart = null;
         this.debugLabel.setVisible(true);
-        this.debugLabel.setText('DEBUG (clean layer) — drag: new box  Z: undo  X: export clean_layer.txt  B: exit');
+        this.debugLabel.setText('DEBUG (clean layer) — drag: new box  right click: delete box  Z: undo  X: export clean_layer.txt  B: exit');
         this.render();
     }
 
@@ -122,6 +131,26 @@ export class DebugBorderTool
             width: Math.round(screenW / backgroundScale),
             height: Math.round(screenH / backgroundScale)
         });
+    }
+
+    // Removes the topmost (last drawn) box under the cursor.
+    private deleteBorderAt (screenX: number, screenY: number)
+    {
+        const borders = this.activeBorders();
+        const scale = this.host.getBackgroundScale();
+
+        for (let i = borders.length - 1; i >= 0; i--)
+        {
+            const b = borders[i];
+            const topLeft = this.host.toScreenCoords(b.x, b.y);
+            if (screenX >= topLeft.x && screenX <= topLeft.x + b.width * scale
+                && screenY >= topLeft.y && screenY <= topLeft.y + b.height * scale)
+            {
+                borders.splice(i, 1);
+                break;
+            }
+        }
+        this.render();
     }
 
     private undoLastBorder ()

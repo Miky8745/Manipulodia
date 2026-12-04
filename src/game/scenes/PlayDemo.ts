@@ -54,6 +54,7 @@ export class PlayDemo extends Scene
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
     private classBorders: BorderBox[] = [];
+    private classExit: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     private borders: BorderBox[] = [];
 
@@ -91,6 +92,7 @@ export class PlayDemo extends Scene
         this.classEntry = sceneBorders.classEntry;
         this.house1Borders = sceneBorders.house1;
         this.classBorders = sceneBorders.classIndoor;
+        this.classExit = sceneBorders.classExit;
         this.spaceEntres = sceneBorders.spaceEntres;
 
         createCharacterAnimations(this);
@@ -152,7 +154,7 @@ export class PlayDemo extends Scene
 
         const onLeaveRoomRequest = () =>
         {
-            if (this.inRoom && !this.transitioning) this.leaveRoom();
+            if (this.inRoom && !this.inClass && !this.transitioning) this.leaveRoom();
         };
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
@@ -255,7 +257,8 @@ export class PlayDemo extends Scene
         this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
-        EventBus.emit('room-state', true);
+        // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
+        EventBus.emit('room-state', false);
     }
 
     private applyEnterRoom ()
@@ -321,7 +324,7 @@ export class PlayDemo extends Scene
             .setInteractive({ useHandCursor: true });
         this.instagramHotspot.on('pointerover', () => this.instagramHotspot?.setFillStyle(0xffffff, 0.18));
         this.instagramHotspot.on('pointerout', () => this.instagramHotspot?.setFillStyle(0xffffff, 0));
-        this.instagramHotspot.on('pointerdown', () => { window.location.href = '/instagram'; });
+        this.instagramHotspot.on('pointerdown', () => { window.location.href = `/instagram?postava=${this.character}`; });
     }
 
     private applyLeaveOnlineWorld ()
@@ -430,6 +433,16 @@ export class PlayDemo extends Scene
         else if (!this.inRoom && this.classEntry && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
         {
             this.enterClass();
+        }
+
+        if (this.inClass)
+        {
+            const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            if (this.classExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
+            {
+                this.leaveRoom();
+                return;
+            }
         }
 
         if (this.inRoom && !this.inClass)

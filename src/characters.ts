@@ -15,6 +15,8 @@ export interface CharacterInfo
 {
     id: CharacterId;
     label: string;
+    // Grammatical gender used when the AI writes about or to this avatar (Czech -l/-la, -ý/-á endings).
+    gender: 'm' | 'f';
     // All sheets are 4x4 grids; frame 0 (top-left) is the front-facing idle pose.
     sheetUrl: string;
     // Frame width / height, used for the preview card aspect ratio.
@@ -22,16 +24,16 @@ export interface CharacterInfo
 }
 
 export const CHARACTERS: CharacterInfo[] = [
-    { id: 'tadeas', label: 'Tadeáš', sheetUrl: tadeasSheetUrl, aspect: 456 / 591 },
-    { id: 'zena', label: 'Zuzka', sheetUrl: zenaSheetUrl, aspect: 256 / 384 },
-    { id: 'alzak', label: 'Alzak', sheetUrl: alzakSheetUrl, aspect: 128 / 171 },
-    { id: 'lukas', label: 'Lukáš', sheetUrl: lukasSheetUrl, aspect: 128 / 171 },
-    { id: 'mikulas', label: 'Mikuláš', sheetUrl: mikulasSheetUrl, aspect: 128 / 171 },
-    { id: 'ondra', label: 'Ondra', sheetUrl: ondraSheetUrl, aspect: 128 / 171 },
-    { id: 'prusa', label: 'Průša', sheetUrl: prusaSheetUrl, aspect: 128 / 171 },
-    { id: 'robot', label: 'Robot', sheetUrl: robotSheetUrl, aspect: 128 / 171 },
-    { id: 'stepan', label: 'Štěpán', sheetUrl: stepanSheetUrl, aspect: 128 / 171 },
-    { id: 'tomas', label: 'Tomáš', sheetUrl: tomasSheetUrl, aspect: 128 / 171 }
+    { id: 'tadeas', label: 'Tadeáš', gender: 'm', sheetUrl: tadeasSheetUrl, aspect: 456 / 591 },
+    { id: 'zena', label: 'Zuzka', gender: 'f', sheetUrl: zenaSheetUrl, aspect: 256 / 384 },
+    { id: 'alzak', label: 'Alzak', gender: 'm', sheetUrl: alzakSheetUrl, aspect: 128 / 171 },
+    { id: 'lukas', label: 'Lukáš', gender: 'm', sheetUrl: lukasSheetUrl, aspect: 128 / 171 },
+    { id: 'mikulas', label: 'Mikuláš', gender: 'm', sheetUrl: mikulasSheetUrl, aspect: 128 / 171 },
+    { id: 'ondra', label: 'Ondra', gender: 'm', sheetUrl: ondraSheetUrl, aspect: 128 / 171 },
+    { id: 'prusa', label: 'Průša', gender: 'm', sheetUrl: prusaSheetUrl, aspect: 128 / 171 },
+    { id: 'robot', label: 'Robot', gender: 'm', sheetUrl: robotSheetUrl, aspect: 128 / 171 },
+    { id: 'stepan', label: 'Štěpán', gender: 'm', sheetUrl: stepanSheetUrl, aspect: 128 / 171 },
+    { id: 'tomas', label: 'Tomáš', gender: 'm', sheetUrl: tomasSheetUrl, aspect: 128 / 171 }
 ];
 
 export function isCharacterId (value: string | null): value is CharacterId
