@@ -15,6 +15,11 @@ const TARGET_CHARACTER_HEIGHT = 56;
 const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 
+// A strip just below the computer desk (house_1.txt's first collision box,
+// 367,247,540,218) — the desk itself is solid, so the "in front of it" zone
+// sits right under its bottom edge where the player actually stands.
+const COMPUTER_ZONE: BorderBox = { x: 367, y: 465, width: 540, height: 160 };
+
 type Character = 'tadeas' | 'zena';
 type Facing = 'down' | 'up' | 'left';
 
@@ -74,6 +79,7 @@ export class PlayDemo extends Scene
     private dragStart: { x: number, y: number } | null = null;
 
     private inRoom = false;
+    private atComputer = false;
     private roomTrigger!: BorderBox;
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
@@ -172,6 +178,7 @@ export class PlayDemo extends Scene
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
 
         EventBus.emit('room-state', this.inRoom);
+        EventBus.emit('computer-zone', this.atComputer);
     }
 
     private applyCharacterScale ()
@@ -248,6 +255,9 @@ export class PlayDemo extends Scene
 
         this.applyCharacterScale();
         EventBus.emit('room-state', false);
+
+        this.atComputer = false;
+        EventBus.emit('computer-zone', false);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,
@@ -415,6 +425,16 @@ export class PlayDemo extends Scene
         if (!this.inRoom && this.boxContainsScreenPoint(this.roomTrigger, this.player.x, this.player.y + FOOT_OFFSET))
         {
             this.enterRoom();
+        }
+
+        if (this.inRoom)
+        {
+            const atComputer = this.boxContainsScreenPoint(COMPUTER_ZONE, this.player.x, this.player.y);
+            if (atComputer !== this.atComputer)
+            {
+                this.atComputer = atComputer;
+                EventBus.emit('computer-zone', atComputer);
+            }
         }
     }
 }
