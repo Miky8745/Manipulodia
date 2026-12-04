@@ -151,6 +151,51 @@ body {
     transform: translate(3px, 3px);
 }
 
+.computer-button {
+    position: absolute;
+    top: 300px;
+    left: 190px;
+    z-index: 10;
+    width: 300px;
+    height: 70px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    background-color: #7fd8ff;
+    color: #04293a;
+    border: none;
+    cursor: pointer;
+    font-family: "Press Start 2p", monospace;
+    font-size: 0.55em;
+    line-height: 1.5;
+    letter-spacing: 1px;
+    text-align: center;
+    white-space: normal;
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve. */
+    clip-path: polygon(
+        0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
+        290px 0, 295px 0, 295px 5px, 300px 5px, 300px 10px,
+        300px 60px, 300px 65px, 295px 65px, 295px 70px, 290px 70px,
+        10px 70px, 5px 70px, 5px 65px, 0 65px, 0 60px
+    );
+    /* Hard, flat offset silhouette (no gradient/bevel) that follows the
+       stepped shape, for a pixel-art "pressed into the page" look. */
+    filter: drop-shadow(3px 3px 0 #2f9bc9);
+    transition: none;
+}
+
+.computer-button:hover {
+    background-color: #a6e8ff;
+}
+
+.computer-button:active {
+    background-color: #5bc2e8;
+    filter: none;
+    transform: translate(3px, 3px);
+}
+
 .game-console {
     position: absolute;
     left: 16px;
