@@ -37,7 +37,7 @@ export function MessagesView ({ dm, onClose }: { dm: ReturnType<typeof useDmThre
                 <header className="ig-header">
                     <button className="ig-back" onClick={onClose}>← Zpět</button>
                     <b>Zprávy</b>
-                    <span style={{ width: 40 }} />
+                    <button className="ig-back" onClick={dm.reset} aria-label="Vymazat zprávy">Vymazat</button>
                 </header>
                 <div className="ig-dm-list">
                     {DM_USERS.map(u =>

@@ -101,6 +101,16 @@ export class PlayDemo extends Scene
         this.player = this.add.sprite(width / 2, height / 2, this.character, 0);
         this.applyCharacterScale();
 
+        // Start in the spawn area (feet at its centre); the scene is created once per /play load.
+        if (sceneBorders.spawn)
+        {
+            const spawn = this.toScreenCoords(
+                sceneBorders.spawn.x + sceneBorders.spawn.width / 2,
+                sceneBorders.spawn.y + sceneBorders.spawn.height / 2
+            );
+            this.player.setPosition(spawn.x, spawn.y - FOOT_OFFSET);
+        }
+
         this.cat = new CatInteraction({
             scene: this,
             isInRoom: () => this.inRoom,

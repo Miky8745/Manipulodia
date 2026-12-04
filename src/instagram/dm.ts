@@ -76,6 +76,12 @@ export function useDmThreads (player: Gender)
 
     const unreadCount = Object.values(store).filter(t => t.unread).length;
 
+    const reset = () =>
+    {
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage blocked */ }
+        setStore(seed(player));
+    };
+
     const markRead = (id: string) => setStore(s => (s[id]?.unread ? { ...s, [id]: { ...s[id], unread: false } } : s));
 
     const patchLast = (id: string, update: (m: Msg) => Msg) =>
@@ -178,5 +184,5 @@ export function useDmThreads (player: Gender)
         }
     };
 
-    return { store, unreadCount, pending, error, incomingSms, clearIncomingSms, send, markRead };
+    return { store, unreadCount, pending, error, incomingSms, clearIncomingSms, send, markRead, reset };
 }
