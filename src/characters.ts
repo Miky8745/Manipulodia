@@ -1,8 +1,7 @@
 import tadeasSheetUrl from './sprites/tadeas.png';
 import zenaSheetUrl from './sprites/tadeas-zena.png';
-import chinaSheetUrl from './sprites/chinesee-girl.png';
 
-export type CharacterId = 'tadeas' | 'zena' | 'china';
+export type CharacterId = 'tadeas' | 'zena';
 
 export interface CharacterInfo
 {
@@ -16,8 +15,7 @@ export interface CharacterInfo
 
 export const CHARACTERS: CharacterInfo[] = [
     { id: 'tadeas', label: 'Tadeáš', sheetUrl: tadeasSheetUrl, aspect: 456 / 591 },
-    { id: 'zena', label: 'Zuzka', sheetUrl: zenaSheetUrl, aspect: 256 / 384 },
-    { id: 'china', label: 'Mei', sheetUrl: chinaSheetUrl, aspect: 320 / 480 }
+    { id: 'zena', label: 'Zuzka', sheetUrl: zenaSheetUrl, aspect: 256 / 384 }
 ];
 
 export function isCharacterId (value: string | null): value is CharacterId
