@@ -17,3 +17,14 @@
 .app-sms .app-header { background: #1c1c1e; border-color: #38383a; }
 .app-sms .app-body { background: #000; }
 .sms-title { margin: 4px 16px 8px; }
+
+/* Readable contrast: explicit light text on dark surfaces. */
+.app-sms, .app-sms .app-body, .app-sms .sms-thread, .app-sms .sms-title { color: #ffffff; }
+.app-sms .sms-bubble { background: #2c6bed; color: #ffffff; }
+.app-sms .sms-bubble time { color: #dbe6ff; }
+.app-sms .sms-row-text b { color: #ffffff; }
+.app-sms .sms-row-text span { color: #c7c7cc; }
+.app-sms .sms-row-text span.unread { color: #ffffff; }
+.app-sms .sms-row-text time, .app-sms .sms-noreply, .app-sms .sms-empty { color: #c7c7cc; }
+.app-sms .sms-avatar { color: #ffffff; }
+.app-sms .app-back { color: #6cb2ff; }

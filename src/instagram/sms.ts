@@ -24,11 +24,11 @@ function save (list: Sms[])
 }
 
 // Sender is the same display name the account has on Instagram, e.g. "Velká soutěž CZ".
-export function addSms (sender: string, text: string): Sms
+export function addSms (sender: string, text: string, quiet = false): Sms
 {
     const sms: Sms = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, sender, text: text.trim(), time: Date.now(), read: false };
     save([...loadSms(), sms]);
-    notify({ app: 'sms', title: sender, text: sms.text, thread: sender });
+    if (!quiet) notify({ app: 'sms', title: sender, text: sms.text, thread: sender });
     return sms;
 }
 

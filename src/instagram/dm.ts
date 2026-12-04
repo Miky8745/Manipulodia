@@ -221,15 +221,15 @@ async function missingSmsText (user: DmUser, player: Gender, medium: Medium, con
 
 // Delivers the SMS the AI promised: from its [SMS: ...] markers, or, if it only said so in the chat,
 // from a follow-up request. Each SMS is stored under the persona's name and pops up as an SMS notice.
-function deliverSms (user: DmUser, player: Gender, medium: Medium, reply: string, conversation: Msg[])
+function deliverSms (user: DmUser, player: Gender, medium: Medium, reply: string, conversation: Msg[], quiet = false)
 {
     const markers = [...reply.matchAll(SMS_MARKER)];
-    for (const match of markers) addSms(user.name, match[1]);
+    for (const match of markers) addSms(user.name, match[1], quiet);
 
     if (markers.length === 0 && medium !== 'sms' && CLAIMS_SMS.test(hideMarkers(reply)))
     {
         missingSmsText(user, player, medium, conversation)
-            .then(text => { if (text) addSms(user.name, text); })
+            .then(text => { if (text) addSms(user.name, text, quiet); })
             .catch(() => { /* API not reachable: no SMS rather than a made-up one */ });
     }
 }
@@ -257,7 +257,7 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
     try { localStorage.setItem(STORAGE_KEYS[medium], JSON.stringify(store)); } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event(DM_EVENT));
     notify({ app: medium === 'ig' ? 'instagram' : 'whatsapp', title: user.name, text, thread: user.id });
-    deliverSms(user, player, medium, reply, store[user.id].msgs);
+    deliverSms(user, player, medium, reply, store[user.id].msgs, true);
 }
 
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
