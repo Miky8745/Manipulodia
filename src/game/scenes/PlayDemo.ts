@@ -1,6 +1,14 @@
 import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/characters/tadeas.png';
 import zenaSheetUrl from '../../sprites/characters/tadeas-zena.png';
+import alzakSheetUrl from '../../sprites/characters/alzak.png';
+import lukasSheetUrl from '../../sprites/characters/lukas.png';
+import mikulasSheetUrl from '../../sprites/characters/mikulas.png';
+import ondraSheetUrl from '../../sprites/characters/ondra.png';
+import prusaSheetUrl from '../../sprites/characters/prusa.png';
+import robotSheetUrl from '../../sprites/characters/robot.png';
+import stepanSheetUrl from '../../sprites/characters/stepan.png';
+import tomasSheetUrl from '../../sprites/characters/tomas.png';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
@@ -9,7 +17,7 @@ import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
 import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
 import { EventBus } from '../EventBus';
 
-const CAPTURED_KEYS = 'W,A,S,D,M';
+const CAPTURED_KEYS = 'W,A,S,D';
 
 const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
@@ -17,8 +25,8 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const TRANSITION_MS = 350;
 
-type Character = 'tadeas' | 'zena';
-const CHARACTER_ORDER: Character[] = ['tadeas', 'zena'];
+type Character = 'tadeas' | 'zena' | 'alzak' | 'lukas' | 'mikulas' | 'ondra' | 'prusa' | 'robot' | 'stepan' | 'tomas';
+const CHARACTER_ORDER: Character[] = ['tadeas', 'zena', 'alzak', 'lukas', 'mikulas', 'ondra', 'prusa', 'robot', 'stepan', 'tomas'];
 type Facing = 'down' | 'up' | 'left';
 
 interface BorderBox
@@ -31,7 +39,15 @@ interface BorderBox
 
 const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
     tadeas: { width: 456, height: 591 },
-    zena: { width: 256, height: 384 }
+    zena: { width: 256, height: 384 },
+    alzak: { width: 128, height: 171 },
+    lukas: { width: 128, height: 171 },
+    mikulas: { width: 128, height: 171 },
+    ondra: { width: 128, height: 171 },
+    prusa: { width: 128, height: 171 },
+    robot: { width: 128, height: 171 },
+    stepan: { width: 128, height: 171 },
+    tomas: { width: 128, height: 171 }
 };
 
 // The actual drawn character only fills part of each frame (the rest is
@@ -41,7 +57,15 @@ const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
 // a frame, used to normalize both to the same on-screen size.
 const CONTENT_HEIGHT: Record<Character, number> = {
     tadeas: 551,
-    zena: 276
+    zena: 276,
+    alzak: 164,
+    lukas: 163,
+    mikulas: 156,
+    ondra: 150,
+    prusa: 151,
+    robot: 163,
+    stepan: 156,
+    tomas: 153
 };
 
 // Character chosen on the selection page (?postava=...), default tadeas.
@@ -110,6 +134,25 @@ export class PlayDemo extends Scene
             frameWidth: FRAME_DIMS.zena.width,
             frameHeight: FRAME_DIMS.zena.height
         });
+
+        const extraSheets: [Character, string][] = [
+            ['alzak', alzakSheetUrl],
+            ['lukas', lukasSheetUrl],
+            ['mikulas', mikulasSheetUrl],
+            ['ondra', ondraSheetUrl],
+            ['prusa', prusaSheetUrl],
+            ['robot', robotSheetUrl],
+            ['stepan', stepanSheetUrl],
+            ['tomas', tomasSheetUrl]
+        ];
+
+        for (const [character, url] of extraSheets)
+        {
+            this.load.spritesheet(character, url, {
+                frameWidth: FRAME_DIMS[character].width,
+                frameHeight: FRAME_DIMS[character].height
+            });
+        }
     }
 
     create ()
@@ -137,7 +180,6 @@ export class PlayDemo extends Scene
         this.applyCharacterScale();
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
-        this.input.keyboard!.on('keydown-M', () => this.toggleCharacter());
 
         this.debugGraphics = this.add.graphics().setDepth(1000);
         this.debugLabel = this.add.text(8, 8, '', {
@@ -208,20 +250,6 @@ export class PlayDemo extends Scene
     {
         const targetHeight = this.inRoom ? TARGET_CHARACTER_HEIGHT * ROOM_CHARACTER_SCALE_MULTIPLIER : TARGET_CHARACTER_HEIGHT;
         this.player.setScale(targetHeight / CONTENT_HEIGHT[this.character]);
-    }
-
-    private toggleCharacter ()
-    {
-        this.character = CHARACTER_ORDER[(CHARACTER_ORDER.indexOf(this.character) + 1) % CHARACTER_ORDER.length];
-
-        const wasPlaying = this.player.anims.isPlaying;
-        this.player.setTexture(this.character, this.idleFrame());
-        this.applyCharacterScale();
-
-        if (wasPlaying)
-        {
-            this.player.play(`${this.character}-walk-${this.facing}`, true);
-        }
     }
 
     private idleFrame ()
