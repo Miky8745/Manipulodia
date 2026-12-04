@@ -39,6 +39,7 @@ export class StorySequence
     private storyImage?: Phaser.GameObjects.Container;
     private storyImageSprite?: Phaser.GameObjects.Image;
     private dedaStarted = false;
+    private dedaFinished = false;
     private dedaTimer?: Phaser.Time.TimerEvent;
 
     constructor (private host: StorySequenceHost) {}
@@ -81,8 +82,9 @@ export class StorySequence
         this.storyImage = scene.add.container(0, 0, [backdrop, image]).setDepth(900);
         this.storyImageSprite = image;
         this.dedaStarted = false;
+        this.dedaFinished = false;
         backdrop.setInteractive();
-        backdrop.on('pointerdown', () => this.advance());
+        backdrop.on('pointerdown', () => this.dedaFinished ? this.close() : this.advance());
 
         this.host.resetPlayerToIdle();
 
@@ -101,10 +103,20 @@ export class StorySequence
     // Click/Esc/Enter/Space while the story picture is up: dismiss the
     // dialog and kick off the grandfather reveal. Once that cycle has
     // started it runs to completion on its own timers — further presses
-    // are ignored so an eager click can't skip past deda3.
+    // are ignored so an eager click can't skip past deda3. Once the
+    // reveal reaches deda3 it stays on screen until the player dismisses
+    // it with another press.
     advance ()
     {
-        if (!this.storyImage || this.dedaStarted) return;
+        if (!this.storyImage) return;
+
+        if (this.dedaFinished)
+        {
+            this.close();
+            return;
+        }
+
+        if (this.dedaStarted) return;
 
         this.dedaStarted = true;
         EventBus.emit('story-dialog-state', { open: false });
@@ -121,7 +133,7 @@ export class StorySequence
         const { width, height } = this.host.scene.scale;
         this.storyImageSprite.setDisplaySize(width, height);
 
-        if (index === 1)
+        if (index === 1 || index === DEDA_KEYS.length - 1)
         {
             EventBus.emit('story-dialog-state', {
                 open: true,
@@ -134,10 +146,14 @@ export class StorySequence
             EventBus.emit('story-dialog-state', { open: false });
         }
 
-        this.dedaTimer = this.host.scene.time.delayedCall(750, () => {
-            if (index < DEDA_KEYS.length - 1) this.playDedaFrame(index + 1);
-            else this.close();
-        });
+        if (index < DEDA_KEYS.length - 1)
+        {
+            this.dedaTimer = this.host.scene.time.delayedCall(750, () => this.playDedaFrame(index + 1));
+        }
+        else
+        {
+            this.dedaFinished = true;
+        }
     }
 
     close ()
@@ -145,6 +161,7 @@ export class StorySequence
         this.dedaTimer?.remove();
         this.dedaTimer = undefined;
         this.dedaStarted = false;
+        this.dedaFinished = false;
 
         if (!this.storyImage) return;
 
