@@ -111,7 +111,7 @@ body {
 .leave-room-button {
     position: absolute;
     bottom: 16px;
-    left: 16px;
+    right: 16px;
     z-index: 10;
     width: 150px;
     height: 46px;
