@@ -1,0 +1,22 @@
+.ig-page { min-height: 100vh; background: #fafafa; color: #262626; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; justify-content: center; }
+.ig-phone { width: 100%; max-width: 470px; background: #fff; border-left: 1px solid #dbdbdb; border-right: 1px solid #dbdbdb; min-height: 100vh; display: flex; flex-direction: column; }
+.ig-header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #dbdbdb; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 54px; }
+.ig-brand { font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 28px; }
+.ig-back { background: none; border: 0; font-size: 14px; cursor: pointer; color: #262626; padding: 0; }
+.ig-icons { display: flex; gap: 16px; }
+.ig-stories { display: flex; gap: 14px; padding: 12px 16px; overflow-x: auto; border-bottom: 1px solid #efefef; }
+.ig-story { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; width: 66px; flex: none; }
+.ig-story-ring { width: 62px; height: 62px; border-radius: 50%; padding: 2px; background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5); }
+.ig-story-ring > div, .ig-avatar { border-radius: 50%; border: 2px solid #fff; width: 100%; height: 100%; box-sizing: border-box; }
+.ig-post-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+.ig-avatar { width: 32px; height: 32px; border: 0; flex: none; }
+.ig-post-img { width: 100%; aspect-ratio: 1; display: block; }
+.ig-actions { display: flex; gap: 14px; padding: 10px 12px 4px; }
+.ig-actions button { background: none; border: 0; padding: 0; cursor: pointer; color: #262626; display: flex; }
+.ig-actions .ig-liked { color: #ed4956; }
+.ig-body { padding: 0 12px 14px; font-size: 14px; line-height: 1.4; }
+.ig-muted { color: #8e8e8e; font-size: 12px; margin-top: 4px; }
+.ig-nav { position: sticky; bottom: 0; margin-top: auto; background: #fff; border-top: 1px solid #dbdbdb; display: flex; justify-content: space-around; align-items: center; height: 50px; }
+.ig-open-button { position: absolute; bottom: 16px; left: 16px; z-index: 10; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,0.8); border-radius: 14px; background: linear-gradient(45deg, #feda75, #fa7e1e, #d62976, #962fbf, #4f5bd5); color: #fff; cursor: pointer; text-decoration: none; }
+.ig-open-button:hover { filter: brightness(1.12); }
+.ig-open-button:active { transform: translate(2px, 2px); }
