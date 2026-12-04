@@ -38,15 +38,6 @@ export function StoryDialogBox ()
         return () => window.clearTimeout(t);
     }, [state.open]);
 
-    // The answer field steals keyboard focus, so the game's WASD capture
-    // (and ESC/ENTER/SPACE advance shortcuts) must stand down while it's
-    // open, same as the dev console does.
-    useEffect(() => {
-        const askingOpenAnswer = state.open && !!state.askOpenAnswer;
-        EventBus.emit('console-toggle', askingOpenAnswer);
-        if (askingOpenAnswer) return () => { EventBus.emit('console-toggle', false); };
-    }, [state.open, state.askOpenAnswer]);
-
     if (!state.open) return null;
 
     const character = isCharacterId(state.character ?? null)

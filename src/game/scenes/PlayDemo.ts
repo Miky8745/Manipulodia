@@ -152,16 +152,27 @@ export class PlayDemo extends Scene
             this.input.keyboard!.on(`keydown-${key}`, () => this.story.advance());
         }
 
-        const onConsoleToggle = (open: boolean) =>
+        // Any HTML text field (the story dialog's answer box, etc.) stealing
+        // focus must suspend the game's own keyboard handling, or typing in
+        // it would also move the player / trigger ESC-ENTER-SPACE shortcuts.
+        const isTextInput = (el: Element | null) =>
+            !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+
+        const onFocusChange = () =>
         {
             const keyboard = this.input.keyboard!;
-            keyboard.enabled = !open;
-            if (open) keyboard.removeCapture(CAPTURED_KEYS);
+            const focused = isTextInput(document.activeElement);
+            keyboard.enabled = !focused;
+            if (focused) keyboard.removeCapture(CAPTURED_KEYS);
             else keyboard.addCapture(CAPTURED_KEYS);
         };
 
-        EventBus.on('console-toggle', onConsoleToggle);
-        this.events.once('shutdown', () => EventBus.off('console-toggle', onConsoleToggle));
+        window.addEventListener('focusin', onFocusChange);
+        window.addEventListener('focusout', onFocusChange);
+        this.events.once('shutdown', () => {
+            window.removeEventListener('focusin', onFocusChange);
+            window.removeEventListener('focusout', onFocusChange);
+        });
 
         const onLeaveRoomRequest = () =>
         {
