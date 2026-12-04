@@ -40,11 +40,13 @@ export function StoryDialogBox ()
         : undefined;
 
     return (
-        <div className={`dialog-box story-dialog-box ${active ? 'is-active' : ''}`}>
-            <div
-                className="dialog-portrait dialog-portrait-sprite"
-                style={character ? { backgroundImage: `url(${character.sheetUrl})` } : undefined}
-            />
+        <div className={`dialog-box story-dialog-box ${character ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''}`}>
+            {character && (
+                <div
+                    className="dialog-portrait dialog-portrait-sprite"
+                    style={{ backgroundImage: `url(${character.sheetUrl})` }}
+                />
+            )}
             <div className="dialog-namebar">{state.speaker ?? ''}</div>
             <div className="dialog-text">{state.text ?? ''}</div>
         </div>

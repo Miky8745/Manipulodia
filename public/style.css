@@ -961,6 +961,16 @@ body {
     cursor: default;
 }
 
+/* Narrator lines have no character portrait, so the panel doesn't need
+   the left-hand gutter reserved for it. */
+.dialog-box.dialog-box-no-portrait {
+    padding-left: 28px;
+}
+
+.dialog-box.dialog-box-no-portrait .dialog-namebar {
+    left: 28px;
+}
+
 .dialog-portrait-you-glyph {
     font-size: 2.4em;
     color: #c6f3ff;

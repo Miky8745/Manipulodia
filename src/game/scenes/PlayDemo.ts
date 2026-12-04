@@ -12,6 +12,9 @@ import tomasSheetUrl from '../../sprites/characters/tomas.png';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import playgroundBenchUrl from '../../sprites/story/park/playground-bench.jpg';
+import deda1Url from '../../sprites/story/park/deda1.jpg';
+import deda2Url from '../../sprites/story/park/deda2.jpg';
+import deda3Url from '../../sprites/story/park/deda3.jpg';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
@@ -126,6 +129,9 @@ export class PlayDemo extends Scene
     private rampaZones: BorderBox[] = [];
     private atRampa = false;
     private storyImage?: Phaser.GameObjects.Container;
+    private storyImageSprite?: Phaser.GameObjects.Image;
+    private dedaStarted = false;
+    private dedaTimer?: Phaser.Time.TimerEvent;
     private catButtonShown = false;
     private meowText!: Phaser.GameObjects.Text;
 
@@ -139,6 +145,9 @@ export class PlayDemo extends Scene
         this.load.image('background', backgroundUrl);
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('playground-bench', playgroundBenchUrl);
+        this.load.image('deda1', deda1Url);
+        this.load.image('deda2', deda2Url);
+        this.load.image('deda3', deda3Url);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.spritesheet('tadeas', tadeasSheetUrl, {
             frameWidth: FRAME_DIMS.tadeas.width,
@@ -213,7 +222,7 @@ export class PlayDemo extends Scene
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
-            this.input.keyboard!.on(`keydown-${key}`, () => this.closeStoryImage());
+            this.input.keyboard!.on(`keydown-${key}`, () => this.advanceStory());
         }
 
         this.debugGraphics = this.add.graphics().setDepth(1000);
@@ -390,8 +399,10 @@ export class PlayDemo extends Scene
         image.setDisplaySize(width, height);
 
         this.storyImage = this.add.container(0, 0, [backdrop, image]).setDepth(900);
+        this.storyImageSprite = image;
+        this.dedaStarted = false;
         backdrop.setInteractive();
-        backdrop.on('pointerdown', () => this.closeStoryImage());
+        backdrop.on('pointerdown', () => this.advanceStory());
 
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
@@ -408,10 +419,57 @@ export class PlayDemo extends Scene
         this.setCatButton(false);
     }
 
+    // Click/Esc/Enter/Space while the story picture is up: dismiss the
+    // dialog and kick off the grandfather reveal. Once that cycle has
+    // started it runs to completion on its own timers — further presses
+    // are ignored so an eager click can't skip past deda3.
+    private advanceStory ()
+    {
+        if (!this.storyImage || this.dedaStarted) return;
+
+        this.dedaStarted = true;
+        EventBus.emit('story-dialog-state', { open: false });
+        this.playDedaFrame(0);
+    }
+
+    private readonly dedaKeys = ['deda1', 'deda2', 'deda3'];
+
+    private playDedaFrame (index: number)
+    {
+        if (!this.storyImageSprite) return;
+
+        this.storyImageSprite.setTexture(this.dedaKeys[index]);
+        // Each deda picture has different native dimensions, so the
+        // full-screen scale from the previous texture doesn't carry over.
+        this.storyImageSprite.setDisplaySize(this.scale.width, this.scale.height);
+
+        if (index === 1)
+        {
+            EventBus.emit('story-dialog-state', {
+                open: true,
+                speaker: 'Vypravěč',
+                text: 'Postarší muž snižuje vzdálenost mezi vámi a ním'
+            });
+        }
+        else
+        {
+            EventBus.emit('story-dialog-state', { open: false });
+        }
+
+        this.dedaTimer = this.time.delayedCall(750, () => {
+            if (index < this.dedaKeys.length - 1) this.playDedaFrame(index + 1);
+            else this.closeStoryImage();
+        });
+    }
+
     private closeStoryImage ()
     {
+        this.dedaTimer?.remove();
+        this.dedaTimer = undefined;
+        this.dedaStarted = false;
         this.storyImage?.destroy();
         this.storyImage = undefined;
+        this.storyImageSprite = undefined;
         EventBus.emit('story-dialog-state', { open: false });
     }
 
