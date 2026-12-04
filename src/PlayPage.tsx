@@ -8,6 +8,7 @@ import { PetCatButton } from './PetCatButton';
 import { NotificationBar } from './notify/NotificationBar';
 import { useIncomingMessages } from './notify/useIncomingMessages';
 import { playerCharacter } from './apps/player';
+import { restartPlatform } from './session';
 
 function PlayPage()
 {
@@ -37,6 +38,7 @@ function PlayPage()
                 <StoryDialogBox />
                 <PetCatButton />
                 <NotificationBar />
+                <button className="leave-room-button" style={{ top: 8, right: 8, bottom: 'auto', width: 'auto', padding: '0 10px', height: 34 }} onClick={restartPlatform}>Restart platformy</button>
             </div>
         </div>
     );
