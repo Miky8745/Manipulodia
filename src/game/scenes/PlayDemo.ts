@@ -11,10 +11,12 @@ import stepanSheetUrl from '../../sprites/characters/stepan.png';
 import tomasSheetUrl from '../../sprites/characters/tomas.png';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
+import classBackgroundUrl from '../../sprites/environments/class.jpg';
 import playgroundBenchUrl from '../../sprites/story/park/playground-bench.jpg';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
+import classEntryText from '../../bounding_boxes/class_entry.txt?raw';
 import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
 import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
 import catPettingText from '../../bounding_boxes/cat_petting.txt?raw';
@@ -119,6 +121,9 @@ export class PlayDemo extends Scene
     private atComputer = false;
     private inOnlineWorld = false;
     private roomTrigger!: BorderBox;
+    private classEntry!: BorderBox;
+    // The classroom reuses the "inside a room" state (inRoom stays true) and just swaps the picture.
+    private inClass = false;
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
@@ -138,6 +143,7 @@ export class PlayDemo extends Scene
     {
         this.load.image('background', backgroundUrl);
         this.load.image('room-background', roomBackgroundUrl);
+        this.load.image('class-background', classBackgroundUrl);
         this.load.image('playground-bench', playgroundBenchUrl);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.spritesheet('tadeas', tadeasSheetUrl, {
@@ -180,6 +186,7 @@ export class PlayDemo extends Scene
         this.mainBorders = parseBorders(bordersText);
         this.borders = this.mainBorders;
         this.roomTrigger = parseBorders(roomTriggerText)[0];
+        this.classEntry = parseBorders(classEntryText)[0];
         this.house1Borders = parseBorders(house1BordersText);
         this.spaceEntres = parseBorders(spaceEntresText);
         this.catZones = parseBorders(catPettingText);
@@ -433,7 +440,7 @@ export class PlayDemo extends Scene
 
     private updatePetButton ()
     {
-        const atCat = this.inRoom
+        const atCat = this.inRoom && !this.inClass
             && this.catZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
 
         this.setCatButton(atCat);
@@ -451,6 +458,24 @@ export class PlayDemo extends Scene
         });
     }
 
+    private enterClass ()
+    {
+        this.transition(() => this.applyEnterClass());
+    }
+
+    private applyEnterClass ()
+    {
+        this.inClass = true;
+        this.inRoom = true;
+        this.background.setTexture('class-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        this.borders = [];
+        this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+        this.applyCharacterScale();
+        EventBus.emit('room-state', true);
+    }
+
     private applyEnterRoom ()
     {
         this.inRoom = true;
@@ -465,6 +490,8 @@ export class PlayDemo extends Scene
 
     private applyLeaveRoom ()
     {
+        const exitBox = this.inClass ? this.classEntry : this.roomTrigger;
+        this.inClass = false;
         this.inRoom = false;
         this.background.setTexture('background');
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
@@ -473,8 +500,8 @@ export class PlayDemo extends Scene
 
         // Step back out just below the door so the trigger doesn't fire again immediately.
         const exitPoint = this.toScreenCoords(
-            this.roomTrigger.x + this.roomTrigger.width / 2,
-            this.roomTrigger.y + this.roomTrigger.height + 20
+            exitBox.x + exitBox.width / 2,
+            exitBox.y + exitBox.height + 20
         );
         this.player.setPosition(exitPoint.x, exitPoint.y);
 
@@ -708,8 +735,12 @@ export class PlayDemo extends Scene
         {
             this.enterRoom();
         }
+        else if (!this.inRoom && this.classEntry && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        {
+            this.enterClass();
+        }
 
-        if (this.inRoom)
+        if (this.inRoom && !this.inClass)
         {
             const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
