@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { EventBus } from './game/EventBus';
 import StartPlayGame from './game/playMain';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { ComputerButton } from './ComputerButton';
@@ -8,12 +9,19 @@ import { PetCatButton } from './PetCatButton';
 import { NotificationBar } from './notify/NotificationBar';
 import { useIncomingMessages } from './notify/useIncomingMessages';
 import { playerCharacter } from './apps/player';
+import { restartPlatform } from './session';
 
 function PlayPage()
 {
     const game = useRef<Phaser.Game | null>(null);
     // New accounts write on their own while the player walks around; a pop-up opens the app.
-    useIncomingMessages(playerCharacter().gender);
+    // Messages only arrive while the avatar is inside the internet environment.
+    const [online, setOnline] = useState(false);
+    useEffect(() => {
+        EventBus.on('online-world-state', setOnline);
+        return () => { EventBus.off('online-world-state', setOnline); };
+    }, []);
+    useIncomingMessages(playerCharacter().gender, undefined, online);
 
     useLayoutEffect(() => {
         if (game.current === null)
@@ -54,6 +62,7 @@ function PlayPage()
                 <StoryDialogBox />
                 <PetCatButton />
                 <NotificationBar />
+                <button className="leave-room-button" style={{ top: 8, right: 8, bottom: 'auto', width: 'auto', padding: '0 10px', height: 34 }} onClick={restartPlatform}>Restart platformy</button>
             </div>
         </div>
     );

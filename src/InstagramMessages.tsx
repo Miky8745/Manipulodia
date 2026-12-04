@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTypeToFocus } from './apps/useTypeToFocus';
 import { DM_USERS, type DmUser, type useDmThreads } from './instagram/dm';
+import { playerCharacter } from './apps/player';
 
 function DmAvatar ({ user, size }: { user: DmUser; size: number })
 {
@@ -76,7 +77,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
             <div className="ig-dm-thread">
                 <div className="ig-dm-intro"><DmAvatar user={active} size={72} /><b>{active.name}</b><small>{active.handle} · Nový uživatel</small></div>
                 {thread.msgs.map((m, i) => (
-                    <div key={i} className={`ig-dm-bubble ${m.from}`}>{m.text || <span className="ig-dm-typing">psaní…</span>}</div>
+                    <div key={i} className={`ig-dm-bubble ${m.from}`}>{m.text || <span className="ig-dm-typing">psaní…</span>}{m.from !== 'me' && /whats\s?app/i.test(m.text) && <a className="ig-dm-link" href={`/whatsapp?postava=${playerCharacter().id}&thread=${active.id}`}>💬 Otevřít WhatsApp</a>}</div>
                 ))}
                 {dm.error && <div className="ig-dm-error">{dm.error}</div>}
                 <div ref={bottomRef} />

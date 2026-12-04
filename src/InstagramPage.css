@@ -76,3 +76,5 @@
 .ig-dm-input button { background: none; border: 0; color: #0095f6; font-weight: 600; cursor: pointer; }
 .ig-dm-input button:disabled { opacity: .4; cursor: default; }
 
+
+.ig-dm-link { display: block; margin-top: 6px; padding: 6px 10px; border-radius: 12px; background: #25d366; color: #fff; font-weight: 600; text-decoration: none; text-align: center; }

@@ -11,9 +11,10 @@ const between = ([min, max]: readonly [number, number]) => min + Math.random() *
 // Makes the new accounts write on their own: every minute or two one of them sends a fresh message
 // (Instagram, WhatsApp or SMS) that the AI writes in role, and a notice pops up at the top.
 // `skip` is the medium of the page the player is on, so its open conversation is never touched.
-export function useIncomingMessages (player: Gender, skip?: Medium)
+export function useIncomingMessages (player: Gender, skip?: Medium, enabled = true)
 {
     useEffect(() => {
+        if (!enabled) return;
         let timer = 0;
         let cancelled = false;
         let failures = 0;
@@ -50,5 +51,5 @@ export function useIncomingMessages (player: Gender, skip?: Medium)
 
         schedule(between(FIRST_DELAY));
         return () => { cancelled = true; window.clearTimeout(timer); };
-    }, [player, skip]);
+    }, [player, skip, enabled]);
 }
