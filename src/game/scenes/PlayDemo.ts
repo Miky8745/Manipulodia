@@ -16,6 +16,7 @@ import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
+import { unreadSmsCount } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -46,7 +47,7 @@ export class PlayDemo extends Scene
     private transitioning = false;
     private atComputer = false;
     private inOnlineWorld = false;
-    private instagramHotspot?: Phaser.GameObjects.Rectangle;
+    private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
     private classEntry!: BorderBox;
     // The classroom reuses the "inside a room" state (inRoom stays true) and just swaps the picture.
@@ -306,32 +307,57 @@ export class PlayDemo extends Scene
         this.background.setScale(this.backgroundScale);
         EventBus.emit('computer-zone', false);
         EventBus.emit('online-world-state', true);
-        this.createInstagramHotspot();
+        this.createOnlineHotspots();
     }
 
-    // Clickable area over the Instagram tile (icon + label) in internet.jpg,
-    // in original image pixels; opens the /instagram side page.
-    private createInstagramHotspot ()
+    // Clickable app tiles (icon + label) in internet.jpg, in original image pixels:
+    // Instagram opens /instagram, Chat opens the SMS app on /sms.
+    private createOnlineHotspots ()
     {
-        const tile = { x: 562, y: 174, width: 141, height: 185 };
+        this.destroyOnlineHotspots();
+        this.addTileHotspot({ x: 562, y: 174, width: 141, height: 185 }, () => { window.location.href = `/instagram?postava=${this.character}`; });
+        const sms = this.addTileHotspot({ x: 365, y: 174, width: 141, height: 185 }, () => { window.location.href = '/sms'; });
+
+        // Red badge with the number of unread SMS on the Chat tile.
+        const unread = unreadSmsCount();
+        if (unread > 0)
+        {
+            const radius = Math.max(10, 14 * this.backgroundScale);
+            const cx = sms.x + sms.width / 2 - radius * 0.4;
+            const cy = sms.y - sms.height / 2 + radius * 0.4;
+            const badge = this.add.circle(cx, cy, radius, 0xff3040).setStrokeStyle(2, 0xffffff).setDepth(51);
+            const label = this.add.text(cx, cy, String(unread), { fontSize: `${Math.round(radius * 1.1)}px`, color: '#ffffff', fontStyle: 'bold' })
+                .setOrigin(0.5).setDepth(52);
+            this.onlineObjects.push(badge, label);
+        }
+    }
+
+    private addTileHotspot (tile: BorderBox, onClick: () => void)
+    {
         const topLeft = this.toScreenCoords(tile.x, tile.y);
         const w = tile.width * this.backgroundScale;
         const h = tile.height * this.backgroundScale;
 
-        this.instagramHotspot?.destroy();
-        this.instagramHotspot = this.add.rectangle(topLeft.x + w / 2, topLeft.y + h / 2, w, h, 0xffffff, 0)
+        const zone = this.add.rectangle(topLeft.x + w / 2, topLeft.y + h / 2, w, h, 0xffffff, 0)
             .setDepth(50)
             .setInteractive({ useHandCursor: true });
-        this.instagramHotspot.on('pointerover', () => this.instagramHotspot?.setFillStyle(0xffffff, 0.18));
-        this.instagramHotspot.on('pointerout', () => this.instagramHotspot?.setFillStyle(0xffffff, 0));
-        this.instagramHotspot.on('pointerdown', () => { window.location.href = `/instagram?postava=${this.character}`; });
+        zone.on('pointerover', () => zone.setFillStyle(0xffffff, 0.18));
+        zone.on('pointerout', () => zone.setFillStyle(0xffffff, 0));
+        zone.on('pointerdown', onClick);
+        this.onlineObjects.push(zone);
+        return zone;
+    }
+
+    private destroyOnlineHotspots ()
+    {
+        for (const object of this.onlineObjects) object.destroy();
+        this.onlineObjects = [];
     }
 
     private applyLeaveOnlineWorld ()
     {
         this.inOnlineWorld = false;
-        this.instagramHotspot?.destroy();
-        this.instagramHotspot = undefined;
+        this.destroyOnlineHotspots();
         this.player.setVisible(true);
         this.background.setTexture('room-background');
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
