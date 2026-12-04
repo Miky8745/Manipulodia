@@ -35,6 +35,18 @@ export interface StorySequenceHost
 
 const DEDA_KEYS = ['deda1', 'deda2', 'deda3'];
 
+// Czech letters/diacritics, basic Latin, digits, whitespace and common
+// punctuation. Anything outside this set (CJK characters, stray Polish
+// letters like "ż", etc.) means the model garbled the reply and it must
+// be discarded and re-requested rather than shown to the player.
+const ALLOWED_REPLY_CHARS = /^[\sA-Za-zÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž0-9.,!?;:'"„“”’‘()\-–—…%/]*$/;
+const MAX_REPLY_ATTEMPTS = 10;
+
+function isCzechText (text: string): boolean
+{
+    return ALLOWED_REPLY_CHARS.test(text);
+}
+
 // The park bench cutscene, shown once each time the player steps into the
 // rampa zone: an HTML dialog box introduces the scene, and dismissing it
 // kicks off an automatic deda1 -> deda2 -> deda3 reveal with a narrator
@@ -75,7 +87,7 @@ export class StorySequence
         {
             this.open('playground-bench', {
                 speaker: this.host.characterLabel(),
-                text: 'Zde bude text dialogu...'
+                text: 'Sedím na lavičce v parku a čekám na kamaráda.'
             });
         }
         this.atRampa = atRampa;
@@ -230,11 +242,11 @@ export class StorySequence
         let reply: string;
         try
         {
-            reply = await this.fetchReply(this.dedaConversation);
+            reply = await this.fetchValidReply(this.dedaConversation);
         }
         catch
         {
-            reply = '...';
+            reply = 'Dědovi se nepodařilo odpovědět kvůli chybě v harnessu.';
         }
 
         this.dedaConversation.push({ role: 'assistant', content: reply });
@@ -249,6 +261,20 @@ export class StorySequence
             portraitClass: 'dialog-portrait-crop-right-third',
             askOpenAnswer: true
         });
+    }
+
+    // Retries the request when the model's reply contains non-Czech
+    // characters (e.g. Chinese glyphs or stray accents like "ż"), since
+    // those indicate a garbled response rather than an actual answer.
+    private async fetchValidReply (messages: ChatMessage[]): Promise<string>
+    {
+        for (let attempt = 0; attempt < MAX_REPLY_ATTEMPTS; attempt++)
+        {
+            const reply = await this.fetchReply(messages);
+            if (isCzechText(reply)) return reply;
+        }
+
+        throw new Error('deda failed to respond due to an error with the harness');
     }
 
     private async fetchReply (messages: ChatMessage[]): Promise<string>
