@@ -182,6 +182,14 @@ function InstagramPage ()
     const [messagesOpen, setMessagesOpen] = useState(false);
     const [player] = useState(playerCharacter);
     const dm = useDmThreads(player.gender);
+    const { incomingSms, clearIncomingSms } = dm;
+
+    // "Nová SMS" toast when the AI texts the player; the message itself lands in the PC's SMS app.
+    useEffect(() => {
+        if (!incomingSms) return;
+        const timer = window.setTimeout(clearIncomingSms, 5000);
+        return () => window.clearTimeout(timer);
+    }, [incomingSms, clearIncomingSms]);
 
     return (
         <div className="ig-page">
@@ -227,6 +235,7 @@ function InstagramPage ()
                 </>)}
             </div>
 
+            {incomingSms && <div className="ig-sms-toast" onClick={clearIncomingSms}>💬 Nová SMS od {incomingSms}</div>}
             {story !== null && <StoryViewer key={story} index={story} onClose={() => setStory(null)} onNavigate={setStory} />}
         </div>
     );

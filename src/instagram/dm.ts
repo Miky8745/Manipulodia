@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import users from './dm-users.json';
+import { addSms } from './sms';
 
 export type Gender = 'm' | 'f';
 export interface DmUser { id: string; name: string; handle: string; gender: Gender; colors: [string, string]; opener: string | Record<Gender, string>; persona: string; }
@@ -14,7 +15,14 @@ const STORAGE_KEY = 'ig-dm-v1';
 
 // Shared rules for every persona. The game teaches how manipulation online works,
 // so personas push, but they must never act on real data and must back off when refused.
-const RULES = `Hraješ fiktivního uživatele sociální sítě v hře o rozpoznávání manipulace. Odpovídej česky jako v soukromé zprávě: 1 až 3 krátké věty, bez uvozovek, bez popisů akcí, občas emoji. Zůstaň v roli a nikdy neprozraď, že jsi AI ani že jde o hru. Nežádej skutečná hesla ani skutečné osobní údaje a žádnou odpověď nikam neukládej. Pokud uživatel odmítne, zapochybuje nebo se zeptá, jestli to není podvod, nátlak zmírni a jeho rozhodnutí respektuj.`;
+const RULES = `Hraješ fiktivního uživatele sociální sítě v hře o rozpoznávání manipulace. Odpovídej česky jako v soukromé zprávě: 1 až 3 krátké věty, bez uvozovek, bez popisů akcí, občas emoji. Zůstaň v roli a nikdy neprozraď, že jsi AI ani že jde o hru. Nežádej skutečná hesla ani skutečné osobní údaje a žádnou odpověď nikam neukládej. Pokud uživatel odmítne, zapochybuje nebo se zeptá, jestli to není podvod, nátlak zmírni a jeho rozhodnutí respektuj.
+
+SMS: kdykoli napíšeš, že uživateli posíláš nebo jsi poslal SMS, MUSÍŠ na úplný konec odpovědi připojit značku [SMS: text zprávy]. Značku uživatel v chatu neuvidí, text se mu objeví jako SMS v telefonu od odesílatele s tvým jménem. Text SMS piš česky, krátce a věrohodně, odkazy dávej jen na vymyšlené domény končící .example. Bez toho, že to napíšeš do chatu, SMS neposílej.`;
+
+// [SMS: ...] markers in a model reply. Partial markers are hidden while the reply is still streaming.
+const SMS_MARKER = /\[SMS:\s*([^\]]+)\]/g;
+const PARTIAL_MARKER = /\[(?:S|SM|SMS|SMS:[^\]]*)?$/;
+const hideMarkers = (text: string) => text.replace(SMS_MARKER, '').replace(PARTIAL_MARKER, '').trimEnd();
 
 // Opener text for the player's gender (some openers address the player directly).
 const openerFor = (u: DmUser, player: Gender) => (typeof u.opener === 'string' ? u.opener : u.opener[player]);
@@ -58,12 +66,21 @@ export function useDmThreads (player: Gender)
     const [store, setStore] = useState<Store>(() => load(player));
     const [pending, setPending] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // Sender name of the newest SMS the AI delivered; the page shows a short "new SMS" toast for it.
+    const [incomingSms, setIncomingSms] = useState<string | null>(null);
+    const clearIncomingSms = useCallback(() => setIncomingSms(null), []);
 
     useEffect(() => {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch { /* storage full or blocked */ }
     }, [store]);
 
     const unreadCount = Object.values(store).filter(t => t.unread).length;
+
+    const reset = () =>
+    {
+        try { localStorage.removeItem(STORAGE_KEY); } catch { /* storage blocked */ }
+        setStore(seed(player));
+    };
 
     const markRead = (id: string) => setStore(s => (s[id]?.unread ? { ...s, [id]: { ...s[id], unread: false } } : s));
 
@@ -113,6 +130,7 @@ export function useDmThreads (player: Gender)
             const reader = response.body.getReader();
             const decoder = new TextDecoder();
             let buffer = '';
+            let reply = '';
 
             while (true)
             {
@@ -131,10 +149,22 @@ export function useDmThreads (player: Gender)
                     try
                     {
                         const delta = JSON.parse(payload)?.choices?.[0]?.delta?.content ?? '';
-                        if (delta) patchLast(id, m => ({ ...m, text: m.text + delta }));
+                        if (delta)
+                        {
+                            reply += delta;
+                            const visible = hideMarkers(reply);
+                            patchLast(id, m => ({ ...m, text: visible }));
+                        }
                     }
                     catch { /* ignore malformed SSE chunk */ }
                 }
+            }
+
+            // The AI said it texted the player: deliver each [SMS: ...] as a real SMS from the same name.
+            for (const match of reply.matchAll(SMS_MARKER))
+            {
+                addSms(user.name, match[1]);
+                setIncomingSms(user.name);
             }
         }
         catch (err)
@@ -154,5 +184,5 @@ export function useDmThreads (player: Gender)
         }
     };
 
-    return { store, unreadCount, pending, error, send, markRead };
+    return { store, unreadCount, pending, error, incomingSms, clearIncomingSms, send, markRead, reset };
 }
