@@ -52,6 +52,7 @@ export class PlayDemo extends Scene
     private inClass = false;
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
+    private classBorders: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     private borders: BorderBox[] = [];
 
@@ -88,6 +89,7 @@ export class PlayDemo extends Scene
         this.roomTrigger = sceneBorders.roomTrigger;
         this.classEntry = sceneBorders.classEntry;
         this.house1Borders = sceneBorders.house1;
+        this.classBorders = sceneBorders.classIndoor;
         this.spaceEntres = sceneBorders.spaceEntres;
 
         createCharacterAnimations(this);
@@ -249,7 +251,7 @@ export class PlayDemo extends Scene
         this.background.setTexture('class-background');
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
         this.background.setScale(this.backgroundScale);
-        this.borders = [];
+        this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
         EventBus.emit('room-state', true);
