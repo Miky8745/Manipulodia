@@ -621,23 +621,25 @@ body {
 
 /* Character selection (/verejnost/postava) */
 .postava-panel {
-    width: min(640px, 94vw);
-}
-
-.postava-nick {
-    margin: -4px 0 0;
-    color: #b8bdd6;
+    width: min(900px, 94vw);
 }
 
 .postava-list {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
     gap: 16px;
     width: 100%;
-    justify-content: center;
+    max-height: 60vh;
+    overflow-y: auto;
+    padding: 4px;
+    box-sizing: border-box;
 }
 
 .postava-card {
-    flex: 1;
+    box-sizing: border-box;
+    flex: 0 1 140px;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -651,6 +653,13 @@ body {
     border-radius: 0;
     cursor: pointer;
     box-shadow: 4px 4px 0 #000, 4px 4px 0 1px #f2f2f2;
+}
+
+.postava-card span {
+    max-width: 100%;
+    white-space: normal;
+    word-break: break-word;
+    text-align: center;
 }
 
 .postava-card:hover {

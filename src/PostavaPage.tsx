@@ -20,7 +20,6 @@ function PostavaPage()
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel postava-panel">
                 <h1 className="ucitel-title">Vyber postavu</h1>
-                {prezdivka && <p className="postava-nick">{prezdivka}</p>}
 
                 <div className="postava-list">
                     {CHARACTERS.map((c) => (
