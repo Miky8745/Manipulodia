@@ -76,7 +76,9 @@ async function search (query)
 function strip (html) { return stripImpl(html); }
 const stripImpl = html => String(html ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 
-const entries = JSON.parse(fs.readFileSync(dataFile, 'utf8')).filter(e => !only || e.id === only);
+const dmFile = path.join(here, '..', 'src', 'instagram', 'dm-users.json');
+const entries = [...JSON.parse(fs.readFileSync(dataFile, 'utf8')), ...JSON.parse(fs.readFileSync(dmFile, 'utf8'))]
+    .filter(e => e.photo && (!only || e.id === only));
 const credits = fs.existsSync(creditsFile) ? JSON.parse(fs.readFileSync(creditsFile, 'utf8')) : {};
 const used = new Set(Object.values(credits).map(c => c.title));
 fs.mkdirSync(outDir, { recursive: true });

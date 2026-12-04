@@ -198,8 +198,33 @@ export class PlayDemo extends Scene
         EventBus.on('leave-online-world-request', onLeaveOnlineWorldRequest);
         this.events.once('shutdown', () => EventBus.off('leave-online-world-request', onLeaveOnlineWorldRequest));
 
+        // The SMS window was closed: redraw the Chat tile so its unread badge is up to date.
+        const onSmsClosed = () => { if (this.inOnlineWorld) this.createOnlineHotspots(); };
+        EventBus.on('sms-closed', onSmsClosed);
+        EventBus.on('app-closed', onSmsClosed);
+        EventBus.on('sms-received', onSmsClosed);
+        this.events.once('shutdown', () =>
+        {
+            EventBus.off('sms-closed', onSmsClosed);
+            EventBus.off('app-closed', onSmsClosed);
+            EventBus.off('sms-received', onSmsClosed);
+        });
+
+        // Coming back from the Instagram page (?pc=1): resume straight on the internet screen,
+        // standing at the computer, so "Zpět do domu" leaves the way a normal visit would.
+        if (new URLSearchParams(window.location.search).get('pc') === '1')
+        {
+            this.applyEnterRoom();
+            // First computer zone whose centre isn't blocked by furniture.
+            const spots = this.spaceEntres.map(z => this.toScreenCoords(z.x + z.width / 2, z.y + z.height / 2));
+            const spot = spots.find(p => this.canStandAt(p.x, p.y)) ?? spots[0];
+            if (spot) this.player.setPosition(spot.x, spot.y);
+            this.atComputer = true;
+            this.applyEnterOnlineWorld();
+        }
+
         EventBus.emit('room-state', this.inRoom);
-        EventBus.emit('computer-zone', this.atComputer);
+        EventBus.emit('computer-zone', this.atComputer && !this.inOnlineWorld);
     }
 
     // Outside: 1x, in the house: 3x, in the classroom: 2x.
@@ -332,12 +357,21 @@ export class PlayDemo extends Scene
     }
 
     // Clickable app tiles (icon + label) in internet.jpg, in original image pixels:
-    // Instagram opens /instagram, Chat opens the SMS app on /sms.
+    // Instagram opens /instagram, Chat opens the SMS window (React overlay) on the PC screen.
     private createOnlineHotspots ()
     {
         this.destroyOnlineHotspots();
+        // 3x3 grid of the internet.jpg desktop: column x = 365 / 562 / 758, row y = 174 / 370 / 566.
+        const sms = this.addTileHotspot({ x: 365, y: 174, width: 141, height: 185 }, () => EventBus.emit('sms-open'));
         this.addTileHotspot({ x: 562, y: 174, width: 141, height: 185 }, () => { window.location.href = `/instagram?postava=${this.character}`; });
-        const sms = this.addTileHotspot({ x: 365, y: 174, width: 141, height: 185 }, () => { window.location.href = '/sms'; });
+        const apps: [string, number, number][] = [
+            ['tiktok', 758, 174], ['youtube', 365, 370], ['facebook', 562, 370], ['whatsapp', 758, 370],
+            ['games', 365, 566], ['music', 562, 566], ['photos', 758, 566]
+        ];
+        for (const [app, x, y] of apps)
+        {
+            this.addTileHotspot({ x, y, width: 141, height: 185 }, () => EventBus.emit('app-open', app));
+        }
 
         // Red badge with the number of unread SMS on the Chat tile.
         const unread = unreadSmsCount();

@@ -1,35 +1,13 @@
 import { useEffect, useState } from 'react';
 import { CHARACTERS } from './characters';
 import posts from './instagram/posts.json';
-import credits from './instagram/credits.json';
 import { MessagesView } from './InstagramMessages';
-import { useDmThreads } from './instagram/dm';
+import { useDmThreads, type Kind } from './instagram/dm';
+import { creditFor, fallbackGradient, mediaUrl } from './instagram/media';
+import { playerCharacter } from './apps/player';
 import './InstagramPage.css';
 
-// Photos are produced by scripts/generate-instagram.mjs; until they exist
-// every slot falls back to a gradient so the page still looks complete.
-const media = import.meta.glob('./sprites/instagram/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-type Kind = 'post' | 'reel' | 'story';
-const mediaUrl = (id: string, kind: Kind) => media[`./sprites/instagram/${id}-${kind}.jpg`];
-
-// Every photo is CC0 / public domain from Wikimedia Commons; the credit is shown for transparency.
-const creditFor = (id: string, kind: Kind) =>
-{
-    const c = (credits as Record<string, { author: string; license: string } | undefined>)[`${id}-${kind}`];
-    return c ? `Foto: ${c.author.length > 40 ? c.author.slice(0, 37) + '…' : c.author} · ${c.license} · Wikimedia Commons` : '';
-};
-
-// Avatar chosen on the selection page: ?postava=... (passed by the game), then last known, else the first one.
-function playerCharacter ()
-{
-    const wanted = new URLSearchParams(window.location.search).get('postava') ?? localStorage.getItem('ig-postava');
-    const found = CHARACTERS.find(c => c.id === wanted) ?? CHARACTERS[0];
-    try { localStorage.setItem('ig-postava', found.id); } catch { /* storage blocked */ }
-    return found;
-}
-
-const PALETTES: [string, string][] = [['#7fd8ff', '#2f9bc9'], ['#feda75', '#d62976'], ['#962fbf', '#4f5bd5'], ['#a8e063', '#56ab2f'], ['#f7971e', '#ffd200']];
-const fallback = (i: number) => `linear-gradient(160deg, ${PALETTES[i % PALETTES.length][0]}, ${PALETTES[i % PALETTES.length][1]})`;
+const fallback = fallbackGradient;
 
 interface Entry
 {
@@ -196,7 +174,7 @@ function InstagramPage ()
             <div className="ig-phone">
                 {messagesOpen ? <MessagesView dm={dm} onClose={() => setMessagesOpen(false)} /> : (<>
                 <header className="ig-header">
-                    <button className="ig-back" onClick={() => window.history.back()}>← Zpět na PC</button>
+                    <button className="ig-back" onClick={() => { window.location.href = `/play?postava=${player.id}&pc=1`; }}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>
                     <span className="ig-icons">
                         <Heart />
