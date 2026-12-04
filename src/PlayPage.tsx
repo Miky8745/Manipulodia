@@ -34,6 +34,23 @@ function PlayPage()
         };
     }, []);
 
+    // R: restart /play from scratch, keeping the nickname and the chosen character.
+    useEffect(() => {
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key.toLowerCase() !== 'r' || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
+            const target = event.target as HTMLElement | null;
+            if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
+
+            const params = new URLSearchParams({ postava: playerCharacter().id });
+            const prezdivka = new URLSearchParams(window.location.search).get('prezdivka');
+            if (prezdivka) params.set('prezdivka', prezdivka);
+            window.location.href = `/play?${params.toString()}`;
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, []);
+
     return (
         <div id="app" className="play-app">
             <div className="game-stage">
