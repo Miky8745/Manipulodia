@@ -396,8 +396,6 @@ export class PlayDemo extends Scene
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
 
-        this.petButton.setVisible(false);
-
         if (dialog)
         {
             EventBus.emit('story-dialog-state', {
