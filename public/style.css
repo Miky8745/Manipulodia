@@ -110,8 +110,8 @@ body {
 
 .leave-room-button {
     position: absolute;
-    top: 72px;
-    left: 248px;
+    bottom: 16px;
+    left: 16px;
     z-index: 10;
     width: 150px;
     height: 46px;
@@ -137,7 +137,7 @@ body {
     );
     /* Hard, flat offset silhouette (no gradient/bevel) that follows the
        stepped shape, for a pixel-art "pressed into the page" look. */
-    filter: drop-shadow(3px 3px 0 #6a0a10);
+    filter: drop-shadow(3px 3px 0 #961e22);
     transition: none;
 }
 
