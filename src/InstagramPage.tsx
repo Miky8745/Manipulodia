@@ -52,7 +52,7 @@ function InstagramPage ()
         <div className="ig-page">
             <div className="ig-phone">
                 <header className="ig-header">
-                    <button className="ig-back" onClick={() => window.history.back()}>← Zpět do hry</button>
+                    <button className="ig-back" onClick={() => window.history.back()}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>
                     <span className="ig-icons"><Heart /><Send /></span>
                 </header>
