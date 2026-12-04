@@ -4,6 +4,7 @@ import { GameConsole } from './GameConsole';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { ComputerButton } from './ComputerButton';
 import { OnlineWorldButton } from './OnlineWorldButton';
+import { StoryDialogBox } from './StoryDialogBox';
 
 function PlayPage()
 {
@@ -28,6 +29,7 @@ function PlayPage()
                 <LeaveRoomButton />
                 <ComputerButton />
                 <OnlineWorldButton />
+                <StoryDialogBox />
                 <GameConsole />
             </div>
         </div>
