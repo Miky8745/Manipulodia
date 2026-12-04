@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CHARACTERS } from './characters';
 import posts from './instagram/posts.json';
+import credits from './instagram/credits.json';
 import './InstagramPage.css';
 
 // Photos are produced by scripts/generate-instagram.mjs; until they exist
@@ -8,6 +9,13 @@ import './InstagramPage.css';
 const media = import.meta.glob('./sprites/instagram/*.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 type Kind = 'post' | 'reel' | 'story';
 const mediaUrl = (id: string, kind: Kind) => media[`./sprites/instagram/${id}-${kind}.jpg`];
+
+// Every photo is CC0 / public domain from Wikimedia Commons; the credit is shown for transparency.
+const creditFor = (id: string, kind: Kind) =>
+{
+    const c = (credits as Record<string, { author: string; license: string } | undefined>)[`${id}-${kind}`];
+    return c ? `Foto: ${c.author.length > 40 ? c.author.slice(0, 37) + '…' : c.author} · ${c.license} · Wikimedia Commons` : '';
+};
 
 const PALETTES: [string, string][] = [['#7fd8ff', '#2f9bc9'], ['#feda75', '#d62976'], ['#962fbf', '#4f5bd5'], ['#a8e063', '#56ab2f'], ['#f7971e', '#ffd200']];
 const fallback = (i: number) => `linear-gradient(160deg, ${PALETTES[i % PALETTES.length][0]}, ${PALETTES[i % PALETTES.length][1]})`;
@@ -87,6 +95,7 @@ function StoryViewer ({ index, onClose, onNavigate }: { index: number; onClose: 
                 </div>
                 <div className="ig-story-head"><Avatar id={entry.id} size={32} /><b>{entry.id}</b><button onClick={onClose} aria-label="Zavřít">✕</button></div>
                 <div className="ig-story-caption">{slides[slide].caption}</div>
+                <div className="ig-credit story">{creditFor(entry.id, slides[slide].kind)}</div>
                 <div className="ig-story-tap left" onClick={prev} />
                 <div className="ig-story-tap right" onClick={next} />
             </div>
@@ -121,6 +130,7 @@ function PostCard ({ entry, index }: { entry: Entry; index: number })
                 <b>{entry.post.likes + (liked ? 1 : 0)} lajků</b>
                 <div><b>{entry.id}</b> {entry.post.caption}</div>
                 <div className="ig-muted">Zobrazit všech {entry.post.comments} komentářů</div>
+                <div className="ig-credit">{creditFor(entry.id, 'post')}</div>
             </div>
         </article>
     );
@@ -148,6 +158,7 @@ function ReelCard ({ entry, index }: { entry: Entry; index: number })
                 </div>
                 <div>{entry.reel.caption}</div>
                 <div className="ig-reel-audio">♪ {entry.reel.audio}</div>
+                <div className="ig-credit">{creditFor(entry.id, 'reel')}</div>
             </div>
         </section>
     );
