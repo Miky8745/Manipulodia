@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { IRefPhaserGame, PhaserGame } from './PhaserGame';
+import { ChatPanel } from './ChatPanel';
 import * as Phaser from 'phaser';
 
 function App()
@@ -35,6 +36,7 @@ function App()
                     <button className="button" onClick={addSprite}>Add New Sprite</button>
                 </div>
             </div>
+            <ChatPanel />
         </div>
     )
 }

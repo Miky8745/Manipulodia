@@ -8,6 +8,9 @@ export default defineConfig({
         react(),
     ],
     server: {
-        port: 8080
+        port: 8080,
+        proxy: {
+            '/api': 'http://localhost:3001'
+        }
     }
 })

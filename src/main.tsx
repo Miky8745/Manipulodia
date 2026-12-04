@@ -1,9 +1,21 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
+import PlayPage from './PlayPage.tsx';
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-    <React.StrictMode>
-        <App />
-    </React.StrictMode>,
-)
+const root = ReactDOM.createRoot(document.getElementById('root')!);
+
+if (window.location.pathname === '/play')
+{
+    // No StrictMode here: it double-invokes the mount effect in dev, which
+    // destroys and recreates the Phaser game and leaves keyboard input dead.
+    root.render(<PlayPage />);
+}
+else
+{
+    root.render(
+        <React.StrictMode>
+            <App />
+        </React.StrictMode>,
+    );
+}
