@@ -2,12 +2,14 @@ import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/tadeas.png';
 import zenaSheetUrl from '../../sprites/tadeas-zena.png';
 import backgroundUrl from '../../sprites/main.jpg';
+import bordersText from '../../bounding_boxes/borders.txt?raw';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D,M';
 
 const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
+const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 
 type Character = 'tadeas' | 'zena';
 type Facing = 'down' | 'up' | 'left';
@@ -38,6 +40,18 @@ const CONTENT_HEIGHT: Record<Character, number> = {
 function clamp (value: number, min: number, max: number)
 {
     return Math.min(Math.max(value, min), max);
+}
+
+function parseBorders (text: string): BorderBox[]
+{
+    return text
+        .split('\n')
+        .map(line => line.trim())
+        .filter(line => line.length > 0)
+        .map(line => {
+            const [x, y, width, height] = line.split(',').map(Number);
+            return { x, y, width, height };
+        });
 }
 
 export class PlayDemo extends Scene
@@ -80,6 +94,8 @@ export class PlayDemo extends Scene
         this.background = this.add.image(width / 2, height / 2, 'background');
         this.backgroundScale = Math.max(width / this.background.width, height / this.background.height);
         this.background.setScale(this.backgroundScale);
+
+        this.borders = parseBorders(bordersText);
 
         for (const character of ['tadeas', 'zena'] as Character[])
         {
@@ -157,6 +173,22 @@ export class PlayDemo extends Scene
     private idleFrame ()
     {
         return this.facing === 'down' ? 0 : this.facing === 'up' ? 4 : 8;
+    }
+
+    private isInsideBorder (screenX: number, screenY: number)
+    {
+        return this.borders.some(border => {
+            const topLeft = this.toScreenCoords(border.x, border.y);
+            const w = border.width * this.backgroundScale;
+            const h = border.height * this.backgroundScale;
+            return screenX >= topLeft.x && screenX <= topLeft.x + w
+                && screenY >= topLeft.y && screenY <= topLeft.y + h;
+        });
+    }
+
+    private canStandAt (x: number, y: number)
+    {
+        return !this.isInsideBorder(x, y + FOOT_OFFSET);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,
@@ -267,21 +299,37 @@ export class PlayDemo extends Scene
         if (this.keys.W.isDown) dy -= 1;
         if (this.keys.S.isDown) dy += 1;
 
-        const moving = dx !== 0 || dy !== 0;
+        const inputActive = dx !== 0 || dy !== 0;
+        let moved = false;
 
-        if (moving)
+        if (inputActive)
         {
             const length = Math.sqrt(dx * dx + dy * dy);
             dx /= length;
             dy /= length;
 
-            this.player.x += dx * SPEED * dt;
-            this.player.y += dy * SPEED * dt;
-
             const halfW = this.player.displayWidth / 2;
             const halfH = this.player.displayHeight / 2;
-            this.player.x = clamp(this.player.x, halfW, this.scale.width - halfW);
-            this.player.y = clamp(this.player.y, halfH, this.scale.height - halfH);
+
+            if (dx !== 0)
+            {
+                const nextX = clamp(this.player.x + dx * SPEED * dt, halfW, this.scale.width - halfW);
+                if (this.canStandAt(nextX, this.player.y))
+                {
+                    this.player.x = nextX;
+                    moved = true;
+                }
+            }
+
+            if (dy !== 0)
+            {
+                const nextY = clamp(this.player.y + dy * SPEED * dt, halfH, this.scale.height - halfH);
+                if (this.canStandAt(this.player.x, nextY))
+                {
+                    this.player.y = nextY;
+                    moved = true;
+                }
+            }
 
             if (dx !== 0)
             {
@@ -293,7 +341,10 @@ export class PlayDemo extends Scene
                 this.facing = dy < 0 ? 'up' : 'down';
                 this.player.setFlipX(false);
             }
+        }
 
+        if (moved)
+        {
             this.player.play(`${this.character}-walk-${this.facing}`, true);
         }
         else
