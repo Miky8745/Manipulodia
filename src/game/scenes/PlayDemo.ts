@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/tadeas.png';
 import zenaSheetUrl from '../../sprites/tadeas-zena.png';
+import chinaSheetUrl from '../../sprites/chinesee-girl.png';
 import backgroundUrl from '../../sprites/main.jpg';
 import roomBackgroundUrl from '../../sprites/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
@@ -17,7 +18,8 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const TRANSITION_MS = 350;
 
-type Character = 'tadeas' | 'zena';
+type Character = 'tadeas' | 'zena' | 'china';
+const CHARACTER_ORDER: Character[] = ['tadeas', 'zena', 'china'];
 type Facing = 'down' | 'up' | 'left';
 
 interface BorderBox
@@ -30,7 +32,8 @@ interface BorderBox
 
 const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
     tadeas: { width: 456, height: 591 },
-    zena: { width: 256, height: 384 }
+    zena: { width: 256, height: 384 },
+    china: { width: 320, height: 480 }
 };
 
 // The actual drawn character only fills part of each frame (the rest is
@@ -40,8 +43,16 @@ const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
 // a frame, used to normalize both to the same on-screen size.
 const CONTENT_HEIGHT: Record<Character, number> = {
     tadeas: 551,
-    zena: 276
+    zena: 276,
+    china: 392
 };
+
+// Character chosen on the selection page (?postava=...), default tadeas.
+function initialCharacter (): Character
+{
+    const wanted = new URLSearchParams(window.location.search).get('postava');
+    return CHARACTER_ORDER.find(c => c === wanted) ?? 'tadeas';
+}
 
 function clamp (value: number, min: number, max: number)
 {
@@ -67,7 +78,7 @@ export class PlayDemo extends Scene
     private backgroundScale = 1;
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
     private facing: Facing = 'down';
-    private character: Character = 'tadeas';
+    private character: Character = initialCharacter();
 
     private debugMode = false;
     private debugTarget: 'live' | 'clean' = 'live';
@@ -102,6 +113,10 @@ export class PlayDemo extends Scene
             frameWidth: FRAME_DIMS.zena.width,
             frameHeight: FRAME_DIMS.zena.height
         });
+        this.load.spritesheet('china', chinaSheetUrl, {
+            frameWidth: FRAME_DIMS.china.width,
+            frameHeight: FRAME_DIMS.china.height
+        });
     }
 
     create ()
@@ -118,7 +133,7 @@ export class PlayDemo extends Scene
         this.house1Borders = parseBorders(house1BordersText);
         this.spaceEntres = parseBorders(spaceEntresText);
 
-        for (const character of ['tadeas', 'zena'] as Character[])
+        for (const character of CHARACTER_ORDER)
         {
             this.anims.create({ key: `${character}-walk-down`, frames: this.anims.generateFrameNumbers(character, { start: 0, end: 3 }), frameRate: 8, repeat: -1 });
             this.anims.create({ key: `${character}-walk-up`, frames: this.anims.generateFrameNumbers(character, { start: 4, end: 7 }), frameRate: 8, repeat: -1 });
@@ -194,7 +209,7 @@ export class PlayDemo extends Scene
 
     private toggleCharacter ()
     {
-        this.character = this.character === 'tadeas' ? 'zena' : 'tadeas';
+        this.character = CHARACTER_ORDER[(CHARACTER_ORDER.indexOf(this.character) + 1) % CHARACTER_ORDER.length];
 
         const wasPlaying = this.player.anims.isPlaying;
         this.player.setTexture(this.character, this.idleFrame());

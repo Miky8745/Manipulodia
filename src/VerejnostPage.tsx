@@ -17,7 +17,7 @@ function VerejnostPage()
         }
 
         const params = new URLSearchParams({ prezdivka: prezdivka.trim() });
-        window.location.href = `/play?${params.toString()}`;
+        window.location.href = `/verejnost/postava?${params.toString()}`;
     };
 
     return (
