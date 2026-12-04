@@ -3,6 +3,7 @@ import StartPlayGame from './game/playMain';
 import { GameConsole } from './GameConsole';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { ComputerButton } from './ComputerButton';
+import { OnlineWorldButton } from './OnlineWorldButton';
 
 function PlayPage()
 {
@@ -26,6 +27,7 @@ function PlayPage()
                 <div id="game-container"></div>
                 <LeaveRoomButton />
                 <ComputerButton />
+                <OnlineWorldButton />
                 <GameConsole />
             </div>
         </div>

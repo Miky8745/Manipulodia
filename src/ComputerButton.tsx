@@ -16,8 +16,10 @@ export function ComputerButton ()
     if (!visible) return null;
 
     return (
-        <button className="computer-button" onClick={() => { window.location.href = `/computerhouse${window.location.search}`; }}>
-            Vstup do online světa
-        </button>
+        <div className="computer-button-frame">
+            <button className="computer-button" onClick={() => EventBus.emit('enter-online-world-request')}>
+                Vstup do online světa
+            </button>
+        </div>
     );
 }

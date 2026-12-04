@@ -12,6 +12,7 @@ import tomasSheetUrl from '../../sprites/characters/tomas.png';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import playgroundBenchUrl from '../../sprites/story/park/playground-bench.jpg';
+import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
 import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
@@ -115,6 +116,7 @@ export class PlayDemo extends Scene
     private inRoom = false;
     private transitioning = false;
     private atComputer = false;
+    private inOnlineWorld = false;
     private roomTrigger!: BorderBox;
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
@@ -136,6 +138,7 @@ export class PlayDemo extends Scene
         this.load.image('background', backgroundUrl);
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('playground-bench', playgroundBenchUrl);
+        this.load.image('internet-background', internetBackgroundUrl);
         this.load.spritesheet('tadeas', tadeasSheetUrl, {
             frameWidth: FRAME_DIMS.tadeas.width,
             frameHeight: FRAME_DIMS.tadeas.height
@@ -269,15 +272,21 @@ export class PlayDemo extends Scene
         EventBus.on('leave-room-request', onLeaveRoomRequest);
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
 
-        // Coming back from /computerhouse (?dum=1): resume inside the house, at the computer.
-        if (new URLSearchParams(window.location.search).get('dum') === '1')
+        const onEnterOnlineWorldRequest = () =>
         {
-            this.applyEnterRoom();
-            // Pick the first computer zone whose centre isn't blocked by furniture.
-            const spots = this.spaceEntres.map(z => this.toScreenCoords(z.x + z.width / 2, z.y + z.height / 2));
-            const spot = spots.find(p => this.canStandAt(p.x, p.y)) ?? spots[0];
-            if (spot) this.player.setPosition(spot.x, spot.y);
-        }
+            if (this.inRoom && this.atComputer && !this.transitioning && !this.inOnlineWorld) this.enterOnlineWorld();
+        };
+
+        EventBus.on('enter-online-world-request', onEnterOnlineWorldRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-online-world-request', onEnterOnlineWorldRequest));
+
+        const onLeaveOnlineWorldRequest = () =>
+        {
+            if (this.inOnlineWorld && !this.transitioning) this.leaveOnlineWorld();
+        };
+
+        EventBus.on('leave-online-world-request', onLeaveOnlineWorldRequest);
+        this.events.once('shutdown', () => EventBus.off('leave-online-world-request', onLeaveOnlineWorldRequest));
 
         EventBus.emit('room-state', this.inRoom);
         EventBus.emit('computer-zone', this.atComputer);
@@ -340,6 +349,16 @@ export class PlayDemo extends Scene
     private leaveRoom ()
     {
         this.transition(() => this.applyLeaveRoom());
+    }
+
+    private enterOnlineWorld ()
+    {
+        this.transition(() => this.applyEnterOnlineWorld());
+    }
+
+    private leaveOnlineWorld ()
+    {
+        this.transition(() => this.applyLeaveOnlineWorld());
     }
 
     private showMeow ()
@@ -437,6 +456,28 @@ export class PlayDemo extends Scene
 
         this.atComputer = false;
         EventBus.emit('computer-zone', false);
+    }
+
+    private applyEnterOnlineWorld ()
+    {
+        this.inOnlineWorld = true;
+        this.player.setVisible(false);
+        this.background.setTexture('internet-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        EventBus.emit('computer-zone', false);
+        EventBus.emit('online-world-state', true);
+    }
+
+    private applyLeaveOnlineWorld ()
+    {
+        this.inOnlineWorld = false;
+        this.player.setVisible(true);
+        this.background.setTexture('room-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        EventBus.emit('online-world-state', false);
+        EventBus.emit('computer-zone', this.atComputer);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,
@@ -571,7 +612,7 @@ export class PlayDemo extends Scene
 
     update (_time: number, delta: number)
     {
-        if (this.debugMode || this.transitioning || this.storyImage) return;
+        if (this.debugMode || this.transitioning || this.inOnlineWorld || this.storyImage) return;
 
         const dt = delta / 1000;
         let dx = 0;

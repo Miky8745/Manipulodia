@@ -164,20 +164,156 @@ body {
     transform: translate(3px, 3px);
 }
 
-.computer-button {
+.online-world-leave-button {
+    position: absolute;
+    bottom: 16px;
+    right: 16px;
+    z-index: 10;
+    width: 170px;
+    height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.5) 0%, rgba(47, 155, 201, 0.4) 60%, rgba(127, 216, 255, 0.5) 100%);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    color: #e8fbff;
+    border: 2px solid rgba(127, 216, 255, 0.6);
+    cursor: pointer;
+    font-family: "Press Start 2p", monospace;
+    font-size: 0.55em;
+    line-height: 1;
+    letter-spacing: 1px;
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve. */
+    clip-path: polygon(
+        0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
+        160px 0, 165px 0, 165px 5px, 170px 5px, 170px 10px,
+        170px 36px, 170px 41px, 165px 41px, 165px 46px, 160px 46px,
+        10px 46px, 5px 46px, 5px 41px, 0 41px, 0 36px
+    );
+    filter: drop-shadow(3px 3px 0 #2f9bc9);
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.online-world-leave-button:hover {
+    background: linear-gradient(135deg, rgba(166, 232, 255, 0.6) 0%, rgba(111, 205, 240, 0.5) 60%, rgba(166, 232, 255, 0.6) 100%);
+}
+
+.online-world-leave-button:active {
+    background: rgba(91, 194, 232, 0.55);
+    filter: none;
+    transform: translate(3px, 3px);
+}
+
+/* Outer HUD panel: a Minecraft-high-contrast-style translucent
+   blue/black glass backdrop that the button floats on top of. */
+.computer-button-frame {
     position: absolute;
     top: 64px;
     left: 298px;
     transform: translateX(-50%);
     z-index: 10;
+    width: 392px;
+    height: 122px;
+    padding: 16px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.78) 0%, rgba(8, 36, 56, 0.6) 60%, rgba(3, 12, 22, 0.78) 100%);
+    backdrop-filter: blur(3px) saturate(1.3);
+    -webkit-backdrop-filter: blur(3px) saturate(1.3);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve. */
+    clip-path: polygon(
+        0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
+        382px 0, 387px 0, 387px 5px, 392px 5px, 392px 10px,
+        392px 112px, 392px 117px, 387px 117px, 387px 122px, 382px 122px,
+        10px 122px, 5px 122px, 5px 117px, 0 117px, 0 112px
+    );
+    filter: drop-shadow(3px 3px 0 #2f9bc9);
+    animation:
+        computer-button-enter 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+        computer-button-glow 2s ease-in-out 0.5s infinite,
+        computer-button-flicker 3.2s steps(1, end) 0.5s infinite;
+}
+
+/* Sci-fi HUD corner brackets framing the panel. */
+.computer-button-frame::before,
+.computer-button-frame::after {
+    content: "";
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border: 2px solid #c6f3ff;
+    opacity: 0;
+    pointer-events: none;
+    animation: computer-button-brackets-in 0.5s ease-out 0.35s forwards;
+}
+
+.computer-button-frame::before {
+    top: -6px;
+    left: -6px;
+    border-right: none;
+    border-bottom: none;
+}
+
+.computer-button-frame::after {
+    bottom: -6px;
+    right: -6px;
+    border-left: none;
+    border-top: none;
+}
+
+@keyframes computer-button-enter {
+    0% {
+        opacity: 0;
+        transform: translateX(-50%) translateY(-24px) scaleX(0.85);
+        filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1.8);
+    }
+    60% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(2px) scaleX(1.02);
+        filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1.2);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0) scaleX(1);
+        filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1);
+    }
+}
+
+@keyframes computer-button-brackets-in {
+    0% { opacity: 0; transform: scale(1.6); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes computer-button-glow {
+    0%, 100% { box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.45); }
+    50% { box-shadow: 0 0 26px 7px rgba(127, 216, 255, 0.9); }
+}
+
+/* Occasional CRT-style flicker to sell the "online world" terminal feel. */
+@keyframes computer-button-flicker {
+    0%, 94%, 97%, 100% { filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1); }
+    95% { filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1.4); }
+    96% { filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(0.85); }
+}
+
+.computer-button {
+    position: relative;
     width: 360px;
     height: 90px;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 0 16px;
-    background-color: #7fd8ff;
-    color: #04293a;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.42) 0%, rgba(47, 155, 201, 0.32) 60%, rgba(127, 216, 255, 0.42) 100%);
+    color: #e8fbff;
     border: none;
     cursor: pointer;
     font-family: "Press Start 2p", monospace;
@@ -187,6 +323,7 @@ body {
     text-align: center;
     white-space: normal;
     image-rendering: pixelated;
+    text-shadow: 0 0 8px rgba(127, 216, 255, 0.9), 0 0 2px rgba(4, 41, 58, 0.6);
     /* Stepped corners instead of a smooth border-radius curve. */
     clip-path: polygon(
         0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
@@ -194,27 +331,16 @@ body {
         360px 80px, 360px 85px, 355px 85px, 355px 90px, 350px 90px,
         10px 90px, 5px 90px, 5px 85px, 0 85px, 0 80px
     );
-    /* Hard, flat offset silhouette (no gradient/bevel) that follows the
-       stepped shape, for a pixel-art "pressed into the page" look. */
-    filter: drop-shadow(3px 3px 0 #2f9bc9);
-    animation: computer-button-glow 2s ease-in-out infinite;
-    transition: none;
-}
-
-@keyframes computer-button-glow {
-    0%, 100% { box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.45); }
-    50% { box-shadow: 0 0 26px 7px rgba(127, 216, 255, 0.9); }
+    transition: background 0.15s ease, transform 0.1s ease;
 }
 
 .computer-button:hover {
-    background-color: #a6e8ff;
+    background: linear-gradient(135deg, rgba(166, 232, 255, 0.55) 0%, rgba(111, 205, 240, 0.42) 60%, rgba(166, 232, 255, 0.55) 100%);
 }
 
 .computer-button:active {
-    background-color: #5bc2e8;
-    filter: none;
-    animation-play-state: paused;
-    transform: translate(calc(-50% + 3px), 3px);
+    background: rgba(91, 194, 232, 0.5);
+    transform: translate(3px, 3px);
 }
 
 .game-console {
@@ -706,39 +832,3 @@ body {
     text-decoration: none;
 }
 
-/* Internet interface (/computerhouse) */
-.computerhouse-app {
-    position: relative;
-    background-color: #000;
-}
-
-.computerhouse-screen {
-    max-width: 100%;
-    max-height: 100%;
-    object-fit: contain;
-    image-rendering: pixelated;
-}
-
-.computerhouse-back {
-    position: absolute;
-    top: 16px;
-    left: 16px;
-    padding: 12px 16px;
-    font-family: 'Press Start 2P', monospace;
-    font-size: 12px;
-    color: #04293a;
-    background-color: #7fd8ff;
-    border: 3px solid #f2f2f2;
-    border-radius: 0;
-    box-shadow: 4px 4px 0 #2f9bc9;
-    cursor: pointer;
-}
-
-.computerhouse-back:hover {
-    background-color: #a8e6ff;
-}
-
-.computerhouse-back:active {
-    transform: translate(4px, 4px);
-    box-shadow: none;
-}

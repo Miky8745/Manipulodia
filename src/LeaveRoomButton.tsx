@@ -5,13 +5,21 @@ import '@fontsource/press-start-2p/latin-400.css';
 
 export function LeaveRoomButton ()
 {
-    const [visible, setVisible] = useState(false);
+    const [inRoom, setInRoom] = useState(false);
+    const [inOnlineWorld, setInOnlineWorld] = useState(false);
 
     useEffect(() => {
-        const onRoomState = (inRoom: boolean) => setVisible(inRoom);
+        const onRoomState = (value: boolean) => setInRoom(value);
+        const onOnlineWorldState = (value: boolean) => setInOnlineWorld(value);
         EventBus.on('room-state', onRoomState);
-        return () => { EventBus.off('room-state', onRoomState); };
+        EventBus.on('online-world-state', onOnlineWorldState);
+        return () => {
+            EventBus.off('room-state', onRoomState);
+            EventBus.off('online-world-state', onOnlineWorldState);
+        };
     }, []);
+
+    const visible = inRoom && !inOnlineWorld;
 
     if (!visible) return null;
 
