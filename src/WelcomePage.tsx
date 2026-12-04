@@ -11,6 +11,7 @@ function WelcomePage()
                 <h1 className="ucitel-title welcome-title">Manipulodia</h1>
 
                 <a className="button welcome-link" href="/ucitel">Pro učitele</a>
+                <a className="button welcome-link" href="/zaci">Pro žáky</a>
                 <a className="button welcome-link" href="/verejnost">Pro veřejnost</a>
             </div>
         </div>
