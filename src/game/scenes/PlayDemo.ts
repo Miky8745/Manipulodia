@@ -6,6 +6,7 @@ import roomBackgroundUrl from '../../sprites/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
 import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
+import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D,M';
@@ -14,11 +15,6 @@ const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
 const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
-
-// A strip just below the computer desk (house_1.txt's first collision box,
-// 367,247,540,218) — the desk itself is solid, so the "in front of it" zone
-// sits right under its bottom edge where the player actually stands.
-const COMPUTER_ZONE: BorderBox = { x: 367, y: 465, width: 540, height: 160 };
 
 type Character = 'tadeas' | 'zena';
 type Facing = 'down' | 'up' | 'left';
@@ -73,9 +69,11 @@ export class PlayDemo extends Scene
     private character: Character = 'tadeas';
 
     private debugMode = false;
+    private debugTarget: 'live' | 'clean' = 'live';
     private debugGraphics!: Phaser.GameObjects.Graphics;
     private debugLabel!: Phaser.GameObjects.Text;
     private borders: BorderBox[] = [];
+    private cleanBorders: BorderBox[] = [];
     private dragStart: { x: number, y: number } | null = null;
 
     private inRoom = false;
@@ -83,6 +81,7 @@ export class PlayDemo extends Scene
     private roomTrigger!: BorderBox;
     private mainBorders: BorderBox[] = [];
     private house1Borders: BorderBox[] = [];
+    private spaceEntres: BorderBox[] = [];
 
     constructor ()
     {
@@ -115,6 +114,7 @@ export class PlayDemo extends Scene
         this.borders = this.mainBorders;
         this.roomTrigger = parseBorders(roomTriggerText)[0];
         this.house1Borders = parseBorders(house1BordersText);
+        this.spaceEntres = parseBorders(spaceEntresText);
 
         for (const character of ['tadeas', 'zena'] as Character[])
         {
@@ -137,7 +137,10 @@ export class PlayDemo extends Scene
             padding: { x: 6, y: 4 }
         }).setDepth(1001).setVisible(false);
 
-        this.input.keyboard!.on('keydown-B', () => this.toggleDebugMode());
+        this.input.keyboard!.on('keydown-B', (event: KeyboardEvent) => {
+            if (event.shiftKey) this.enterCleanLayer();
+            else this.toggleDebugMode();
+        });
         this.input.keyboard!.on('keydown-Z', () => { if (this.debugMode) this.undoLastBorder(); });
         this.input.keyboard!.on('keydown-X', () => { if (this.debugMode) this.exportBorders(); });
 
@@ -279,13 +282,48 @@ export class PlayDemo extends Scene
         };
     }
 
+    // Drawing in normal debug mode edits the scene's live colliders directly;
+    // Shift+B instead opens an empty scratch layer (background stays visible,
+    // only the box set resets) so you can sketch new boxes without existing
+    // ones in the way, with its own separate export.
+    private activeDebugBorders ()
+    {
+        return this.debugTarget === 'clean' ? this.cleanBorders : this.borders;
+    }
+
     private toggleDebugMode ()
     {
-        this.debugMode = !this.debugMode;
+        if (this.debugMode)
+        {
+            this.exitDebugMode();
+            return;
+        }
+
+        this.debugMode = true;
+        this.debugTarget = 'live';
         this.dragStart = null;
-        this.debugLabel.setVisible(this.debugMode);
+        this.debugLabel.setVisible(true);
         this.debugLabel.setText('DEBUG — drag: new box  Z: undo  X: export borders.txt  B: exit');
         this.renderDebug();
+    }
+
+    private enterCleanLayer ()
+    {
+        this.debugMode = true;
+        this.debugTarget = 'clean';
+        this.cleanBorders = [];
+        this.dragStart = null;
+        this.debugLabel.setVisible(true);
+        this.debugLabel.setText('DEBUG (clean layer) — drag: new box  Z: undo  X: export clean_layer.txt  B: exit');
+        this.renderDebug();
+    }
+
+    private exitDebugMode ()
+    {
+        this.debugMode = false;
+        this.dragStart = null;
+        this.debugLabel.setVisible(false);
+        this.debugGraphics.clear();
     }
 
     private commitBorder (start: { x: number, y: number }, end: { x: number, y: number })
@@ -296,7 +334,7 @@ export class PlayDemo extends Scene
 
         const topLeft = this.toImageCoords(Math.min(start.x, end.x), Math.min(start.y, end.y));
 
-        this.borders.push({
+        this.activeDebugBorders().push({
             x: Math.round(topLeft.x),
             y: Math.round(topLeft.y),
             width: Math.round(screenW / this.backgroundScale),
@@ -306,19 +344,19 @@ export class PlayDemo extends Scene
 
     private undoLastBorder ()
     {
-        this.borders.pop();
+        this.activeDebugBorders().pop();
         this.renderDebug();
     }
 
     private exportBorders ()
     {
-        const content = this.borders.map(b => `${b.x},${b.y},${b.width},${b.height}`).join('\n');
+        const content = this.activeDebugBorders().map(b => `${b.x},${b.y},${b.width},${b.height}`).join('\n');
         const blob = new Blob([content], { type: 'text/plain' });
         const url = URL.createObjectURL(blob);
 
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'borders.txt';
+        link.download = this.debugTarget === 'clean' ? 'clean_layer.txt' : 'borders.txt';
         link.click();
 
         URL.revokeObjectURL(url);
@@ -334,7 +372,7 @@ export class PlayDemo extends Scene
         this.debugGraphics.lineStyle(2, 0x00ff88, 1);
         this.debugGraphics.fillStyle(0x00ff88, 0.15);
 
-        for (const border of this.borders)
+        for (const border of this.activeDebugBorders())
         {
             const topLeft = this.toScreenCoords(border.x, border.y);
             const w = border.width * this.backgroundScale;
@@ -429,7 +467,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom)
         {
-            const atComputer = this.boxContainsScreenPoint(COMPUTER_ZONE, this.player.x, this.player.y);
+            const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
             {
                 this.atComputer = atComputer;
