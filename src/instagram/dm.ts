@@ -111,7 +111,11 @@ function crossChannelContext (user: DmUser, medium: Medium): string
     if (sms.length > 0) parts.push(`SMS, které jsi uživateli poslal(a): ${sms.map(m => m.text).join(' | ')}`);
     if (user.tiktok.length > 0) parts.push(`Na TikToku máš účet @${user.handle}, naposledy jsi zveřejnil(a) video: ${user.tiktok[0].caption}`);
 
-    return `Právě píšeš na ${MEDIUM_NAMES[medium]}. Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
+    const where = medium === 'sms'
+        ? 'Tohle je klasická SMS v telefonu, ne chat na WhatsAppu ani na Instagramu. Nikdy nepiš, že píšeš na WhatsApp nebo Instagram, ani že tu zprávu posíláš tam; o jiných sítích mluv jen jako o tom, co už proběhlo dřív.'
+        : `Tato konverzace probíhá výhradně na ${MEDIUM_NAMES[medium]}: tady a teď uživateli píšeš na ${MEDIUM_NAMES[medium]}, ne na žádné jiné síti. Na jiné síti (${medium === 'ig' ? 'WhatsApp' : 'Instagram'}) ti uživatel píše jen tehdy, když ho tam sám výslovně pozveš; jinak nikdy netvrď, že si píšete jinde, a nezaměňuj, kde se zrovna bavíte.`;
+
+    return `${where} Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
 }
 
 const buildSystem = (user: DmUser, player: Gender, medium: Medium) =>
@@ -122,7 +126,7 @@ export const DM_EVENT = 'dm-store-changed';
 const NUDGE: Record<Medium, string> = {
     ig: '(Uživatel ti zatím neodpověděl. Napiš z vlastní iniciativy další krátkou zprávu na Instagram, která navazuje na dosavadní konverzaci.)',
     wa: '(Uživatel ti zatím neodpověděl. Napiš z vlastní iniciativy další krátkou zprávu na WhatsApp, která navazuje na dosavadní konverzaci.)',
-    sms: '(Napiš text jedné krátké SMS pro uživatele, která navazuje na vaši dosavadní komunikaci. Odpověz jen samotným textem SMS.)'
+    sms: '(Napiš text jedné krátké SMS pro uživatele, která navazuje na vaši dosavadní komunikaci. Je to SMS, ne zpráva na WhatsAppu ani Instagramu, takže to tak nepopisuj. Odpověz jen samotným textem SMS.)'
 };
 const PROACTIVE_ATTEMPTS = 3;
 export const MEDIA: Medium[] = ['ig', 'wa', 'sms'];
@@ -192,6 +196,9 @@ function deliverSms (user: DmUser, player: Gender, medium: Medium, reply: string
 export function deliverProactive (user: DmUser, player: Gender, medium: Medium, reply: string)
 {
     const text = hideMarkers(reply).trim();
+
+    // The persona says she is writing on WhatsApp but the message was meant as an SMS: it belongs in WhatsApp.
+    if (medium === 'sms' && text && MENTIONS_WA.test(text) && !reply.includes('[SMS:')) medium = 'wa';
 
     if (medium === 'sms')
     {
