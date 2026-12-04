@@ -15,6 +15,7 @@ const SPEED = 220;
 const TARGET_CHARACTER_HEIGHT = 56;
 const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
+const TRANSITION_MS = 350;
 
 type Character = 'tadeas' | 'zena';
 type Facing = 'down' | 'up' | 'left';
@@ -77,6 +78,7 @@ export class PlayDemo extends Scene
     private dragStart: { x: number, y: number } | null = null;
 
     private inRoom = false;
+    private transitioning = false;
     private atComputer = false;
     private roomTrigger!: BorderBox;
     private mainBorders: BorderBox[] = [];
@@ -174,7 +176,7 @@ export class PlayDemo extends Scene
 
         const onLeaveRoomRequest = () =>
         {
-            if (this.inRoom) this.leaveRoom();
+            if (this.inRoom && !this.transitioning) this.leaveRoom();
         };
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
@@ -229,7 +231,34 @@ export class PlayDemo extends Scene
         return !this.isInsideBorder(x, y + footOffset);
     }
 
+    // Smooth transition: fade to black, swap the scene state, fade back in.
+    // Movement is frozen while it runs so the player can't walk mid-fade.
+    private transition (swap: () => void)
+    {
+        this.transitioning = true;
+        this.player.anims.stop();
+        this.player.setTexture(this.character, this.idleFrame());
+
+        const cam = this.cameras.main;
+        cam.once('camerafadeoutcomplete', () => {
+            swap();
+            cam.once('camerafadeincomplete', () => { this.transitioning = false; });
+            cam.fadeIn(TRANSITION_MS, 0, 0, 0);
+        });
+        cam.fadeOut(TRANSITION_MS, 0, 0, 0);
+    }
+
     private enterRoom ()
+    {
+        this.transition(() => this.applyEnterRoom());
+    }
+
+    private leaveRoom ()
+    {
+        this.transition(() => this.applyLeaveRoom());
+    }
+
+    private applyEnterRoom ()
     {
         this.inRoom = true;
         this.background.setTexture('room-background');
@@ -241,7 +270,7 @@ export class PlayDemo extends Scene
         EventBus.emit('room-state', true);
     }
 
-    private leaveRoom ()
+    private applyLeaveRoom ()
     {
         this.inRoom = false;
         this.background.setTexture('background');
@@ -395,7 +424,7 @@ export class PlayDemo extends Scene
 
     update (_time: number, delta: number)
     {
-        if (this.debugMode) return;
+        if (this.debugMode || this.transitioning) return;
 
         const dt = delta / 1000;
         let dx = 0;
