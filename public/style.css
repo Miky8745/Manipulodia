@@ -944,12 +944,21 @@ body {
     image-rendering: pixelated;
 }
 
-.dialog-portrait-robot {
+.dialog-portrait-robot,
+.dialog-portrait-sprite {
     background-repeat: no-repeat;
     /* All character sheets are a 4x4 grid; frame 0 (top-left) is the
        front-facing idle pose. */
     background-size: 400% 400%;
     background-position: 0 0;
+}
+
+/* Dialog box anchored inside the fixed-size (1024x768) game stage rather
+   than the viewport, so it lines up with the other in-game HUD elements. */
+.story-dialog-box {
+    bottom: 24px;
+    width: 760px;
+    cursor: default;
 }
 
 .dialog-portrait-you-glyph {

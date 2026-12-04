@@ -19,6 +19,7 @@ import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
 import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
 import catPettingText from '../../bounding_boxes/cat_petting.txt?raw';
 import rampaText from '../../bounding_boxes/rampa.txt?raw';
+import { CHARACTERS } from '../../characters';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -377,8 +378,14 @@ export class PlayDemo extends Scene
         });
     }
 
+    private characterLabel ()
+    {
+        return CHARACTERS.find(c => c.id === this.character)?.label ?? this.character;
+    }
+
     // Full-screen story picture, shown once each time the player steps into the rampa zone.
-    private openStoryImage (key: string)
+    // An optional dialog payload drives the HTML dialog box overlaid on top of it.
+    private openStoryImage (key: string, dialog?: { speaker: string, text: string })
     {
         if (this.storyImage) return;
 
@@ -393,6 +400,16 @@ export class PlayDemo extends Scene
 
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
+
+        if (dialog)
+        {
+            EventBus.emit('story-dialog-state', {
+                open: true,
+                speaker: dialog.speaker,
+                text: dialog.text,
+                character: this.character
+            });
+        }
         this.setCatButton(false);
         EventBus.emit('story-state', true);
     }
@@ -402,6 +419,7 @@ export class PlayDemo extends Scene
         if (!this.storyImage) return;
         this.storyImage.destroy();
         this.storyImage = undefined;
+        EventBus.emit('story-dialog-state', { open: false });
         EventBus.emit('story-state', false);
     }
 
@@ -410,7 +428,13 @@ export class PlayDemo extends Scene
         const atRampa = !this.inRoom
             && this.rampaZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y + FOOT_OFFSET));
 
-        if (atRampa && !this.atRampa) this.openStoryImage('playground-bench');
+        if (atRampa && !this.atRampa)
+        {
+            this.openStoryImage('playground-bench', {
+                speaker: this.characterLabel(),
+                text: 'Zde bude text dialogu...'
+            });
+        }
         this.atRampa = atRampa;
     }
 
