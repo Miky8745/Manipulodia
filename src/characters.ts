@@ -1,5 +1,5 @@
-import tadeasSheetUrl from './sprites/tadeas.png';
-import zenaSheetUrl from './sprites/tadeas-zena.png';
+import tadeasSheetUrl from './sprites/characters/tadeas.png';
+import zenaSheetUrl from './sprites/characters/tadeas-zena.png';
 
 export type CharacterId = 'tadeas' | 'zena';
 

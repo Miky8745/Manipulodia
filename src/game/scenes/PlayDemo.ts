@@ -1,8 +1,8 @@
 import { Scene } from 'phaser';
-import tadeasSheetUrl from '../../sprites/tadeas.png';
-import zenaSheetUrl from '../../sprites/tadeas-zena.png';
-import backgroundUrl from '../../sprites/main.jpg';
-import roomBackgroundUrl from '../../sprites/room.jpg';
+import tadeasSheetUrl from '../../sprites/characters/tadeas.png';
+import zenaSheetUrl from '../../sprites/characters/tadeas-zena.png';
+import backgroundUrl from '../../sprites/environments/main.jpg';
+import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
 import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
