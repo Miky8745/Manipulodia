@@ -1,0 +1,81 @@
+import { useState } from 'react';
+
+export type Kategorie = '10-12' | '13-15';
+
+const KATEGORIE: Kategorie[] = ['10-12', '13-15'];
+
+function UcitelPage()
+{
+    const [kategorie, setKategorie] = useState<Kategorie | null>(null);
+    const [skola, setSkola] = useState('');
+    const [chyba, setChyba] = useState<string | null>(null);
+
+    const start = () => {
+        if (!kategorie)
+        {
+            setChyba('Vyber prosím kategorii.');
+            return;
+        }
+
+        if (skola.trim() === '')
+        {
+            setChyba('Zadej prosím název školy.');
+            return;
+        }
+
+        const params = new URLSearchParams({
+            kategorie,
+            skola: skola.trim()
+        });
+        window.location.href = `/play?${params.toString()}`;
+    };
+
+    return (
+        <div id="app">
+            <div className="ucitel-panel">
+                <h1 className="ucitel-title">Manipulodia</h1>
+
+                <label className="ucitel-label">Kategorie</label>
+                <div className="ucitel-kategorie">
+                    {KATEGORIE.map((k) => (
+                        <button
+                            key={k}
+                            type="button"
+                            className={`ucitel-kategorie-btn ${kategorie === k ? 'ucitel-kategorie-btn-active' : ''}`}
+                            onClick={() => {
+                                setKategorie(k);
+                                setChyba(null);
+                            }}
+                        >
+                            {k}
+                        </button>
+                    ))}
+                </div>
+
+                <label className="ucitel-label" htmlFor="ucitel-skola">Škola</label>
+                <input
+                    id="ucitel-skola"
+                    className="ucitel-input"
+                    type="text"
+                    placeholder="Zadej název školy"
+                    value={skola}
+                    onChange={(e) => {
+                        setSkola(e.target.value);
+                        setChyba(null);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') start();
+                    }}
+                />
+
+                {chyba && <p className="ucitel-chyba">{chyba}</p>}
+
+                <button type="button" className="button ucitel-start" onClick={start}>
+                    Start
+                </button>
+            </div>
+        </div>
+    );
+}
+
+export default UcitelPage;
