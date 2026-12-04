@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTypeToFocus } from './apps/useTypeToFocus';
 import { DM_USERS, type DmUser, type useDmThreads } from './instagram/dm';
 
 function DmAvatar ({ user, size }: { user: DmUser; size: number })
@@ -11,15 +12,20 @@ function DmAvatar ({ user, size }: { user: DmUser; size: number })
     );
 }
 
-export function MessagesView ({ dm, onClose }: { dm: ReturnType<typeof useDmThreads>; onClose: () => void })
+export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnType<typeof useDmThreads>; onClose: () => void; initialId?: string | null })
 {
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useState<string | null>(initialId && DM_USERS.some(u => u.id === initialId) ? initialId : null);
     const [input, setInput] = useState('');
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const active = DM_USERS.find(u => u.id === openId) ?? null;
     const thread = active ? dm.store[active.id] : null;
+    const inputRef = useRef<HTMLInputElement | null>(null);
+    useTypeToFocus(inputRef, active !== null, dm.pending !== null);
 
     useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [thread?.msgs]);
+    // Opened from a notice: the conversation counts as read.
+    const { markRead } = dm;
+    useEffect(() => { if (openId) markRead(openId); }, [openId, thread?.msgs.length, markRead]);
 
     const open = (id: string) => { setOpenId(id); dm.markRead(id); };
 
@@ -77,6 +83,7 @@ export function MessagesView ({ dm, onClose }: { dm: ReturnType<typeof useDmThre
             </div>
             <div className="ig-dm-input">
                 <input
+                    ref={inputRef}
                     value={input}
                     onChange={e => setInput(e.target.value)}
                     onKeyDown={e => { if (e.key === 'Enter') submit(); }}

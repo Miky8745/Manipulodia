@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import users from './dm-users.json';
 import { addSms, loadSms } from './sms';
+import { notify } from '../notify/notice';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -18,7 +19,8 @@ export interface DmUser
 // Where the player talks to the personas. Each channel keeps its own history, but the AI sees the others.
 export type Channel = 'ig' | 'wa';
 const STORAGE_KEYS: Record<Channel, string> = { ig: 'ig-dm-v1', wa: 'wa-dm-v1' };
-const CHANNEL_NAMES: Record<Channel, string> = { ig: 'Instagramu', wa: 'WhatsAppu' };
+export type Medium = Channel | 'sms';
+const MEDIUM_NAMES: Record<Medium, string> = { ig: 'Instagramu', wa: 'WhatsAppu', sms: 'SMS' };
 export interface Msg { from: 'me' | 'them'; text: string; }
 interface Thread { msgs: Msg[]; unread: boolean; }
 type Store = Record<string, Thread>;
@@ -133,27 +135,86 @@ function load (player: Gender, channel: Channel): Store
 }
 
 // What the persona already did elsewhere, so it knows it is the same person on every channel.
-function crossChannelContext (user: DmUser, channel: Channel): string
+function crossChannelContext (user: DmUser, medium: Medium): string
 {
     const parts: string[] = [];
-    const other: Channel = channel === 'ig' ? 'wa' : 'ig';
 
-    try
+    for (const other of (['ig', 'wa'] as Channel[]).filter(c => c !== medium))
     {
-        const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS[other]) ?? 'null') as Store | null;
-        const msgs = stored?.[user.id]?.msgs ?? [];
-        if (msgs.some(m => m.from === 'me'))
+        try
         {
-            parts.push(`Na ${CHANNEL_NAMES[other]} jste si psali (poslední zprávy): ${msgs.slice(-6).map(m => `${m.from === 'me' ? 'uživatel' : 'ty'}: ${m.text}`).join(' | ')}`);
+            const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS[other]) ?? 'null') as Store | null;
+            const msgs = stored?.[user.id]?.msgs ?? [];
+            if (msgs.some(m => m.from === 'me'))
+            {
+                parts.push(`Na ${MEDIUM_NAMES[other]} jste si psali (poslední zprávy): ${msgs.slice(-6).map(m => `${m.from === 'me' ? 'uživatel' : 'ty'}: ${m.text}`).join(' | ')}`);
+            }
         }
+        catch { /* ignore broken storage */ }
     }
-    catch { /* ignore broken storage */ }
 
     const sms = loadSms().filter(m => m.sender === user.name).slice(-3);
     if (sms.length > 0) parts.push(`SMS, které jsi uživateli poslal(a): ${sms.map(m => m.text).join(' | ')}`);
     if (user.tiktok.length > 0) parts.push(`Na TikToku máš účet @${user.handle}, naposledy jsi zveřejnil(a) video: ${user.tiktok[0].caption}`);
 
-    return `Právě píšeš na ${CHANNEL_NAMES[channel]}. Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
+    return `Právě píšeš na ${MEDIUM_NAMES[medium]}. Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
+}
+
+const buildSystem = (user: DmUser, player: Gender, medium: Medium) =>
+    `${RULES}\n\n${genderRules(user.gender, player)}\n\n${crossChannelContext(user, medium)}\n\nTvoje role: ${user.persona}\nTvé jméno: ${user.name}.`;
+
+// ---- Messages that arrive on their own (the persona writes first) ----
+export const DM_EVENT = 'dm-store-changed';
+const NUDGE: Record<Medium, string> = {
+    ig: '(Uživatel ti zatím neodpověděl. Napiš z vlastní iniciativy další krátkou zprávu na Instagram, která navazuje na dosavadní konverzaci.)',
+    wa: '(Uživatel ti zatím neodpověděl. Napiš z vlastní iniciativy další krátkou zprávu na WhatsApp, která navazuje na dosavadní konverzaci.)',
+    sms: '(Napiš text jedné krátké SMS pro uživatele, která navazuje na vaši dosavadní komunikaci. Odpověz jen samotným textem SMS.)'
+};
+const PROACTIVE_ATTEMPTS = 3;
+export const MEDIA: Medium[] = ['ig', 'wa', 'sms'];
+
+// A persona may write first unless the player has not yet read its last message.
+export function canNudge (user: DmUser, player: Gender, medium: Medium): boolean
+{
+    if (medium === 'sms') return !loadSms().some(m => m.sender === user.name && !m.read);
+    return !load(player, medium)[user.id].unread;
+}
+
+export async function generateProactive (user: DmUser, player: Gender, medium: Medium): Promise<string | null>
+{
+    const history = medium === 'sms' ? [] : load(player, medium)[user.id].msgs;
+    const messages: ApiMessage[] = [
+        { role: 'system', content: buildSystem(user, player, medium) },
+        ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text })),
+        { role: 'user', content: NUDGE[medium] }
+    ];
+
+    for (let attempt = 1; attempt <= PROACTIVE_ATTEMPTS; attempt++)
+    {
+        const candidate = await requestReply(messages);
+        if (isCleanReply(candidate)) return candidate;
+    }
+    return null;
+}
+
+// Puts the message where the player will find it as unread, and pops up a notice that opens it.
+export function deliverProactive (user: DmUser, player: Gender, medium: Medium, reply: string)
+{
+    for (const match of reply.matchAll(SMS_MARKER)) addSms(user.name, match[1]);
+    const text = hideMarkers(reply).trim();
+    if (!text) return;
+
+    if (medium === 'sms')
+    {
+        addSms(user.name, text);
+        return;
+    }
+
+    const store = load(player, medium);
+    store[user.id] = { msgs: [...store[user.id].msgs, { from: 'them', text }], unread: true };
+    try { localStorage.setItem(STORAGE_KEYS[medium], JSON.stringify(store)); } catch { /* storage full or blocked */ }
+    window.dispatchEvent(new Event(DM_EVENT));
+    notify({ app: medium === 'ig' ? 'instagram' : 'whatsapp', title: user.name, text, thread: user.id });
 }
 
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
@@ -161,13 +222,17 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
     const [store, setStore] = useState<Store>(() => load(player, channel));
     const [pending, setPending] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    // Sender name of the newest SMS the AI delivered; the page shows a short "new SMS" toast for it.
-    const [incomingSms, setIncomingSms] = useState<string | null>(null);
-    const clearIncomingSms = useCallback(() => setIncomingSms(null), []);
 
     useEffect(() => {
         try { localStorage.setItem(STORAGE_KEYS[channel], JSON.stringify(store)); } catch { /* storage full or blocked */ }
     }, [store, channel]);
+
+    // A persona wrote first (see deliverProactive): pick up the new message from storage.
+    useEffect(() => {
+        const reload = () => setStore(load(player, channel));
+        window.addEventListener(DM_EVENT, reload);
+        return () => window.removeEventListener(DM_EVENT, reload);
+    }, [player, channel]);
 
     const unreadCount = Object.values(store).filter(t => t.unread).length;
 
@@ -201,7 +266,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
         try
         {
             const messages: ApiMessage[] = [
-                { role: 'system', content: `${RULES}\n\n${genderRules(user.gender, player)}\n\n${crossChannelContext(user, channel)}\n\nTvoje role: ${user.persona}\nTvé jméno: ${user.name}.` },
+                { role: 'system', content: buildSystem(user, player, channel) },
                 ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }))
             ];
 
@@ -228,7 +293,6 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                 for (const match of reply.matchAll(SMS_MARKER))
                 {
                     addSms(user.name, match[1]);
-                    setIncomingSms(user.name);
                 }
             }
         }
@@ -249,5 +313,5 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
         }
     };
 
-    return { store, unreadCount, pending, error, incomingSms, clearIncomingSms, send, markRead, reset };
+    return { store, unreadCount, pending, error, send, markRead, reset };
 }

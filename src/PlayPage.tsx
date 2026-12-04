@@ -5,13 +5,16 @@ import { LeaveRoomButton } from './LeaveRoomButton';
 import { ComputerButton } from './ComputerButton';
 import { OnlineWorldButton } from './OnlineWorldButton';
 import { StoryDialogBox } from './StoryDialogBox';
-import { SmsPanel } from './SmsPanel';
-import { AppHost } from './apps/AppHost';
 import { PetCatButton } from './PetCatButton';
+import { NotificationBar } from './notify/NotificationBar';
+import { useIncomingMessages } from './notify/useIncomingMessages';
+import { playerCharacter } from './apps/player';
 
 function PlayPage()
 {
     const game = useRef<Phaser.Game | null>(null);
+    // New accounts write on their own while the player walks around; a pop-up opens the app.
+    useIncomingMessages(playerCharacter().gender);
 
     useLayoutEffect(() => {
         if (game.current === null)
@@ -33,9 +36,8 @@ function PlayPage()
                 <ComputerButton />
                 <OnlineWorldButton />
                 <StoryDialogBox />
-                <SmsPanel />
-                <AppHost />
                 <PetCatButton />
+                <NotificationBar />
                 <GameConsole />
             </div>
         </div>

@@ -5,6 +5,8 @@ import { MessagesView } from './InstagramMessages';
 import { useDmThreads, type Kind } from './instagram/dm';
 import { creditFor, fallbackGradient, mediaUrl } from './instagram/media';
 import { playerCharacter } from './apps/player';
+import { NotificationBar } from './notify/NotificationBar';
+import { useIncomingMessages } from './notify/useIncomingMessages';
 import './InstagramPage.css';
 
 const fallback = fallbackGradient;
@@ -157,22 +159,18 @@ function InstagramPage ()
 {
     const [tab, setTab] = useState<'home' | 'reels'>('home');
     const [story, setStory] = useState<number | null>(null);
-    const [messagesOpen, setMessagesOpen] = useState(false);
+    const [messagesOpen, setMessagesOpen] = useState(() => new URLSearchParams(window.location.search).has('thread'));
     const [player] = useState(playerCharacter);
     const dm = useDmThreads(player.gender);
-    const { incomingSms, clearIncomingSms } = dm;
-
-    // "Nová SMS" toast when the AI texts the player; the message itself lands in the PC's SMS app.
-    useEffect(() => {
-        if (!incomingSms) return;
-        const timer = window.setTimeout(clearIncomingSms, 5000);
-        return () => window.clearTimeout(timer);
-    }, [incomingSms, clearIncomingSms]);
+    // ?thread=... (from a notice) opens that conversation straight away.
+    const initialThread = new URLSearchParams(window.location.search).get('thread');
+    useIncomingMessages(player.gender, 'ig');
 
     return (
         <div className="ig-page">
+            <NotificationBar />
             <div className="ig-phone">
-                {messagesOpen ? <MessagesView dm={dm} onClose={() => setMessagesOpen(false)} /> : (<>
+                {messagesOpen ? <MessagesView dm={dm} initialId={initialThread} onClose={() => setMessagesOpen(false)} /> : (<>
                 <header className="ig-header">
                     <button className="ig-back" onClick={() => { window.location.href = `/play?postava=${player.id}&pc=1`; }}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>
@@ -213,7 +211,6 @@ function InstagramPage ()
                 </>)}
             </div>
 
-            {incomingSms && <div className="ig-sms-toast" onClick={clearIncomingSms}>💬 Nová SMS od {incomingSms}</div>}
             {story !== null && <StoryViewer key={story} index={story} onClose={() => setStory(null)} onNavigate={setStory} />}
         </div>
     );

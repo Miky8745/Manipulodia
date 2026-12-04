@@ -1,17 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { DM_USERS, type useDmThreads } from '../instagram/dm';
 import { PersonAvatar } from './PersonAvatar';
+import { useTypeToFocus } from './useTypeToFocus';
 
 // WhatsApp chat with the same AI personas as Instagram: same names, and the AI remembers what was said elsewhere.
-export function WhatsAppApp ({ dm }: { dm: ReturnType<typeof useDmThreads> })
+export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof useDmThreads>; initialId?: string | null })
 {
-    const [openId, setOpenId] = useState<string | null>(null);
+    const [openId, setOpenId] = useState<string | null>(initialId && DM_USERS.some(u => u.id === initialId) ? initialId : null);
     const [input, setInput] = useState('');
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const active = DM_USERS.find(u => u.id === openId) ?? null;
     const thread = active ? dm.store[active.id] : null;
+    const inputRef = useRef<HTMLInputElement | null>(null);
+    useTypeToFocus(inputRef, active !== null, dm.pending !== null);
 
     useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [thread?.msgs]);
+    // Opened from a notice: the conversation counts as read.
+    const { markRead } = dm;
+    useEffect(() => { if (openId) markRead(openId); }, [openId, thread?.msgs.length, markRead]);
 
     const submit = () =>
     {
@@ -55,7 +61,7 @@ export function WhatsAppApp ({ dm }: { dm: ReturnType<typeof useDmThreads> })
                 <div ref={bottomRef} />
             </div>
             <div className="wa-input">
-                <input value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') submit(); }} placeholder="Napiš zprávu" disabled={dm.pending !== null} />
+                <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') submit(); }} placeholder="Napiš zprávu" disabled={dm.pending !== null} />
                 <button onClick={submit} disabled={dm.pending !== null || !input.trim()} aria-label="Odeslat">➤</button>
             </div>
         </div>

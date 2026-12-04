@@ -10,6 +10,8 @@ import ZaciPage from './ZaciPage.tsx';
 import UcitelPrehledPage from './UcitelPrehledPage.tsx';
 import DialogPage from './DialogPage.tsx';
 import InstagramPage from './InstagramPage.tsx';
+import AppPage from './apps/AppPage.tsx';
+import { APP_IDS, type AppId } from './apps/appIds.ts';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
@@ -18,6 +20,10 @@ if (window.location.pathname === '/play')
     // No StrictMode here: it double-invokes the mount effect in dev, which
     // destroys and recreates the Phaser game and leaves keyboard input dead.
     root.render(<PlayPage />);
+}
+else if (APP_IDS.includes(window.location.pathname.slice(1) as AppId))
+{
+    root.render(<AppPage app={window.location.pathname.slice(1) as AppId} />);
 }
 else if (window.location.pathname === '/instagram')
 {
