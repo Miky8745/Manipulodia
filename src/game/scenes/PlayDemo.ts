@@ -267,11 +267,6 @@ export class PlayDemo extends Scene
         EventBus.on('leave-room-request', onLeaveRoomRequest);
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
 
-        // "Odejít" button shown over the rampa story picture: back to the main map.
-        const onLeaveStoryRequest = () => this.closeStoryImage();
-        EventBus.on('leave-story-request', onLeaveStoryRequest);
-        this.events.once('shutdown', () => EventBus.off('leave-story-request', onLeaveStoryRequest));
-
         const onEnterOnlineWorldRequest = () =>
         {
             if (this.inRoom && this.atComputer && !this.transitioning && !this.inOnlineWorld) this.enterOnlineWorld();
@@ -411,7 +406,6 @@ export class PlayDemo extends Scene
             });
         }
         this.setCatButton(false);
-        EventBus.emit('story-state', true);
     }
 
     private closeStoryImage ()
@@ -420,7 +414,6 @@ export class PlayDemo extends Scene
         this.storyImage.destroy();
         this.storyImage = undefined;
         EventBus.emit('story-dialog-state', { open: false });
-        EventBus.emit('story-state', false);
     }
 
     private updateRampa ()

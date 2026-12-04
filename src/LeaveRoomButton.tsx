@@ -7,28 +7,24 @@ export function LeaveRoomButton ()
 {
     const [inRoom, setInRoom] = useState(false);
     const [inOnlineWorld, setInOnlineWorld] = useState(false);
-    const [inStory, setInStory] = useState(false);
 
     useEffect(() => {
         const onRoomState = (value: boolean) => setInRoom(value);
         const onOnlineWorldState = (value: boolean) => setInOnlineWorld(value);
-        const onStoryState = (value: boolean) => setInStory(value);
         EventBus.on('room-state', onRoomState);
         EventBus.on('online-world-state', onOnlineWorldState);
-        EventBus.on('story-state', onStoryState);
         return () => {
             EventBus.off('room-state', onRoomState);
             EventBus.off('online-world-state', onOnlineWorldState);
-            EventBus.off('story-state', onStoryState);
         };
     }, []);
 
-    const visible = inStory || (inRoom && !inOnlineWorld);
+    const visible = inRoom && !inOnlineWorld;
 
     if (!visible) return null;
 
     return (
-        <button className="leave-room-button" onClick={() => EventBus.emit(inStory ? 'leave-story-request' : 'leave-room-request')}>
+        <button className="leave-room-button" onClick={() => EventBus.emit('leave-room-request')}>
             Odejít
         </button>
     );
