@@ -43,7 +43,7 @@ app.get('/api/models', async (_req, res) => {
 });
 
 app.post('/api/chat', async (req, res) => {
-    const { messages, model } = req.body || {};
+    const { messages, model, tools, tool_choice } = req.body || {};
 
     if (!Array.isArray(messages)) {
         return res.status(400).json({ error: 'messages must be an array' });
@@ -59,7 +59,8 @@ app.post('/api/chat', async (req, res) => {
             body: JSON.stringify({
                 model: model || process.env.MODEL_NAME,
                 messages,
-                stream: true
+                stream: true,
+                ...(tools ? { tools, tool_choice: tool_choice ?? 'auto' } : {})
             })
         });
 
