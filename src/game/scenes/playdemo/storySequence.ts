@@ -5,13 +5,8 @@ import deda2Url from '../../../sprites/story/park/deda2.jpg';
 import deda3Url from '../../../sprites/story/park/deda3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
+import { requestReply, type ChatMessage } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
-
-interface ChatMessage
-{
-    role: 'system' | 'user' | 'assistant';
-    content: string;
-}
 
 export function preloadStoryImages (scene: Scene)
 {
@@ -270,58 +265,10 @@ export class StorySequence
     {
         for (let attempt = 0; attempt < MAX_REPLY_ATTEMPTS; attempt++)
         {
-            const reply = await this.fetchReply(messages);
+            const reply = (await requestReply(messages)).trim() || '...';
             if (isCzechText(reply)) return reply;
         }
 
         throw new Error('deda failed to respond due to an error with the harness');
-    }
-
-    private async fetchReply (messages: ChatMessage[]): Promise<string>
-    {
-        const response = await fetch('/api/chat', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ messages })
-        });
-
-        if (!response.ok || !response.body)
-        {
-            throw new Error(`Request failed with ${response.status}`);
-        }
-
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
-        let content = '';
-
-        while (true)
-        {
-            const { done, value } = await reader.read();
-            if (done) break;
-
-            buffer += decoder.decode(value, { stream: true });
-            const lines = buffer.split('\n');
-            buffer = lines.pop() ?? '';
-
-            for (const line of lines)
-            {
-                const trimmed = line.trim();
-                if (!trimmed.startsWith('data:')) continue;
-
-                const payload = trimmed.slice(5).trim();
-                if (payload === '[DONE]') continue;
-
-                try
-                {
-                    const parsed = JSON.parse(payload);
-                    const delta = parsed?.choices?.[0]?.delta?.content ?? '';
-                    if (delta) content += delta;
-                }
-                catch { /* ignore malformed SSE chunk */ }
-            }
-        }
-
-        return content.trim() || '...';
     }
 }

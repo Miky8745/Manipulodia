@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import users from './dm-users.json';
 import { addSms, loadSms } from './sms';
 import { notify } from '../notify/notice';
+import { requestReply, type ChatMessage } from '../ai/chatApi';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -47,54 +48,7 @@ const FOREIGN_SCRIPT = /[Ѐ-ԯ֐-ۿݐ-ݿऀ-෿฀-໿ᄀ-ᇿ぀-ヿ㐀-䶿一-�
 export const MAX_ATTEMPTS = 10;
 export const isCleanReply = (reply: string) => !FOREIGN_SCRIPT.test(reply) && hideMarkers(reply).trim().length > 0;
 
-interface ApiMessage { role: string; content: string; }
-
-// One full model reply (SSE stream collected into a string). Throws on HTTP errors.
-async function requestReply (messages: ApiMessage[]): Promise<string>
-{
-    const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages })
-    });
-
-    if (!response.ok || !response.body)
-    {
-        const raw = await response.text().catch(() => '');
-        // An empty 500/502 means the dev proxy could not reach the API server (it is not running).
-        let message = raw || (response.status >= 500
-            ? `AI server neběží (chyba ${response.status}). Doplň API_KEY do .env a spusť „npm run dev:all“.`
-            : `Chyba ${response.status}`);
-        try { message = JSON.parse(raw).error || message; } catch { /* not JSON */ }
-        throw new Error(message);
-    }
-
-    const reader = response.body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    let reply = '';
-
-    while (true)
-    {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
-        buffer = lines.pop() ?? '';
-
-        for (const line of lines)
-        {
-            const trimmed = line.trim();
-            if (!trimmed.startsWith('data:')) continue;
-            const payload = trimmed.slice(5).trim();
-            if (payload === '[DONE]') continue;
-            try { reply += JSON.parse(payload)?.choices?.[0]?.delta?.content ?? ''; }
-            catch { /* ignore malformed SSE chunk */ }
-        }
-    }
-
-    return reply;
-}
+type ApiMessage = ChatMessage;
 
 // Opener text for the player's gender (some openers address the player directly).
 const openerFor = (u: DmUser, player: Gender, channel: Channel) =>
@@ -185,7 +139,7 @@ export async function generateProactive (user: DmUser, player: Gender, medium: M
     const history = medium === 'sms' ? [] : load(player, medium)[user.id].msgs;
     const messages: ApiMessage[] = [
         { role: 'system', content: buildSystem(user, player, medium) },
-        ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text })),
+        ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
         { role: 'user', content: NUDGE[medium] }
     ];
 
@@ -205,7 +159,7 @@ async function missingSmsText (user: DmUser, player: Gender, medium: Medium, con
 {
     const messages: ApiMessage[] = [
         { role: 'system', content: buildSystem(user, player, medium) },
-        ...conversation.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text })),
+        ...conversation.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
         { role: 'user', content: '(V chatu jsi právě napsal(a), že uživateli posíláš SMS, ale její text jsi nenapsal(a). Napiš text té SMS. Odpověz jen samotným textem SMS, česky a krátce.)' }
     ];
 
@@ -328,7 +282,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
         {
             const messages: ApiMessage[] = [
                 { role: 'system', content: buildSystem(user, player, channel) },
-                ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }))
+                ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text }))
             ];
 
             // Check every reply before the player sees it: foreign-script or empty output is thrown away
