@@ -166,8 +166,8 @@ body {
 
 .online-world-leave-button {
     position: absolute;
-    bottom: 16px;
-    right: 16px;
+    bottom: 26px;
+    right: 46px;
     z-index: 10;
     width: 170px;
     height: 46px;
@@ -175,7 +175,7 @@ body {
     align-items: center;
     justify-content: center;
     padding: 0;
-    background: linear-gradient(135deg, rgba(127, 216, 255, 0.5) 0%, rgba(47, 155, 201, 0.4) 60%, rgba(127, 216, 255, 0.5) 100%);
+    background: #d62828;
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
     color: #e8fbff;
@@ -199,11 +199,11 @@ body {
 }
 
 .online-world-leave-button:hover {
-    background: linear-gradient(135deg, rgba(166, 232, 255, 0.6) 0%, rgba(111, 205, 240, 0.5) 60%, rgba(166, 232, 255, 0.6) 100%);
+    background: #e63946;
 }
 
 .online-world-leave-button:active {
-    background: rgba(91, 194, 232, 0.55);
+    background: #a61e1e;
     filter: none;
     transform: translate(3px, 3px);
 }
