@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/tadeas.png';
 import zenaSheetUrl from '../../sprites/tadeas-zena.png';
+import backgroundUrl from '../../sprites/main.jpg';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D,M';
@@ -10,6 +11,14 @@ const TARGET_CHARACTER_HEIGHT = 56;
 
 type Character = 'tadeas' | 'zena';
 type Facing = 'down' | 'up' | 'left';
+
+interface BorderBox
+{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+}
 
 const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
     tadeas: { width: 456, height: 591 },
@@ -34,9 +43,17 @@ function clamp (value: number, min: number, max: number)
 export class PlayDemo extends Scene
 {
     private player!: Phaser.GameObjects.Sprite;
+    private background!: Phaser.GameObjects.Image;
+    private backgroundScale = 1;
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
     private facing: Facing = 'down';
     private character: Character = 'tadeas';
+
+    private debugMode = false;
+    private debugGraphics!: Phaser.GameObjects.Graphics;
+    private debugLabel!: Phaser.GameObjects.Text;
+    private borders: BorderBox[] = [];
+    private dragStart: { x: number, y: number } | null = null;
 
     constructor ()
     {
@@ -45,6 +62,7 @@ export class PlayDemo extends Scene
 
     preload ()
     {
+        this.load.image('background', backgroundUrl);
         this.load.spritesheet('tadeas', tadeasSheetUrl, {
             frameWidth: FRAME_DIMS.tadeas.width,
             frameHeight: FRAME_DIMS.tadeas.height
@@ -59,7 +77,9 @@ export class PlayDemo extends Scene
     {
         const { width, height } = this.scale;
 
-        this.add.grid(width / 2, height / 2, width, height, 64, 64, 0x0b1a2b, 1, 0x1f3a52, 1);
+        this.background = this.add.image(width / 2, height / 2, 'background');
+        this.backgroundScale = Math.max(width / this.background.width, height / this.background.height);
+        this.background.setScale(this.backgroundScale);
 
         for (const character of ['tadeas', 'zena'] as Character[])
         {
@@ -73,6 +93,35 @@ export class PlayDemo extends Scene
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
         this.input.keyboard!.on('keydown-M', () => this.toggleCharacter());
+
+        this.debugGraphics = this.add.graphics().setDepth(1000);
+        this.debugLabel = this.add.text(8, 8, '', {
+            fontSize: '14px',
+            color: '#00ff88',
+            backgroundColor: '#000000aa',
+            padding: { x: 6, y: 4 }
+        }).setDepth(1001).setVisible(false);
+
+        this.input.keyboard!.on('keydown-B', () => this.toggleDebugMode());
+        this.input.keyboard!.on('keydown-Z', () => { if (this.debugMode) this.undoLastBorder(); });
+        this.input.keyboard!.on('keydown-X', () => { if (this.debugMode) this.exportBorders(); });
+
+        this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+            if (!this.debugMode) return;
+            this.dragStart = { x: pointer.x, y: pointer.y };
+        });
+
+        this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+            if (!this.debugMode || !this.dragStart) return;
+            this.renderDebug(pointer.x, pointer.y);
+        });
+
+        this.input.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+            if (!this.debugMode || !this.dragStart) return;
+            this.commitBorder(this.dragStart, { x: pointer.x, y: pointer.y });
+            this.dragStart = null;
+            this.renderDebug();
+        });
 
         const onConsoleToggle = (open: boolean) =>
         {
@@ -110,8 +159,105 @@ export class PlayDemo extends Scene
         return this.facing === 'down' ? 0 : this.facing === 'up' ? 4 : 8;
     }
 
+    // Screen/world coordinates -> pixel coordinates in the original,
+    // un-scaled background image (so exported boxes don't depend on the
+    // game canvas resolution).
+    private toImageCoords (x: number, y: number)
+    {
+        return {
+            x: (x - this.background.x) / this.backgroundScale + this.background.width / 2,
+            y: (y - this.background.y) / this.backgroundScale + this.background.height / 2
+        };
+    }
+
+    private toScreenCoords (x: number, y: number)
+    {
+        return {
+            x: (x - this.background.width / 2) * this.backgroundScale + this.background.x,
+            y: (y - this.background.height / 2) * this.backgroundScale + this.background.y
+        };
+    }
+
+    private toggleDebugMode ()
+    {
+        this.debugMode = !this.debugMode;
+        this.dragStart = null;
+        this.debugLabel.setVisible(this.debugMode);
+        this.debugLabel.setText('DEBUG — drag: new box  Z: undo  X: export borders.txt  B: exit');
+        this.renderDebug();
+    }
+
+    private commitBorder (start: { x: number, y: number }, end: { x: number, y: number })
+    {
+        const screenW = Math.abs(end.x - start.x);
+        const screenH = Math.abs(end.y - start.y);
+        if (screenW < 4 || screenH < 4) return;
+
+        const topLeft = this.toImageCoords(Math.min(start.x, end.x), Math.min(start.y, end.y));
+
+        this.borders.push({
+            x: Math.round(topLeft.x),
+            y: Math.round(topLeft.y),
+            width: Math.round(screenW / this.backgroundScale),
+            height: Math.round(screenH / this.backgroundScale)
+        });
+    }
+
+    private undoLastBorder ()
+    {
+        this.borders.pop();
+        this.renderDebug();
+    }
+
+    private exportBorders ()
+    {
+        const content = this.borders.map(b => `${b.x},${b.y},${b.width},${b.height}`).join('\n');
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'borders.txt';
+        link.click();
+
+        URL.revokeObjectURL(url);
+    }
+
+    // Redraws every committed border plus, while dragging, a live preview
+    // rectangle from the drag start to (previewX, previewY).
+    private renderDebug (previewX?: number, previewY?: number)
+    {
+        this.debugGraphics.clear();
+        if (!this.debugMode) return;
+
+        this.debugGraphics.lineStyle(2, 0x00ff88, 1);
+        this.debugGraphics.fillStyle(0x00ff88, 0.15);
+
+        for (const border of this.borders)
+        {
+            const topLeft = this.toScreenCoords(border.x, border.y);
+            const w = border.width * this.backgroundScale;
+            const h = border.height * this.backgroundScale;
+            this.debugGraphics.fillRect(topLeft.x, topLeft.y, w, h);
+            this.debugGraphics.strokeRect(topLeft.x, topLeft.y, w, h);
+        }
+
+        if (this.dragStart && previewX !== undefined && previewY !== undefined)
+        {
+            const x0 = Math.min(this.dragStart.x, previewX);
+            const y0 = Math.min(this.dragStart.y, previewY);
+            const w = Math.abs(previewX - this.dragStart.x);
+            const h = Math.abs(previewY - this.dragStart.y);
+
+            this.debugGraphics.lineStyle(2, 0xff4444, 1);
+            this.debugGraphics.strokeRect(x0, y0, w, h);
+        }
+    }
+
     update (_time: number, delta: number)
     {
+        if (this.debugMode) return;
+
         const dt = delta / 1000;
         let dx = 0;
         let dy = 0;
