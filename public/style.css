@@ -169,8 +169,8 @@ body {
     bottom: 26px;
     right: 86px;
     z-index: 10;
-    width: 150px;
-    height: 40px;
+    width: 162px;
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -182,7 +182,7 @@ body {
     border: 2px solid rgba(127, 216, 255, 0.6);
     cursor: pointer;
     font-family: "Press Start 2p", monospace;
-    font-size: 0.5em;
+    font-size: 0.53em;
     line-height: 1;
     letter-spacing: 1px;
     text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
@@ -190,9 +190,9 @@ body {
     /* Stepped corners instead of a smooth border-radius curve. */
     clip-path: polygon(
         0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
-        140px 0, 145px 0, 145px 5px, 150px 5px, 150px 10px,
-        150px 30px, 150px 35px, 145px 35px, 145px 40px, 140px 40px,
-        10px 40px, 5px 40px, 5px 35px, 0 35px, 0 30px
+        152px 0, 157px 0, 157px 5px, 162px 5px, 162px 10px,
+        162px 34px, 162px 39px, 157px 39px, 157px 44px, 152px 44px,
+        10px 44px, 5px 44px, 5px 39px, 0 39px, 0 34px
     );
     filter: drop-shadow(3px 3px 0 #2f9bc9);
     transition: background 0.15s ease, transform 0.1s ease;
