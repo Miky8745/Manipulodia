@@ -187,8 +187,26 @@ export class PlayDemo extends Scene
         EventBus.on('leave-online-world-request', onLeaveOnlineWorldRequest);
         this.events.once('shutdown', () => EventBus.off('leave-online-world-request', onLeaveOnlineWorldRequest));
 
+        // The SMS window was closed: redraw the Chat tile so its unread badge is up to date.
+        const onSmsClosed = () => { if (this.inOnlineWorld) this.createOnlineHotspots(); };
+        EventBus.on('sms-closed', onSmsClosed);
+        this.events.once('shutdown', () => EventBus.off('sms-closed', onSmsClosed));
+
+        // Coming back from the Instagram page (?pc=1): resume straight on the internet screen,
+        // standing at the computer, so "Zpět do domu" leaves the way a normal visit would.
+        if (new URLSearchParams(window.location.search).get('pc') === '1')
+        {
+            this.applyEnterRoom();
+            // First computer zone whose centre isn't blocked by furniture.
+            const spots = this.spaceEntres.map(z => this.toScreenCoords(z.x + z.width / 2, z.y + z.height / 2));
+            const spot = spots.find(p => this.canStandAt(p.x, p.y)) ?? spots[0];
+            if (spot) this.player.setPosition(spot.x, spot.y);
+            this.atComputer = true;
+            this.applyEnterOnlineWorld();
+        }
+
         EventBus.emit('room-state', this.inRoom);
-        EventBus.emit('computer-zone', this.atComputer);
+        EventBus.emit('computer-zone', this.atComputer && !this.inOnlineWorld);
     }
 
     // Outside: 1x, in the house: 3x, in the classroom: 2x.
@@ -321,12 +339,12 @@ export class PlayDemo extends Scene
     }
 
     // Clickable app tiles (icon + label) in internet.jpg, in original image pixels:
-    // Instagram opens /instagram, Chat opens the SMS app on /sms.
+    // Instagram opens /instagram, Chat opens the SMS window (React overlay) on the PC screen.
     private createOnlineHotspots ()
     {
         this.destroyOnlineHotspots();
         this.addTileHotspot({ x: 562, y: 174, width: 141, height: 185 }, () => { window.location.href = `/instagram?postava=${this.character}`; });
-        const sms = this.addTileHotspot({ x: 365, y: 174, width: 141, height: 185 }, () => { window.location.href = '/sms'; });
+        const sms = this.addTileHotspot({ x: 365, y: 174, width: 141, height: 185 }, () => EventBus.emit('sms-open'));
 
         // Red badge with the number of unread SMS on the Chat tile.
         const unread = unreadSmsCount();

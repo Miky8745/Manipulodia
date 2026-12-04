@@ -196,7 +196,7 @@ function InstagramPage ()
             <div className="ig-phone">
                 {messagesOpen ? <MessagesView dm={dm} onClose={() => setMessagesOpen(false)} /> : (<>
                 <header className="ig-header">
-                    <button className="ig-back" onClick={() => window.history.back()}>← Zpět na PC</button>
+                    <button className="ig-back" onClick={() => { window.location.href = `/play?postava=${player.id}&pc=1`; }}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>
                     <span className="ig-icons">
                         <Heart />

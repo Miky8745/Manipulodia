@@ -24,6 +24,62 @@ const SMS_MARKER = /\[SMS:\s*([^\]]+)\]/g;
 const PARTIAL_MARKER = /\[(?:S|SM|SMS|SMS:[^\]]*)?$/;
 const hideMarkers = (text: string) => text.replace(SMS_MARKER, '').replace(PARTIAL_MARKER, '').trimEnd();
 
+// Output check: the model sometimes glitches into scripts a Czech chat never uses (Chinese, Japanese, Korean,
+// Cyrillic, Arabic, Hebrew, Thai, Indic, full-width forms) or emits a broken-encoding character.
+// eslint-disable-next-line no-misleading-character-class -- ranges intentionally cover whole scripts, combining marks included
+const FOREIGN_SCRIPT = /[Ѐ-ԯ֐-ۿݐ-ݿऀ-෿฀-໿ᄀ-ᇿ぀-ヿ㐀-䶿一-鿿ꥠ-꥿가-힯豈-﫿＀-￯�]/;
+export const MAX_ATTEMPTS = 10;
+export const isCleanReply = (reply: string) => !FOREIGN_SCRIPT.test(reply) && hideMarkers(reply).trim().length > 0;
+
+interface ApiMessage { role: string; content: string; }
+
+// One full model reply (SSE stream collected into a string). Throws on HTTP errors.
+async function requestReply (messages: ApiMessage[]): Promise<string>
+{
+    const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages })
+    });
+
+    if (!response.ok || !response.body)
+    {
+        const raw = await response.text().catch(() => '');
+        // An empty 500/502 means the dev proxy could not reach the API server (it is not running).
+        let message = raw || (response.status >= 500
+            ? `AI server neběží (chyba ${response.status}). Doplň API_KEY do .env a spusť „npm run dev:all“.`
+            : `Chyba ${response.status}`);
+        try { message = JSON.parse(raw).error || message; } catch { /* not JSON */ }
+        throw new Error(message);
+    }
+
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+    let reply = '';
+
+    while (true)
+    {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
+        for (const line of lines)
+        {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data:')) continue;
+            const payload = trimmed.slice(5).trim();
+            if (payload === '[DONE]') continue;
+            try { reply += JSON.parse(payload)?.choices?.[0]?.delta?.content ?? ''; }
+            catch { /* ignore malformed SSE chunk */ }
+        }
+    }
+
+    return reply;
+}
+
 // Opener text for the player's gender (some openers address the player directly).
 const openerFor = (u: DmUser, player: Gender) => (typeof u.opener === 'string' ? u.opener : u.opener[player]);
 
@@ -105,71 +161,41 @@ export function useDmThreads (player: Gender)
 
         try
         {
-            const response = await fetch('/api/chat', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    messages: [
-                        { role: 'system', content: `${RULES}\n\n${genderRules(user.gender, player)}\n\nTvoje role: ${user.persona}\nTvé jméno: ${user.name}.` },
-                        ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }))
-                    ]
-                })
-            });
+            const messages: ApiMessage[] = [
+                { role: 'system', content: `${RULES}\n\n${genderRules(user.gender, player)}\n\nTvoje role: ${user.persona}\nTvé jméno: ${user.name}.` },
+                ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' : 'assistant', content: m.text }))
+            ];
 
-            if (!response.ok || !response.body)
+            // Check every reply before the player sees it: foreign-script or empty output is thrown away
+            // and the request is sent again, up to MAX_ATTEMPTS times.
+            let reply: string | null = null;
+            for (let attempt = 1; attempt <= MAX_ATTEMPTS && reply === null; attempt++)
             {
-                const raw = await response.text().catch(() => '');
-                // An empty 500/502 means the dev proxy could not reach the API server (it is not running).
-                let message = raw || (response.status >= 500
-                    ? `AI server neběží (chyba ${response.status}). Doplň API_KEY do .env a spusť „npm run dev:all“.`
-                    : `Chyba ${response.status}`);
-                try { message = JSON.parse(raw).error || message; } catch { /* not JSON */ }
-                throw new Error(message);
+                const candidate = await requestReply(messages);
+                if (isCleanReply(candidate)) reply = candidate;
+                else console.warn(`[dm] ${user.name}: reply rejected (attempt ${attempt}/${MAX_ATTEMPTS})`);
             }
 
-            const reader = response.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
-            let reply = '';
-
-            while (true)
+            if (reply === null)
             {
-                const { done, value } = await reader.read();
-                if (done) break;
-                buffer += decoder.decode(value, { stream: true });
-                const lines = buffer.split('\n');
-                buffer = lines.pop() ?? '';
+                setError(`Účet ${user.name} nebyl schopen odpovědět.`);
+            }
+            else
+            {
+                const visible = hideMarkers(reply);
+                patchLast(id, m => ({ ...m, text: visible }));
 
-                for (const line of lines)
+                // The AI said it texted the player: deliver each [SMS: ...] as a real SMS from the same name.
+                for (const match of reply.matchAll(SMS_MARKER))
                 {
-                    const trimmed = line.trim();
-                    if (!trimmed.startsWith('data:')) continue;
-                    const payload = trimmed.slice(5).trim();
-                    if (payload === '[DONE]') continue;
-                    try
-                    {
-                        const delta = JSON.parse(payload)?.choices?.[0]?.delta?.content ?? '';
-                        if (delta)
-                        {
-                            reply += delta;
-                            const visible = hideMarkers(reply);
-                            patchLast(id, m => ({ ...m, text: visible }));
-                        }
-                    }
-                    catch { /* ignore malformed SSE chunk */ }
+                    addSms(user.name, match[1]);
+                    setIncomingSms(user.name);
                 }
-            }
-
-            // The AI said it texted the player: deliver each [SMS: ...] as a real SMS from the same name.
-            for (const match of reply.matchAll(SMS_MARKER))
-            {
-                addSms(user.name, match[1]);
-                setIncomingSms(user.name);
             }
         }
         catch (err)
         {
-            setError(err instanceof Error ? err.message : String(err));
+            setError(`Zpráva se nedoručila: ${err instanceof Error ? err.message : String(err)}`);
         }
         finally
         {

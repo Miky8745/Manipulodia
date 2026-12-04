@@ -9,7 +9,6 @@ import WelcomePage from './WelcomePage.tsx';
 import UcitelPrehledPage from './UcitelPrehledPage.tsx';
 import DialogPage from './DialogPage.tsx';
 import InstagramPage from './InstagramPage.tsx';
-import SmsPage from './SmsPage.tsx';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
@@ -18,10 +17,6 @@ if (window.location.pathname === '/play')
     // No StrictMode here: it double-invokes the mount effect in dev, which
     // destroys and recreates the Phaser game and leaves keyboard input dead.
     root.render(<PlayPage />);
-}
-else if (window.location.pathname === '/sms')
-{
-    root.render(<SmsPage />);
 }
 else if (window.location.pathname === '/instagram')
 {

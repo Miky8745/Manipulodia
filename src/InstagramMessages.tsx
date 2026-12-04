@@ -72,7 +72,7 @@ export function MessagesView ({ dm, onClose }: { dm: ReturnType<typeof useDmThre
                 {thread.msgs.map((m, i) => (
                     <div key={i} className={`ig-dm-bubble ${m.from}`}>{m.text || <span className="ig-dm-typing">psaní…</span>}</div>
                 ))}
-                {dm.error && <div className="ig-dm-error">Zpráva se nedoručila: {dm.error}</div>}
+                {dm.error && <div className="ig-dm-error">{dm.error}</div>}
                 <div ref={bottomRef} />
             </div>
             <div className="ig-dm-input">
