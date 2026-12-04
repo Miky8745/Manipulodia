@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { CHARACTERS } from './characters';
 import posts from './instagram/posts.json';
 import credits from './instagram/credits.json';
-import { MessagesView, useDmThreads } from './InstagramMessages';
+import { MessagesView } from './InstagramMessages';
+import { useDmThreads } from './instagram/dm';
 import './InstagramPage.css';
 
 // Photos are produced by scripts/generate-instagram.mjs; until they exist
