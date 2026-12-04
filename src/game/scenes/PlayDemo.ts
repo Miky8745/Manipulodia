@@ -1,7 +1,6 @@
 import { Scene } from 'phaser';
 import tadeasSheetUrl from '../../sprites/tadeas.png';
 import zenaSheetUrl from '../../sprites/tadeas-zena.png';
-import chinaSheetUrl from '../../sprites/chinesee-girl.png';
 import backgroundUrl from '../../sprites/main.jpg';
 import roomBackgroundUrl from '../../sprites/room.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
@@ -18,8 +17,8 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const TRANSITION_MS = 350;
 
-type Character = 'tadeas' | 'zena' | 'china';
-const CHARACTER_ORDER: Character[] = ['tadeas', 'zena', 'china'];
+type Character = 'tadeas' | 'zena';
+const CHARACTER_ORDER: Character[] = ['tadeas', 'zena'];
 type Facing = 'down' | 'up' | 'left';
 
 interface BorderBox
@@ -32,8 +31,7 @@ interface BorderBox
 
 const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
     tadeas: { width: 456, height: 591 },
-    zena: { width: 256, height: 384 },
-    china: { width: 320, height: 480 }
+    zena: { width: 256, height: 384 }
 };
 
 // The actual drawn character only fills part of each frame (the rest is
@@ -43,8 +41,7 @@ const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
 // a frame, used to normalize both to the same on-screen size.
 const CONTENT_HEIGHT: Record<Character, number> = {
     tadeas: 551,
-    zena: 276,
-    china: 392
+    zena: 276
 };
 
 // Character chosen on the selection page (?postava=...), default tadeas.
@@ -112,10 +109,6 @@ export class PlayDemo extends Scene
         this.load.spritesheet('zena', zenaSheetUrl, {
             frameWidth: FRAME_DIMS.zena.width,
             frameHeight: FRAME_DIMS.zena.height
-        });
-        this.load.spritesheet('china', chinaSheetUrl, {
-            frameWidth: FRAME_DIMS.china.width,
-            frameHeight: FRAME_DIMS.china.height
         });
     }
 
