@@ -953,6 +953,14 @@ body {
     background-position: 0 0;
 }
 
+.dialog-portrait-crop-right-third {
+    background-repeat: no-repeat;
+    /* Shows a third of a plain photo (not a sprite sheet), shifted left from
+       the right edge by 1.5x the portrait box width. */
+    background-size: 300% 100%;
+    background-position: 85% 0;
+}
+
 /* Dialog box anchored inside the fixed-size (1024x768) game stage rather
    than the viewport, so it lines up with the other in-game HUD elements. */
 .story-dialog-box {
@@ -969,6 +977,65 @@ body {
 
 .dialog-box.dialog-box-no-portrait .dialog-namebar {
     left: 28px;
+}
+
+/* Open-answer input row, nested inside the dialog box below the text,
+   in the same column (text starts right of the portrait gutter). */
+.dialog-answer-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.dialog-box.dialog-box-no-portrait .dialog-answer-row {
+    margin-left: 0;
+}
+
+.dialog-answer-input {
+    flex: 1;
+    min-width: 0;
+    background-color: #04141f;
+    color: #e8fbff;
+    border: 2px solid rgba(198, 243, 255, 0.8);
+    box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.4);
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 1em;
+    letter-spacing: 0.5px;
+    image-rendering: pixelated;
+}
+
+.dialog-answer-input:focus {
+    outline: none;
+    border-color: #c6f3ff;
+    box-shadow: 0 0 10px rgba(127, 216, 255, 0.5);
+}
+
+.dialog-answer-input::placeholder {
+    color: rgba(198, 243, 255, 0.4);
+}
+
+.dialog-answer-submit {
+    flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.5) 0%, rgba(47, 155, 201, 0.4) 60%, rgba(127, 216, 255, 0.5) 100%);
+    color: #e8fbff;
+    border: 2px solid rgba(198, 243, 255, 0.8);
+    cursor: pointer;
+    padding: 0 16px;
+    font-family: inherit;
+    font-size: 1em;
+    letter-spacing: 0.5px;
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.dialog-answer-submit:hover {
+    background: linear-gradient(135deg, rgba(166, 232, 255, 0.6) 0%, rgba(111, 205, 240, 0.5) 60%, rgba(166, 232, 255, 0.6) 100%);
+}
+
+.dialog-answer-submit:active {
+    background: rgba(91, 194, 232, 0.55);
+    transform: translate(1px, 1px);
 }
 
 .dialog-portrait-you-glyph {

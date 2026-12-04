@@ -5,6 +5,13 @@ import deda2Url from '../../../sprites/story/park/deda2.jpg';
 import deda3Url from '../../../sprites/story/park/deda3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
+import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
+
+interface ChatMessage
+{
+    role: 'system' | 'user' | 'assistant';
+    content: string;
+}
 
 export function preloadStoryImages (scene: Scene)
 {
@@ -41,8 +48,12 @@ export class StorySequence
     private dedaStarted = false;
     private dedaFinished = false;
     private dedaTimer?: Phaser.Time.TimerEvent;
+    private dedaConversation: ChatMessage[] = [];
 
-    constructor (private host: StorySequenceHost) {}
+    constructor (private host: StorySequenceHost)
+    {
+        EventBus.on('story-dialog-answer', (text: string) => this.onAnswer(text));
+    }
 
     get active ()
     {
@@ -84,7 +95,7 @@ export class StorySequence
         this.dedaStarted = false;
         this.dedaFinished = false;
         backdrop.setInteractive();
-        backdrop.on('pointerdown', () => this.dedaFinished ? this.close() : this.advance());
+        backdrop.on('pointerdown', () => this.advance());
 
         this.host.resetPlayerToIdle();
 
@@ -104,17 +115,14 @@ export class StorySequence
     // dialog and kick off the grandfather reveal. Once that cycle has
     // started it runs to completion on its own timers — further presses
     // are ignored so an eager click can't skip past deda3. Once the
-    // reveal reaches deda3 it stays on screen until the player dismisses
-    // it with another press.
+    // reveal reaches deda3 the player is talking to the old man and the
+    // conversation loops indefinitely — there is currently no way to
+    // close it from here; that will come from an AI tool call later.
     advance ()
     {
         if (!this.storyImage) return;
 
-        if (this.dedaFinished)
-        {
-            this.close();
-            return;
-        }
+        if (this.dedaFinished) return;
 
         if (this.dedaStarted) return;
 
@@ -133,7 +141,23 @@ export class StorySequence
         const { width, height } = this.host.scene.scale;
         this.storyImageSprite.setDisplaySize(width, height);
 
-        if (index === 1 || index === DEDA_KEYS.length - 1)
+        if (index === DEDA_KEYS.length - 1)
+        {
+            const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
+            this.dedaConversation = [
+                { role: 'system', content: starikSystemPrompt.trim() },
+                { role: 'assistant', content: openingLine }
+            ];
+            EventBus.emit('story-dialog-state', {
+                open: true,
+                speaker: 'Stařík',
+                text: openingLine,
+                portraitUrl: deda3Url,
+                portraitClass: 'dialog-portrait-crop-right-third',
+                askOpenAnswer: true
+            });
+        }
+        else if (index === 1)
         {
             EventBus.emit('story-dialog-state', {
                 open: true,
@@ -162,6 +186,7 @@ export class StorySequence
         this.dedaTimer = undefined;
         this.dedaStarted = false;
         this.dedaFinished = false;
+        this.dedaConversation = [];
 
         if (!this.storyImage) return;
 
@@ -169,5 +194,95 @@ export class StorySequence
         this.storyImage = undefined;
         this.storyImageSprite = undefined;
         EventBus.emit('story-dialog-state', { open: false });
+    }
+
+    // Fired when the player submits an answer to the old man. The player's
+    // own line is shown immediately while the AI reply streams in behind it,
+    // then the reply replaces it and the conversation continues.
+    private async onAnswer (text: string)
+    {
+        if (!this.dedaFinished) return;
+
+        EventBus.emit('story-dialog-state', {
+            open: true,
+            speaker: this.host.characterLabel(),
+            text,
+            character: this.host.characterId(),
+            askOpenAnswer: true,
+            busy: true
+        });
+
+        this.dedaConversation.push({ role: 'user', content: text });
+
+        let reply: string;
+        try
+        {
+            reply = await this.fetchReply(this.dedaConversation);
+        }
+        catch
+        {
+            reply = '...';
+        }
+
+        this.dedaConversation.push({ role: 'assistant', content: reply });
+
+        if (!this.dedaFinished) return;
+
+        EventBus.emit('story-dialog-state', {
+            open: true,
+            speaker: 'Stařík',
+            text: reply,
+            portraitUrl: deda3Url,
+            portraitClass: 'dialog-portrait-crop-right-third',
+            askOpenAnswer: true
+        });
+    }
+
+    private async fetchReply (messages: ChatMessage[]): Promise<string>
+    {
+        const response = await fetch('/api/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages })
+        });
+
+        if (!response.ok || !response.body)
+        {
+            throw new Error(`Request failed with ${response.status}`);
+        }
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let content = '';
+
+        while (true)
+        {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() ?? '';
+
+            for (const line of lines)
+            {
+                const trimmed = line.trim();
+                if (!trimmed.startsWith('data:')) continue;
+
+                const payload = trimmed.slice(5).trim();
+                if (payload === '[DONE]') continue;
+
+                try
+                {
+                    const parsed = JSON.parse(payload);
+                    const delta = parsed?.choices?.[0]?.delta?.content ?? '';
+                    if (delta) content += delta;
+                }
+                catch { /* ignore malformed SSE chunk */ }
+            }
+        }
+
+        return content.trim() || '...';
     }
 }
