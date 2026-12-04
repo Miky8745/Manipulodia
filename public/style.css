@@ -345,3 +345,150 @@ body {
     text-align: center;
     padding: 24px 0;
 }
+
+/* ===== Pixel art theme: /ucitel and /ucitel/prehled ===== */
+.ucitel-panel,
+.prehled {
+    --px-font-title: 'Press Start 2P', 'Courier New', monospace;
+    --px-font-body: 'VT323', 'Courier New', monospace;
+    --px-accent: #0ec3c9;
+    --px-bg: #0b0d1a;
+    --px-line: #f2f2f2;
+    font-family: var(--px-font-body);
+    font-size: 22px;
+    line-height: 1.2;
+    color: #f2f2f2;
+    background-color: var(--px-bg);
+    border: 4px solid var(--px-line);
+    border-radius: 0;
+    box-shadow: 8px 8px 0 #000, 8px 8px 0 2px var(--px-accent);
+    image-rendering: pixelated;
+    -webkit-font-smoothing: none;
+}
+
+.ucitel-title,
+.prehled-head h1 {
+    font-family: var(--px-font-title);
+    font-size: 18px;
+    line-height: 1.4;
+    color: var(--px-accent);
+    text-shadow: 3px 3px 0 #000;
+    letter-spacing: 1px;
+}
+
+.ucitel-label {
+    font-size: 22px;
+    color: #b8bdd6;
+}
+
+.ucitel-kategorie-btn,
+.ucitel-panel .button,
+.ucitel-input {
+    font-family: var(--px-font-body);
+    font-size: 24px;
+    border-radius: 0;
+    border: 3px solid var(--px-line);
+    background-color: #000;
+    color: #f2f2f2;
+}
+
+.ucitel-kategorie-btn,
+.ucitel-panel .button {
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #000, 4px 4px 0 1px var(--px-line);
+    transition: none;
+}
+
+.ucitel-kategorie-btn:hover,
+.ucitel-panel .button:hover {
+    border: 3px solid var(--px-accent);
+    color: var(--px-accent);
+    box-shadow: 4px 4px 0 #000, 4px 4px 0 1px var(--px-accent);
+}
+
+.ucitel-kategorie-btn:active,
+.ucitel-panel .button:active {
+    transform: translate(4px, 4px);
+    box-shadow: none;
+}
+
+.ucitel-kategorie-btn-active {
+    border: 3px solid var(--px-accent);
+    color: #000;
+    background-color: var(--px-accent);
+}
+
+.ucitel-kategorie-btn-active:hover {
+    color: #000;
+}
+
+.ucitel-panel .button {
+    width: 100%;
+    margin: 12px 0 4px;
+    font-family: var(--px-font-title);
+    font-size: 16px;
+    padding: 14px 10px;
+}
+
+.ucitel-input:focus {
+    border: 3px solid var(--px-accent);
+    outline: none;
+    box-shadow: 0 0 0 3px #000, 0 0 0 5px var(--px-accent);
+}
+
+.ucitel-chyba {
+    font-size: 22px;
+    color: #ff7b7b;
+}
+
+.prehled {
+    padding: 28px;
+}
+
+.prehled-meta {
+    font-size: 22px;
+    color: #b8bdd6;
+}
+
+.prehled-table {
+    font-size: 24px;
+}
+
+.prehled-table th,
+.prehled-table td {
+    border-bottom: 2px dashed rgba(242, 242, 242, 0.25);
+    padding: 10px 10px;
+}
+
+.prehled-table th {
+    font-family: var(--px-font-title);
+    font-size: 11px;
+    line-height: 1.4;
+    color: var(--px-accent);
+    border-bottom: 4px solid var(--px-line);
+}
+
+.prehled-table tbody tr:hover {
+    background-color: rgba(14, 195, 201, 0.12);
+}
+
+.prehled-bar {
+    height: 20px;
+    border-radius: 0;
+    border: 3px solid var(--px-line);
+    background-color: #000;
+    padding: 2px;
+    box-sizing: border-box;
+}
+
+.prehled-bar-fill {
+    background-color: var(--px-accent);
+    /* segmented "pixel" blocks */
+    background-image: repeating-linear-gradient(90deg, transparent 0 8px, #000 8px 10px);
+    transition: none;
+}
+
+.prehled-empty {
+    font-size: 24px;
+    color: #b8bdd6;
+}

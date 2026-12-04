@@ -1,3 +1,7 @@
+import '@fontsource/press-start-2p/latin-ext-400.css';
+import '@fontsource/press-start-2p/latin-400.css';
+import '@fontsource/vt323/latin-ext-400.css';
+import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 
 export type Kategorie = '10-12' | '13-15';
