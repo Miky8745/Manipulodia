@@ -492,3 +492,20 @@ body {
     font-size: 24px;
     color: #b8bdd6;
 }
+
+/* Pixel art backgrounds */
+.ucitel-bg,
+.prehled-bg {
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    image-rendering: pixelated;
+}
+
+.ucitel-bg {
+    background-image: linear-gradient(rgba(5, 8, 20, 0.35), rgba(5, 8, 20, 0.35)), url('/assets/bg-ucitel.jpg');
+}
+
+.prehled-bg {
+    background-image: linear-gradient(rgba(5, 8, 20, 0.45), rgba(5, 8, 20, 0.45)), url('/assets/bg-prehled.jpg');
+}

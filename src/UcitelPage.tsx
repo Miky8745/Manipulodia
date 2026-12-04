@@ -35,7 +35,7 @@ function UcitelPage()
     };
 
     return (
-        <div id="app">
+        <div id="app" className="ucitel-bg">
             <div className="ucitel-panel">
                 <h1 className="ucitel-title">Manipulodia</h1>
 

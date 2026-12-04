@@ -65,7 +65,7 @@ function UcitelPrehledPage()
     }, [skola, kategorie]);
 
     return (
-        <div id="app">
+        <div id="app" className="prehled-bg">
             <div className="prehled">
                 <div className="prehled-head">
                     <h1>Přehled hráčů</h1>
