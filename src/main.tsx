@@ -7,6 +7,7 @@ import VerejnostPage from './VerejnostPage.tsx';
 import PostavaPage from './PostavaPage.tsx';
 import WelcomePage from './WelcomePage.tsx';
 import UcitelPrehledPage from './UcitelPrehledPage.tsx';
+import DialogPage from './DialogPage.tsx';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
@@ -15,6 +16,10 @@ if (window.location.pathname === '/play')
     // No StrictMode here: it double-invokes the mount effect in dev, which
     // destroys and recreates the Phaser game and leaves keyboard input dead.
     root.render(<PlayPage />);
+}
+else if (window.location.pathname === '/dialog')
+{
+    root.render(<DialogPage />);
 }
 else if (window.location.pathname === '/welcome')
 {
