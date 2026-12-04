@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import defaultSystemPrompt from './system_prompts/default.prompt?raw';
 
 interface ChatMessage
 {
-    role: 'user' | 'assistant';
+    role: 'user' | 'assistant' | 'system';
     content: string;
 }
 
@@ -46,10 +47,12 @@ export function ChatPanel()
 
         try
         {
+            const systemMessage: ChatMessage = { role: 'system', content: defaultSystemPrompt.trim() };
+
             const response = await fetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ messages: nextMessages, model: model || undefined })
+                body: JSON.stringify({ messages: [systemMessage, ...nextMessages], model: model || undefined })
             });
 
             if (!response.ok || !response.body)
