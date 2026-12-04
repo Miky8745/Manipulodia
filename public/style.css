@@ -166,8 +166,8 @@ body {
 
 .online-world-leave-button {
     position: absolute;
-    bottom: 16px;
-    right: 16px;
+    bottom: 26px;
+    right: 46px;
     z-index: 10;
     width: 170px;
     height: 46px;
@@ -175,7 +175,7 @@ body {
     align-items: center;
     justify-content: center;
     padding: 0;
-    background: linear-gradient(135deg, rgba(127, 216, 255, 0.5) 0%, rgba(47, 155, 201, 0.4) 60%, rgba(127, 216, 255, 0.5) 100%);
+    background: #d62828;
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
     color: #e8fbff;
@@ -199,11 +199,11 @@ body {
 }
 
 .online-world-leave-button:hover {
-    background: linear-gradient(135deg, rgba(166, 232, 255, 0.6) 0%, rgba(111, 205, 240, 0.5) 60%, rgba(166, 232, 255, 0.6) 100%);
+    background: #e63946;
 }
 
 .online-world-leave-button:active {
-    background: rgba(91, 194, 232, 0.55);
+    background: #a61e1e;
     filter: none;
     transform: translate(3px, 3px);
 }
@@ -212,8 +212,8 @@ body {
    blue/black glass backdrop that the button floats on top of. */
 .computer-button-frame {
     position: absolute;
-    top: 24px;
-    left: 268px;
+    top: 34px;
+    left: 298px;
     transform: translateX(-50%);
     z-index: 10;
     width: 392px;
@@ -312,7 +312,7 @@ body {
     align-items: center;
     justify-content: center;
     padding: 0 16px;
-    background: #d62828;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.42) 0%, rgba(47, 155, 201, 0.32) 60%, rgba(127, 216, 255, 0.42) 100%);
     color: #e8fbff;
     border: none;
     cursor: pointer;
@@ -335,11 +335,11 @@ body {
 }
 
 .computer-button:hover {
-    background: #e63946;
+    background: linear-gradient(135deg, rgba(166, 232, 255, 0.55) 0%, rgba(111, 205, 240, 0.42) 60%, rgba(166, 232, 255, 0.55) 100%);
 }
 
 .computer-button:active {
-    background: #a61e1e;
+    background: rgba(91, 194, 232, 0.5);
     transform: translate(3px, 3px);
 }
 
