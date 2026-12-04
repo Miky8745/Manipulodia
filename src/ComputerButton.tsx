@@ -16,7 +16,7 @@ export function ComputerButton ()
     if (!visible) return null;
 
     return (
-        <button className="computer-button" onClick={() => { window.location.href = '/verejnost'; }}>
+        <button className="computer-button" onClick={() => { window.location.href = `/computerhouse${window.location.search}`; }}>
             Vstup do online světa
         </button>
     );
