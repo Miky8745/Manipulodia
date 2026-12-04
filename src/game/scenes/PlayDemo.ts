@@ -324,7 +324,7 @@ export class PlayDemo extends Scene
             .setInteractive({ useHandCursor: true });
         this.instagramHotspot.on('pointerover', () => this.instagramHotspot?.setFillStyle(0xffffff, 0.18));
         this.instagramHotspot.on('pointerout', () => this.instagramHotspot?.setFillStyle(0xffffff, 0));
-        this.instagramHotspot.on('pointerdown', () => { window.location.href = '/instagram'; });
+        this.instagramHotspot.on('pointerdown', () => { window.location.href = `/instagram?postava=${this.character}`; });
     }
 
     private applyLeaveOnlineWorld ()

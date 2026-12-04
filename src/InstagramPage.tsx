@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { CHARACTERS } from './characters';
 import posts from './instagram/posts.json';
 import credits from './instagram/credits.json';
+import { MessagesView } from './InstagramMessages';
+import { useDmThreads } from './instagram/dm';
 import './InstagramPage.css';
 
 // Photos are produced by scripts/generate-instagram.mjs; until they exist
@@ -16,6 +18,15 @@ const creditFor = (id: string, kind: Kind) =>
     const c = (credits as Record<string, { author: string; license: string } | undefined>)[`${id}-${kind}`];
     return c ? `Foto: ${c.author.length > 40 ? c.author.slice(0, 37) + '…' : c.author} · ${c.license} · Wikimedia Commons` : '';
 };
+
+// Avatar chosen on the selection page: ?postava=... (passed by the game), then last known, else the first one.
+function playerCharacter ()
+{
+    const wanted = new URLSearchParams(window.location.search).get('postava') ?? localStorage.getItem('ig-postava');
+    const found = CHARACTERS.find(c => c.id === wanted) ?? CHARACTERS[0];
+    try { localStorage.setItem('ig-postava', found.id); } catch { /* storage blocked */ }
+    return found;
+}
 
 const PALETTES: [string, string][] = [['#7fd8ff', '#2f9bc9'], ['#feda75', '#d62976'], ['#962fbf', '#4f5bd5'], ['#a8e063', '#56ab2f'], ['#f7971e', '#ffd200']];
 const fallback = (i: number) => `linear-gradient(160deg, ${PALETTES[i % PALETTES.length][0]}, ${PALETTES[i % PALETTES.length][1]})`;
@@ -168,14 +179,24 @@ function InstagramPage ()
 {
     const [tab, setTab] = useState<'home' | 'reels'>('home');
     const [story, setStory] = useState<number | null>(null);
+    const [messagesOpen, setMessagesOpen] = useState(false);
+    const [player] = useState(playerCharacter);
+    const dm = useDmThreads(player.gender);
 
     return (
         <div className="ig-page">
             <div className="ig-phone">
+                {messagesOpen ? <MessagesView dm={dm} onClose={() => setMessagesOpen(false)} /> : (<>
                 <header className="ig-header">
                     <button className="ig-back" onClick={() => window.history.back()}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>
-                    <span className="ig-icons"><Heart /><Send /></span>
+                    <span className="ig-icons">
+                        <Heart />
+                        <button className="ig-msg-button" onClick={() => setMessagesOpen(true)} aria-label="Zprávy">
+                            <Send />
+                            {dm.unreadCount > 0 && <i className="ig-msg-badge">{dm.unreadCount}</i>}
+                        </button>
+                    </span>
                 </header>
 
                 {tab === 'home' ? (
@@ -201,8 +222,9 @@ function InstagramPage ()
                     <button aria-label="Hledat"><Search /></button>
                     <button aria-label="Přidat"><Plus /></button>
                     <button onClick={() => setTab('reels')} aria-label="Reels"><Reels active={tab === 'reels'} /></button>
-                    <button aria-label="Profil"><Avatar id="tadeas" size={26} /></button>
+                    <button aria-label="Profil"><Avatar id={player.id} size={26} /></button>
                 </nav>
+                </>)}
             </div>
 
             {story !== null && <StoryViewer key={story} index={story} onClose={() => setStory(null)} onNavigate={setStory} />}
