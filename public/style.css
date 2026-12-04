@@ -1057,3 +1057,108 @@ body {
     transform: translate(2px, 2px);
 }
 
+
+/* "Pohladit" button: smaller sibling of the online-world HUD button,
+   floating above the player (position is set from the game scene). */
+.cat-button-anchor {
+    position: absolute;
+    z-index: 10;
+    transform: translate(-50%, -100%);
+    margin-top: -8px;
+}
+
+.cat-button-frame {
+    position: relative;
+    width: 200px;
+    height: 70px;
+    padding: 10px;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.78) 0%, rgba(8, 36, 56, 0.6) 60%, rgba(3, 12, 22, 0.78) 100%);
+    backdrop-filter: blur(3px) saturate(1.3);
+    -webkit-backdrop-filter: blur(3px) saturate(1.3);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    image-rendering: pixelated;
+    clip-path: polygon(
+        0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
+        190px 0, 195px 0, 195px 5px, 200px 5px, 200px 10px,
+        200px 60px, 200px 65px, 195px 65px, 195px 70px, 190px 70px,
+        10px 70px, 5px 70px, 5px 65px, 0 65px, 0 60px
+    );
+    filter: drop-shadow(3px 3px 0 #2f9bc9);
+    animation:
+        cat-button-enter 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both,
+        computer-button-glow 2s ease-in-out 0.4s infinite,
+        computer-button-flicker 3.2s steps(1, end) 0.4s infinite;
+}
+
+.cat-button-frame::before,
+.cat-button-frame::after {
+    content: "";
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border: 2px solid #c6f3ff;
+    opacity: 0;
+    pointer-events: none;
+    animation: computer-button-brackets-in 0.4s ease-out 0.3s forwards;
+}
+
+.cat-button-frame::before {
+    top: -6px;
+    left: -6px;
+    border-right: none;
+    border-bottom: none;
+}
+
+.cat-button-frame::after {
+    bottom: -6px;
+    right: -6px;
+    border-left: none;
+    border-top: none;
+}
+
+@keyframes cat-button-enter {
+    0% { opacity: 0; transform: translateY(12px) scaleX(0.85); filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1.8); }
+    60% { opacity: 1; transform: translateY(-2px) scaleX(1.02); filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1.2); }
+    100% { opacity: 1; transform: translateY(0) scaleX(1); filter: drop-shadow(3px 3px 0 #2f9bc9) brightness(1); }
+}
+
+.cat-button {
+    position: relative;
+    width: 180px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.42) 0%, rgba(47, 155, 201, 0.32) 60%, rgba(127, 216, 255, 0.42) 100%);
+    color: #e8fbff;
+    border: none;
+    cursor: pointer;
+    font-family: "Press Start 2p", monospace;
+    font-size: 0.8em;
+    line-height: 1.6;
+    letter-spacing: 1px;
+    text-align: center;
+    image-rendering: pixelated;
+    text-shadow: 0 0 8px rgba(127, 216, 255, 0.9), 0 0 2px rgba(4, 41, 58, 0.6);
+    clip-path: polygon(
+        0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
+        170px 0, 175px 0, 175px 5px, 180px 5px, 180px 10px,
+        180px 40px, 180px 45px, 175px 45px, 175px 50px, 170px 50px,
+        10px 50px, 5px 50px, 5px 45px, 0 45px, 0 40px
+    );
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+
+.cat-button:hover {
+    background: linear-gradient(135deg, rgba(166, 232, 255, 0.55) 0%, rgba(111, 205, 240, 0.42) 60%, rgba(166, 232, 255, 0.55) 100%);
+}
+
+.cat-button:active {
+    background: rgba(91, 194, 232, 0.5);
+    transform: translate(3px, 3px);
+}
