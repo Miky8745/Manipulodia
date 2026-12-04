@@ -167,10 +167,10 @@ body {
 .online-world-leave-button {
     position: absolute;
     bottom: 26px;
-    right: 46px;
+    right: 86px;
     z-index: 10;
-    width: 170px;
-    height: 46px;
+    width: 150px;
+    height: 40px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -182,7 +182,7 @@ body {
     border: 2px solid rgba(127, 216, 255, 0.6);
     cursor: pointer;
     font-family: "Press Start 2p", monospace;
-    font-size: 0.55em;
+    font-size: 0.5em;
     line-height: 1;
     letter-spacing: 1px;
     text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
@@ -190,9 +190,9 @@ body {
     /* Stepped corners instead of a smooth border-radius curve. */
     clip-path: polygon(
         0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
-        160px 0, 165px 0, 165px 5px, 170px 5px, 170px 10px,
-        170px 36px, 170px 41px, 165px 41px, 165px 46px, 160px 46px,
-        10px 46px, 5px 46px, 5px 41px, 0 41px, 0 36px
+        140px 0, 145px 0, 145px 5px, 150px 5px, 150px 10px,
+        150px 30px, 150px 35px, 145px 35px, 145px 40px, 140px 40px,
+        10px 40px, 5px 40px, 5px 35px, 0 35px, 0 30px
     );
     filter: drop-shadow(3px 3px 0 #2f9bc9);
     transition: background 0.15s ease, transform 0.1s ease;
