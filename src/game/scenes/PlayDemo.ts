@@ -11,11 +11,13 @@ import stepanSheetUrl from '../../sprites/characters/stepan.png';
 import tomasSheetUrl from '../../sprites/characters/tomas.png';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
+import playgroundBenchUrl from '../../sprites/story/park/playground-bench.jpg';
 import bordersText from '../../bounding_boxes/borders.txt?raw';
 import roomTriggerText from '../../bounding_boxes/room.txt?raw';
 import house1BordersText from '../../bounding_boxes/house_1.txt?raw';
 import spaceEntresText from '../../bounding_boxes/space_entres.txt?raw';
 import catPettingText from '../../bounding_boxes/cat_petting.txt?raw';
+import rampaText from '../../bounding_boxes/rampa.txt?raw';
 import { EventBus } from '../EventBus';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -118,6 +120,9 @@ export class PlayDemo extends Scene
     private house1Borders: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     private catZones: BorderBox[] = [];
+    private rampaZones: BorderBox[] = [];
+    private atRampa = false;
+    private storyImage?: Phaser.GameObjects.Container;
     private petButton!: Phaser.GameObjects.Text;
     private meowText!: Phaser.GameObjects.Text;
 
@@ -130,6 +135,7 @@ export class PlayDemo extends Scene
     {
         this.load.image('background', backgroundUrl);
         this.load.image('room-background', roomBackgroundUrl);
+        this.load.image('playground-bench', playgroundBenchUrl);
         this.load.spritesheet('tadeas', tadeasSheetUrl, {
             frameWidth: FRAME_DIMS.tadeas.width,
             frameHeight: FRAME_DIMS.tadeas.height
@@ -173,6 +179,7 @@ export class PlayDemo extends Scene
         this.house1Borders = parseBorders(house1BordersText);
         this.spaceEntres = parseBorders(spaceEntresText);
         this.catZones = parseBorders(catPettingText);
+        this.rampaZones = parseBorders(rampaText);
 
         for (const character of CHARACTER_ORDER)
         {
@@ -205,6 +212,11 @@ export class PlayDemo extends Scene
         }).setOrigin(0.5, 1).setDepth(501).setVisible(false);
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
+
+        for (const key of ['ESC', 'ENTER', 'SPACE'])
+        {
+            this.input.keyboard!.on(`keydown-${key}`, () => this.closeStoryImage());
+        }
 
         this.debugGraphics = this.add.graphics().setDepth(1000);
         this.debugLabel = this.add.text(8, 8, '', {
@@ -345,6 +357,40 @@ export class PlayDemo extends Scene
             ease: 'Quad.easeOut',
             onComplete: () => this.meowText.setVisible(false)
         });
+    }
+
+    // Full-screen story picture, shown once each time the player steps into the rampa zone.
+    private openStoryImage (key: string)
+    {
+        if (this.storyImage) return;
+
+        const { width, height } = this.scale;
+        const backdrop = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.75);
+        const image = this.add.image(width / 2, height / 2, key);
+        image.setDisplaySize(width, height);
+
+        this.storyImage = this.add.container(0, 0, [backdrop, image]).setDepth(900);
+        backdrop.setInteractive();
+        backdrop.on('pointerdown', () => this.closeStoryImage());
+
+        this.player.anims.stop();
+        this.player.setTexture(this.character, this.idleFrame());
+        this.petButton.setVisible(false);
+    }
+
+    private closeStoryImage ()
+    {
+        this.storyImage?.destroy();
+        this.storyImage = undefined;
+    }
+
+    private updateRampa ()
+    {
+        const atRampa = !this.inRoom
+            && this.rampaZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y + FOOT_OFFSET));
+
+        if (atRampa && !this.atRampa) this.openStoryImage('playground-bench');
+        this.atRampa = atRampa;
     }
 
     private updatePetButton ()
@@ -525,7 +571,7 @@ export class PlayDemo extends Scene
 
     update (_time: number, delta: number)
     {
-        if (this.debugMode || this.transitioning) return;
+        if (this.debugMode || this.transitioning || this.storyImage) return;
 
         const dt = delta / 1000;
         let dx = 0;
@@ -605,6 +651,7 @@ export class PlayDemo extends Scene
             }
         }
 
+        this.updateRampa();
         this.updatePetButton();
     }
 }
