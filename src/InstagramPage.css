@@ -45,3 +45,7 @@
 .ig-story-tap { position: absolute; top: 60px; bottom: 0; width: 35%; z-index: 1; cursor: pointer; }
 .ig-story-tap.left { left: 0; }
 .ig-story-tap.right { right: 0; width: 65%; }
+
+.ig-credit { font-size: 10px; color: #8e8e8e; margin-top: 4px; }
+.ig-reel .ig-credit { color: rgba(255,255,255,.75); }
+.ig-credit.story { position: absolute; left: 16px; right: 16px; bottom: 14px; z-index: 2; text-align: center; color: rgba(255,255,255,.75); text-shadow: 0 0 6px rgba(0,0,0,.8); }
