@@ -27,7 +27,7 @@ function UcitelPage()
             kategorie,
             skola: skola.trim()
         });
-        window.location.href = `/play?${params.toString()}`;
+        window.location.href = `/ucitel/prehled?${params.toString()}`;
     };
 
     return (

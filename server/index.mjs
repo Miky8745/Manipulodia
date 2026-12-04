@@ -91,6 +91,55 @@ app.post('/api/chat', async (req, res) => {
     }
 });
 
+// ---- Players & progress (in-memory) ----
+const TOTAL_TASKS = 10;
+const players = new Map(); // id -> player
+let nextPlayerId = 1;
+
+const sameRoom = (p, skola, kategorie) =>
+    (!skola || p.skola.toLowerCase() === String(skola).trim().toLowerCase()) &&
+    (!kategorie || p.kategorie === kategorie);
+
+app.get('/api/players', (req, res) => {
+    const { skola, kategorie } = req.query;
+    res.json({
+        totalTasks: TOTAL_TASKS,
+        players: [...players.values()].filter((p) => sameRoom(p, skola, kategorie))
+    });
+});
+
+app.post('/api/players', (req, res) => {
+    const { name, skola, kategorie } = req.body || {};
+    if (typeof name !== 'string' || name.trim() === '') {
+        return res.status(400).json({ error: 'name is required' });
+    }
+    const now = Date.now();
+    const player = {
+        id: String(nextPlayerId++),
+        name: name.trim().slice(0, 50),
+        skola: typeof skola === 'string' ? skola.trim() : '',
+        kategorie: typeof kategorie === 'string' ? kategorie : '',
+        completedTasks: 0,
+        score: 0,
+        joinedAt: now,
+        lastSeen: now
+    };
+    players.set(player.id, player);
+    res.status(201).json(player);
+});
+
+app.patch('/api/players/:id/progress', (req, res) => {
+    const player = players.get(req.params.id);
+    if (!player) return res.status(404).json({ error: 'player not found' });
+    const { completedTasks, score } = req.body || {};
+    if (Number.isFinite(completedTasks)) {
+        player.completedTasks = Math.max(0, Math.min(TOTAL_TASKS, Math.floor(completedTasks)));
+    }
+    if (Number.isFinite(score)) player.score = score;
+    player.lastSeen = Date.now();
+    res.json(player);
+});
+
 if (fs.existsSync(distDir)) {
     app.use(express.static(distDir));
     app.get(/^(?!\/api).*/, (_req, res) => {
