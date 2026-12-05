@@ -1914,3 +1914,9 @@ html.scroll-locked, html.scroll-locked body {
 .dialog-box.dialog-narrator-intro .dialog-namebar { background: #540D1B; color: #fff; border-color: #000; }
 .dialog-box.dialog-narrator-intro .dialog-namebar { left: 40px; z-index: 6; }
 .dialog-box.dialog-narrator-intro { padding-left: 118px; padding-right: 44px; text-align: left; }
+
+/* "Game completed!" pop-up: bounces in the middle in the narrator's colours, then dissolves. */
+.konec-popup-backdrop { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); pointer-events: none; animation: konec-fade 2.6s ease both; }
+.konec-popup { padding: 40px 56px; background: #540D1B; color: #fff; border: 4px solid #000; font-family: 'Press Start 2P', monospace; font-size: clamp(20px, 4vw, 40px); text-align: center; animation: konec-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes konec-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes konec-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
