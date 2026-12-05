@@ -21,7 +21,7 @@ export function preloadMazeStory (scene: Scene)
 }
 
 const sam = (m: string, f: string) => (playerGender() === 'f' ? f : m);
-const INTRO = () => `Jsem na školním výletě v přírodním labyrintu. Společně s kamarády jsme dostali za úkol projít bludiště a sejít se uprostřed u dřevěného altánku. Chvíli se držím skupiny, ale při jednom z rozcestí se omylem vydám jinou cestou. Po několika minutách chůze zjišťuji, že jsem úplně ${sam('sám', 'sama')}.`;
+const INTRO = () => `Tvoje třída je na školním výletě v přírodním labyrintu. Všichni dostali za úkol projít bludiště a sejít se uprostřed u dřevěného altánku. Chvíli ses ${sam('držel', 'držela')} skupiny, ale na jednom z rozcestí ses omylem ${sam('vydal', 'vydala')} jinou cestou. Po několika minutách chůze zjišťuješ, že jsi úplně ${sam('sám', 'sama')}.`;
 const UNCLE_LINE = () => `Ahoj! ${sam('Ztratil', 'Ztratila')} ses, co? Znám to tu jako své boty, odvedu tě k altánku. Pojď se mnou, mám tu zkratku.`;
 
 // The whole bench scene is 3 rounds of question/answer with the uncle. Round 1 picks which of the
