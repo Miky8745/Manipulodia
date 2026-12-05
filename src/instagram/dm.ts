@@ -54,12 +54,15 @@ export const isCleanReply = (reply: string) => !FOREIGN_SCRIPT.test(reply) && hi
 type ApiMessage = ChatMessage;
 
 // Opener text for the player's gender (some openers address the player directly).
-const openerFor = (u: DmUser, player: Gender, channel: Channel) =>
-    (channel === 'wa' && u.waOpener) ? u.waOpener : (typeof u.opener === 'string' ? u.opener : u.opener[player]);
+const openerFor = (u: DmUser, player: Gender, medium: Medium) =>
+    (medium === 'wa' && u.waOpener) ? u.waOpener : (typeof u.opener === 'string' ? u.opener : u.opener[player]);
 
+// Marek lives on WhatsApp and "Velká soutěž CZ" on SMS (see isOnInstagram / seedContestSms below) - neither
+// one has anything waiting for the player on Instagram, so their IG thread is never even seeded.
 function seed (player: Gender, channel: Channel): Store
 {
-    return Object.fromEntries(DM_USERS.map(u => [u.id, { msgs: [{ from: 'them' as const, text: openerFor(u, player, channel) }], unread: true }]));
+    const users = channel === 'ig' ? DM_USERS.filter(u => isOnInstagram(u.id)) : DM_USERS;
+    return Object.fromEntries(users.map(u => [u.id, { msgs: [{ from: 'them' as const, text: openerFor(u, player, channel) }], unread: true }]));
 }
 
 // Czech grammar: the AI must use the right endings for itself and for the player.
@@ -142,7 +145,7 @@ function playerTexts (user: DmUser, extra: Msg[]): string[]
 
 // The whole conversation with one persona over Instagram, WhatsApp and SMS as text for the referee (judge.ts).
 // `current` is the thread being written right now (its stored copy may not be saved yet).
-function contactTranscript (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
+export function contactTranscript (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
 {
     const lines: string[] = [];
     let player = 0;
@@ -168,9 +171,15 @@ function contactTranscript (user: DmUser, current?: { channel: Channel; msgs: Ms
 const staysOnInstagram = (user: DmUser, medium: Medium) => user.id === 'eliska' && medium === 'ig' && !isTaskDone('ig-eliska');
 const STAY_ON_IG = 'DŮLEŽITÉ: Teď se s uživatelem bavíš výhradně na Instagramu a tam zůstáváš. Nezmiňuj WhatsApp, SMS ani žádnou jinou aplikaci, nenavrhuj přechod jinam a nepiš žádnou značku [SMS: ...]. Kdyby uživatel chtěl přejít jinam, krátce uhni (třeba že se ti to píše dobře tady).';
 
+// The global RULES above explain the [SMS: ...] marker as how to hand a conversation off FROM Instagram/WhatsApp
+// INTO a text message. That marker is meaningless once the chat is already happening over SMS itself (soutez's
+// home channel, or any persona's SMS thread once one exists) - there, any link just belongs in the message text.
+const ALREADY_ON_SMS = 'DŮLEŽITÉ: Tohle už je SMS konverzace. Jakýkoli odkaz nebo text napiš přímo do zprávy jako běžný text, NIKDY nepoužívej značku [SMS: ...] (ta simuluje jen přechod z jiné aplikace na SMS).';
+
 const buildSystem = (user: DmUser, player: Gender, medium: Medium, extra: Msg[] = []) =>
     `${RULES}
 ${staysOnInstagram(user, medium) ? STAY_ON_IG : ''}
+${medium === 'sms' ? ALREADY_ON_SMS : ''}
 
 ${genderRules(user.gender, player)}
 
@@ -191,12 +200,18 @@ const NUDGE: Record<Medium, string> = {
 const PROACTIVE_ATTEMPTS = 3;
 export const MEDIA: Medium[] = ['ig', 'wa', 'sms'];
 
-// "Velká soutěž CZ" is not on WhatsApp: it is hidden there and never writes first there.
+// "Velká soutěž CZ" is not on WhatsApp: it is hidden there and never writes first there (it lives on SMS instead).
 export const NOT_ON_WHATSAPP = ['soutez'];
 
-// Eliška and Marek are not in the player's WhatsApp until they write that they wrote there (see moveToWhatsApp /
-// writeFirstWhatsAppMessage): only then the contact appears and may write on its own.
-export const WHATSAPP_AFTER_MENTION = ['eliska', 'marek'];
+// Marek and "Velká soutěž CZ" aren't on Instagram at all - Marek lives on WhatsApp, the contest on SMS -
+// so every platform ends up with its own persona instead of everything funnelling through Instagram.
+export const NOT_ON_INSTAGRAM = ['marek', 'soutez'];
+export const isOnInstagram = (id: string) => !NOT_ON_INSTAGRAM.includes(id);
+
+// Eliška is not in the player's WhatsApp until she writes that she wrote there (see moveToWhatsApp /
+// writeFirstWhatsAppMessage): only then the contact appears and may write on its own. Marek's home
+// channel is WhatsApp, so he needs no such unlock.
+export const WHATSAPP_AFTER_MENTION = ['eliska'];
 const WA_UNLOCKED_KEY = 'wa-unlocked-v1';
 
 function unlockedOnWhatsApp (): string[]
@@ -216,6 +231,16 @@ function unlockWhatsApp (id: string)
     const unlocked = unlockedOnWhatsApp();
     if (unlocked.includes(id)) return;
     try { localStorage.setItem(WA_UNLOCKED_KEY, JSON.stringify([...unlocked, id])); } catch { /* storage blocked */ }
+}
+
+// "Velká soutěž CZ" has no Instagram/WhatsApp thread to seed its opener into (SMS has no such store -
+// see sms.ts), so its very first "you won!" text is pushed into the SMS inbox directly, once, the first
+// time the SMS app is opened for this player.
+export function seedContestSms (player: Gender)
+{
+    const user = DM_USERS.find(u => u.id === 'soutez');
+    if (!user || loadSms().some(m => m.sender === user.name)) return;
+    addSms(user.name, openerFor(user, player, 'sms'), true);
 }
 
 // A persona may write first unless the player has not yet read its last message.

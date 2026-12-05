@@ -1852,6 +1852,65 @@ html.scroll-locked, html.scroll-locked body {
 .contact-rating-reason { font-size: 0.9em; line-height: 1.5; }
 .contact-rating-end { margin-top: 8px; font-size: 0.8em; opacity: 0.75; }
 
+/* The 🚩 report button in Marek's chat header (Instagram / WhatsApp), and the pop-up it opens -
+   the write-up form, then the graded result in the same HUD look as .contact-rating above. */
+.report-flag-btn {
+    background: none;
+    border: 0;
+    font-size: 1.2em;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px;
+    filter: grayscale(0.2);
+}
+.report-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+.report-modal {
+    width: min(92%, 420px);
+    box-sizing: border-box;
+    padding: 16px 18px;
+    text-align: left;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.96) 0%, rgba(8, 36, 56, 0.94) 60%, rgba(3, 12, 22, 0.96) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.7);
+}
+.report-modal h4 { margin: 0 0 6px; font-size: 1em; }
+.report-modal-hint { margin: 0 0 10px; font-size: 0.85em; opacity: 0.85; line-height: 1.4; }
+.report-modal textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 90px;
+    resize: vertical;
+    padding: 8px 10px;
+    font-size: 0.95em;
+    font-family: inherit;
+    color: #e8fbff;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(127, 216, 255, 0.5);
+}
+.report-modal-error { margin-top: 8px; font-size: 0.85em; color: #ff9b9b; }
+.report-modal-actions { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+.report-modal-actions button, .report-modal-close {
+    background: rgba(127, 216, 255, 0.12);
+    color: #e8fbff;
+    border: 1px solid rgba(127, 216, 255, 0.6);
+    padding: 7px 14px;
+    font-size: 0.9em;
+    cursor: pointer;
+}
+.report-modal-actions button:disabled { opacity: 0.5; cursor: default; }
+.report-result { margin: 0; width: min(92%, 420px); }
+.report-modal-close { margin-top: 12px; width: 100%; }
+
 /* Legibility of the dialog windows: bigger, pure white text without the blurry glow, calmer line spacing and a denser background. */
 .dialog-box {
     background: linear-gradient(135deg, rgba(3, 12, 22, 0.95) 0%, rgba(8, 36, 56, 0.93) 60%, rgba(3, 12, 22, 0.95) 100%);
