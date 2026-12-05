@@ -14,18 +14,21 @@ interface Mark
 }
 
 const snapDone = () => isTaskDone('snap-eliska') && isTaskDone('snap-marek');
+const internetDone = () => isTaskDone('ig-eliska') && isTaskDone('ig-soutez') && isTaskDone('ig-marek');
 
 const MARKS: Mark[] = [
-    { scene: 'main', x: 376, y: 262, done: () => isTaskDone('trida') },     // the school (two older boys)
-    { scene: 'main', x: 1347, y: 70, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
-    { scene: 'main', x: 254, y: 950, done: snapDone },                      // the house (Snapchat contacts)
-    { scene: 'main', x: 1217, y: 580, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
-    { scene: 'main', x: 615, y: 835, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
-    { scene: 'main', x: 621, y: 608, done: () => miniDone('babka') },       // ... and the upper entrance
-    { scene: 'room', x: 450, y: 880, done: snapDone },                      // by the bed in the house
-    { scene: 'class', x: 1495, y: 1050, done: () => isTaskDone('trida') },  // the lunch box in the classroom
-    { scene: 'tree', x: 428, y: 360, done: () => miniDone('mamka') },       // the mum
-    { scene: 'pen', x: 1350, y: 300, done: () => miniDone('babka') }        // the hay
+    { scene: 'main', x: 376, y: 286, done: () => isTaskDone('trida') },     // the school (two older boys)
+    { scene: 'main', x: 1347, y: 195, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
+    { scene: 'main', x: 254, y: 972, done: snapDone },                      // the house (Snapchat contacts)
+    { scene: 'main', x: 1217, y: 590, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
+    { scene: 'main', x: 612, y: 878, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
+    { scene: 'main', x: 621, y: 650, done: () => miniDone('babka') },       // ... and the upper entrance
+    { scene: 'room', x: 450, y: 898, done: snapDone },
+    { scene: 'room', x: 610, y: 238, done: internetDone },                   // the computer (internet)
+    { scene: 'online', x: 632, y: 170, done: internetDone },                 // the Instagram tile in the internet                      // by the bed in the house
+    { scene: 'class', x: 1495, y: 1085, done: () => isTaskDone('trida') },  // the lunch box in the classroom
+    { scene: 'tree', x: 428, y: 388, done: () => miniDone('mamka') },       // the mum
+    { scene: 'pen', x: 1350, y: 318, done: () => miniDone('babka') }        // the hay
 ];
 
 export class TaskMarks
@@ -41,15 +44,15 @@ export class TaskMarks
         {
             const label = this.scene.add.text(0, 0, '!', {
                 fontFamily: '"Arial Black", Impact, sans-serif',
-                fontSize: '26px',
+                fontSize: '18px',
                 fontStyle: 'bold',
                 color: '#e11d1d',
                 stroke: '#ffffff',
-                strokeThickness: 5
+                strokeThickness: 4
             }).setOrigin(0.5, 1);
             const box = this.scene.add.container(0, 0, [label]).setDepth(500).setVisible(false);
             // Levitating: slow float up and down, with a small pulse.
-            this.scene.tweens.add({ targets: label, y: -6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
+            this.scene.tweens.add({ targets: label, y: -4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
             this.scene.tweens.add({ targets: label, scale: 1.1, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
             this.items.push({ mark, box, hidden: false, removed: false });
         }
@@ -101,6 +104,7 @@ const SECTIONS: Section[] = [
     { id: 'trida', title: 'Dva starší kluci ve třídě', scene: 'class', done: () => isTaskDone('trida') },
     { id: 'park', title: 'Cizí muž v parku', scene: 'main', done: () => isTaskDone('park') },
     { id: 'snap', title: 'Snapchat: noví kontakti', scene: 'room', done: snapDone },
+    { id: 'internet', title: 'Internet: tři kontakty na Instagramu', scene: 'online', done: internetDone },
     { id: 'mamka', title: 'Maminka v domečku na stromě', scene: 'tree', done: () => miniDone('mamka') },
     { id: 'babka', title: 'Babička v králíkárně', scene: 'pen', done: () => miniDone('babka') }
 ];
@@ -126,7 +130,7 @@ export class SectionFlow
         if (section.done())
         {
             // Coming back from the Snapchat page straight into the house: that finish still has to be announced.
-            if (!(first && section.id === 'snap' && !announced()[section.id])) this.entryDone.add(section.id);
+            if (!(first && (section.id === 'snap' || section.id === 'internet') && !announced()[section.id])) this.entryDone.add(section.id);
             return;
         }
         this.entryDone.delete(section.id);

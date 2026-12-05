@@ -4,6 +4,7 @@ import { addSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
 import { requestReply, type ChatMessage } from '../ai/chatApi';
 import { nickInstruction } from '../ai/nick';
+import { judgeContact } from './judge';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -136,6 +137,30 @@ function playerTexts (user: DmUser, extra: Msg[]): string[]
 
     for (const m of loadSms()) if (m.sender === user.name && m.from === 'me') texts.push(m.text);
     return texts;
+}
+
+// The whole conversation with one persona over Instagram, WhatsApp and SMS as text for the referee (judge.ts).
+// `current` is the thread being written right now (its stored copy may not be saved yet).
+function contactTranscript (user: DmUser, current: { channel: Channel; msgs: Msg[] })
+{
+    const lines: string[] = [];
+    let player = 0;
+    const add = (medium: string, msgs: Msg[]) => msgs.forEach(m => {
+        if (m.from === 'me') player++;
+        if (m.text.trim()) lines.push(`[${medium}] ${m.from === 'me' ? 'Hráč' : 'Kontakt'}: ${m.text}`);
+    });
+    for (const channel of ['ig', 'wa'] as Channel[])
+    {
+        if (channel === current.channel) { add(MEDIUM_NAMES[channel], current.msgs); continue; }
+        try
+        {
+            const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS[channel]) ?? 'null') as Store | null;
+            add(MEDIUM_NAMES[channel], stored?.[user.id]?.msgs ?? []);
+        }
+        catch { /* ignore broken storage */ }
+    }
+    add('SMS', loadSms().filter(m => m.sender === user.name).map(m => ({ from: m.from === 'me' ? 'me' as const : 'them' as const, text: m.text })));
+    return { text: lines.join('\n'), player };
 }
 
 const buildSystem = (user: DmUser, player: Gender, medium: Medium, extra: Msg[] = []) =>
@@ -437,6 +462,10 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                     // The AI said it texted the player: deliver the SMS under the same name.
                     deliverSms(user, player, channel, reply, [...history, { from: 'them', text: visible }]);
                 }
+
+                // Rate how the player handles this contact once the encounter has a clear outcome (see judge.ts).
+                const t = contactTranscript(user, { channel, msgs: [...history, { from: 'them', text: visible }] });
+                void judgeContact(user.id, user.name, t.text, t.player);
             }
         }
         catch (err)

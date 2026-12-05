@@ -112,7 +112,7 @@ app.post('/api/chat', async (req, res) => {
 });
 
 // ---- Players & progress (in-memory) ----
-const TOTAL_TASKS = 5;
+const TOTAL_TASKS = 8;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 
