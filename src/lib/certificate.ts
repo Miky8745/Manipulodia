@@ -26,6 +26,9 @@ export function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: num
     return lines;
 }
 
+// Share of the possible points a player needs (more than) to get the certificate.
+export const CERT_THRESHOLD = 0.55;
+
 // "shrnuti" = the AI summary of a student's game; "certifikat" = the diploma for students who defended successfully.
 export type DocumentKind = 'shrnuti' | 'certifikat';
 

@@ -6,6 +6,7 @@ import { PLAYER_ID_KEY, TRIDA_KEY } from '../lib/trida';
 import { withBase } from '../lib/basePath';
 import { CHARACTERS } from '../lib/characters';
 import { playerGender } from '../lib/session';
+import type { SectionResult } from './review';
 
 const KEY = 'manipulodia-tasks-v2'; // { taskId: { points, max } }
 const NICK_KEY = 'manipulodia-prezdivka';
@@ -25,6 +26,23 @@ const TASK_TITLES: Record<TaskId, string> = {
     odkaz: 'Podvodný odkaz v SMS'
 };
 const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];
+
+// The game is complete when every task in this list is solved. Remove an id here to make it optional
+// (e.g. 'odkaz' only counts when the player actually clicks the scam link).
+const REQUIRED_TASKS: TaskId[] = TASK_ORDER;
+
+export const GAME_COMPLETE_EVENT = 'manipulodia-game-complete';
+const COMPLETE_SHOWN_KEY = 'manipulodia-konec-shown';
+export const isGameComplete = () => { const tasks = load(); return REQUIRED_TASKS.every(id => tasks[id]); };
+export const completeShown = () => localStorage.getItem(COMPLETE_SHOWN_KEY) === '1';
+export const markCompleteShown = () => { try { localStorage.setItem(COMPLETE_SHOWN_KEY, '1'); } catch { /* storage blocked */ } };
+
+// What the player has solved so far, in the fixed task order (for the end screen and the certificate).
+export function loadSections (): SectionResult[]
+{
+    const tasks = load();
+    return TASK_ORDER.filter(id => tasks[id]).map(id => ({ id, title: TASK_TITLES[id], ...tasks[id] }));
+}
 
 function load (): Record<string, TaskResult>
 {
@@ -91,6 +109,7 @@ export function reportTask (id: TaskId, points: number, max: number, note = '')
     }
     catch { /* storage blocked */ }
     syncProgress();
+    if (isGameComplete() && !completeShown()) window.dispatchEvent(new Event(GAME_COMPLETE_EVENT));
 }
 
 export function startHeartbeat ()

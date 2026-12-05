@@ -1645,3 +1645,29 @@ html.scroll-locked, html.scroll-locked body {
 .prehled-cert-col { text-align: center; }
 .prehled-cert-ok { color: #3ddc84; font-size: 28px; font-weight: bold; }
 .prehled-cert-no { color: #ff5a5a; font-size: 28px; font-weight: bold; }
+
+/* "Hra dokončena": end-of-game screen and the pop-up that leads to it */
+.konec-panel { width: min(760px, 96vw); margin: 16px auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.konec-lead { margin: 0; font-size: 24px; }
+.konec-total { font-size: 28px; }
+.konec-total b { font-family: 'Press Start 2P', monospace; font-size: 22px; color: #0ec3c9; font-weight: normal; }
+.konec-total span { color: #b8bdd6; }
+.konec-chart { display: flex; flex-direction: column; gap: 10px; }
+.konec-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) 2fr 80px; gap: 12px; align-items: center; font-size: 22px; }
+.konec-bar { height: 22px; border: 3px solid #f2f2f2; background: #000; padding: 2px; box-sizing: border-box; }
+.konec-bar-fill { height: 100%; background: #0ec3c9; transition: width 0.6s; }
+.konec-value { text-align: right; white-space: nowrap; }
+.konec-ok { margin: 0; color: #3ddc84; font-size: 24px; }
+.konec-no { margin: 0; color: #ff7b7b; font-size: 24px; }
+.konec-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.konec-buttons .button { margin: 0; }
+.konec-buttons .button:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 560px) { .konec-row { grid-template-columns: 1fr; gap: 4px; } .konec-buttons { grid-template-columns: 1fr; } }
+
+.konec-modal-backdrop { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(5, 8, 20, 0.7); }
+.konec-modal { width: min(460px, 90%); padding: 24px; text-align: center; font-family: 'VT323', monospace; font-size: 26px; color: #f2f2f2;
+    background: #0b0d1a; border: 4px solid #f2f2f2; box-shadow: 8px 8px 0 #000, 8px 8px 0 2px #0ec3c9; }
+.konec-modal h2 { margin: 0 0 12px; font-family: 'Press Start 2P', monospace; font-size: 18px; color: #0ec3c9; font-weight: normal; line-height: 1.4; }
+.konec-modal p { margin: 0 0 16px; }
+.konec-modal-btn { display: block; width: 100%; margin: 8px 0 0; padding: 12px; font-family: 'VT323', monospace; font-size: 24px; color: #000; background: #0ec3c9; border: 3px solid #f2f2f2; cursor: pointer; }
+.konec-modal-secondary { color: #f2f2f2; background: #000; }
