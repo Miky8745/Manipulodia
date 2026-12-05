@@ -39,7 +39,7 @@ const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
 // The bench at the top of the maze (picture pixels): reaching it marks it as visited (its "!" disappears).
-const MAZE_BENCH: BorderBox = { x: 1330, y: 20, width: 230, height: 170 };
+const MAZE_BENCH: BorderBox = { x: 1180, y: 0, width: 580, height: 250 };
 const AREA_CHARACTER_SCALE_MULTIPLIER = 3;   // the pen
 const MAZE_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
