@@ -152,6 +152,9 @@ export class PlayDemo extends Scene
             this.input.keyboard!.on(`keydown-${key}`, () => this.story.advance());
         }
 
+        // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
+        this.input.keyboard!.on('keydown-ENTER', () => { if (!this.story.active) EventBus.emit('hud-enter'); });
+
         // Any HTML text field (the story dialog's answer box, etc.) stealing
         // focus must suspend the game's own keyboard handling, or typing in
         // it would also move the player / trigger ESC-ENTER-SPACE shortcuts.
