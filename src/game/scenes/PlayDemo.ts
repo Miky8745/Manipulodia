@@ -63,6 +63,8 @@ export class PlayDemo extends Scene
     // Fed by the on-screen joystick (TouchControls); combined with the WASD
     // keys in update() so touch is a drop-in alternative, not a separate path.
     private touchVector = { x: 0, y: 0 };
+    // The closing sequence (Game completed! + narrator) freezes the player.
+    private outroActive = false;
     private facing: Facing = 'down';
     private character: Character = initialCharacter();
 
@@ -313,6 +315,10 @@ export class PlayDemo extends Scene
         this.events.once('shutdown', () => EventBus.off('hud-enter', onMazeContinue));
 
         this.introStory.start();
+
+        const onOutro = (on: boolean) => { this.outroActive = on; };
+        EventBus.on('outro-active', onOutro);
+        this.events.once('shutdown', () => EventBus.off('outro-active', onOutro));
 
         const onTouchMove = (vector: { x: number, y: number }) => { this.touchVector = vector; };
         EventBus.on('touch-move', onTouchMove);
@@ -944,7 +950,7 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.introStory.active)
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.introStory.active || this.outroActive)
         {
             if (this.walkingSound.isPlaying) this.walkingSound.stop();
             return;

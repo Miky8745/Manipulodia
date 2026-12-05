@@ -16,9 +16,14 @@ export function preloadIntroStory (scene: Scene)
     if (CHALET_URL) scene.load.image(KEY, CHALET_URL);
 }
 
+// Short windows (about two sentences each) so the text stays within the height of the narrator's figure.
 const PAGES = (): string[] => [
-    'Vítej ve světě, kde ne každý myslí své úmysly upřímně!\nManipulace je způsob, kterým se někdo snaží ovlivnit tvoje chování nebo rozhodování ve svůj prospěch. Může mít mnoho podob – od milého přemlouvání přes vyvolávání pocitu viny až po vyhrožování.',
-    `Ne vždy je jednoduché manipulaci odhalit, protože se často skrývá za běžnými situacemi a slovy.\nV této hře tě čeká několik různých příběhů. Tvým úkolem bude poznat, kde se manipulace skrývá, a rozhodnout se, jak bys v dané situaci ${playerGender() === 'f' ? 'reagovala' : 'reagoval'}.`,
+    'Vítej ve světě, kde ne každý myslí své úmysly upřímně!',
+    'Manipulace je způsob, kterým se někdo snaží ovlivnit tvoje chování nebo rozhodování ve svůj prospěch.',
+    'Může mít mnoho podob – od milého přemlouvání přes vyvolávání pocitu viny až po vyhrožování.',
+    'Ne vždy je snadné manipulaci odhalit. Často se skrývá za běžnými situacemi a slovy.',
+    'V této hře tě čeká několik různých příběhů.',
+    `Tvým úkolem bude poznat, kde se manipulace skrývá, a rozhodnout se, jak bys v dané situaci ${playerGender() === 'f' ? 'reagovala' : 'reagoval'}.`,
     'Dokážeš ochránit svoji postavičku před manipulací?'
 ];
 
