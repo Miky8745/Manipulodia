@@ -25,6 +25,7 @@ import penExitText from '/src/bounding_boxes/pen_exit.txt?raw';
 import mazeEntryText from '/src/bounding_boxes/maze_entry.txt?raw';
 import mazeIndoorText from '/src/bounding_boxes/maze_indoor.txt?raw';
 import mazeExitText from '/src/bounding_boxes/maze_exit.txt?raw';
+import mazeNewTargetText from '/src/bounding_boxes/maze_newtarget.txt?raw';
 // NB: the file really is called maze_spawn.txtt (double t)
 import mazeSpawnText from '/src/bounding_boxes/maze_spawn.txtt?raw';
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
@@ -74,6 +75,8 @@ export interface SceneBorders
     mazeEntry: BorderBox;
     mazeIndoor: BorderBox[];
     mazeExit: BorderBox[];
+    // Walking into this area starts the dialog with the uncle.
+    mazeNewTarget: BorderBox;
     // Where the player appears after leaving the maze.
     mazeSpawn: BorderBox;
     spawn?: BorderBox;
@@ -109,6 +112,7 @@ export function loadSceneBorders (): SceneBorders
         mazeEntry: parseBorders(mazeEntryText)[0],
         mazeIndoor: parseBorders(mazeIndoorText),
         mazeExit: parseBorders(mazeExitText),
+        mazeNewTarget: parseBorders(mazeNewTargetText)[0],
         mazeSpawn: parseBorders(mazeSpawnText)[0],
         spawn: parseBorders(spawnText)[0],
         house1: parseBorders(house1BordersText),

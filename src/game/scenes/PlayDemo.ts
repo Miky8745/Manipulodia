@@ -109,6 +109,7 @@ export class PlayDemo extends Scene
     // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
     private area: 'pen' | 'maze' | null = null;
     private mazeSpawn?: BorderBox;
+    private mazeNewTarget?: BorderBox;
     private penEntries: BorderBox[] = [];
     // The pen entry area the player is standing in / last used (the way back out leads below it).
     private penDoor?: BorderBox;
@@ -210,6 +211,7 @@ export class PlayDemo extends Scene
         this.penSpawn = sceneBorders.penSpawn;
         this.penEntries = sceneBorders.penEntries;
         this.mazeSpawn = sceneBorders.mazeSpawn;
+        this.mazeNewTarget = sceneBorders.mazeNewTarget;
         this.penBorders = sceneBorders.penIndoor;
         this.penExit = sceneBorders.penExit;
         this.mazeEntry = sceneBorders.mazeEntry;
@@ -1011,7 +1013,16 @@ export class PlayDemo extends Scene
                 .setOrigin(0.5, 1).setDepth(500);
         }
         const p = this.toScreenCoords(target.x + target.width / 2, target.y);
-        this.taskMarker.setPosition(p.x, p.y - 8 - Math.abs(Math.sin(this.time.now / 260)) * 14).setVisible(true);
+        // The marker of the park section stands 10 px lower, the one of the maze 30 px lower.
+        const currentId = SECTIONS.find(sec => !sec.ids.every(isTaskDone))?.id;
+        const lower = currentId === 'park' ? 10 : 0;
+        // In the maze the marker stands to the left of the uncle, its bottom at his feet (he is centred on the bench box).
+        const inMaze = currentId === 'labyrint' && this.area === 'maze';
+        const left = inMaze ? 70 : 0;
+        const baseY = inMaze
+            ? this.toScreenCoords(0, target.y + target.height / 2).y + TARGET_CHARACTER_HEIGHT * MAZE_CHARACTER_SCALE_MULTIPLIER / 2
+            : p.y - 8 + lower + (currentId === 'labyrint' ? 30 : 0);
+        this.taskMarker.setPosition(p.x - left, baseY - Math.abs(Math.sin(this.time.now / 260)) * 14).setVisible(true);
     }
 
     private toScreenCoords (x: number, y: number)
@@ -1249,7 +1260,7 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
-        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
+        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(this.mazeNewTarget ?? MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
         this.hayStory.update(this.area === 'pen' && this.sectionPlayable('kralikarna'), this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
