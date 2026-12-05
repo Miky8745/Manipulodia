@@ -360,6 +360,9 @@ export class PlayDemo extends Scene
         const tiles = apps.map(([app, x, y]) => this.addTileHotspot({ x, y, width: 141, height: 185 }, open(app)));
         const sms = tiles[0];
 
+        // The Google bar (logo + search field) at the top of internet.jpg opens the search page.
+        this.addTileHotspot({ x: 154, y: 48, width: 967, height: 80 }, open('google'));
+
         // Red badge with the number of unread SMS on the Chat tile.
         const unread = unreadSmsCount();
         if (unread > 0)

@@ -11,10 +11,11 @@ import { GamesApp } from './GamesApp';
 import { MusicApp } from './MusicApp';
 import { PhotosApp } from './PhotosApp';
 import { SmsApp } from './SmsApp';
+import { GoogleApp } from './GoogleApp';
 import type { AppId } from './appIds';
 import './apps.css';
 
-const TITLES: Record<AppId, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', games: 'Hry', music: 'Hudba', photos: 'Fotky', sms: 'Zprávy (SMS)' };
+const TITLES: Record<AppId, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', games: 'Hry', music: 'Hudba', photos: 'Fotky', sms: 'Zprávy (SMS)', google: 'Google' };
 
 // WhatsApp is the only app with its own chat history: it is mounted separately so its messages never mix with Instagram's.
 function WhatsAppPage ({ gender, initialId }: { gender: 'm' | 'f'; initialId: string | null })
@@ -49,6 +50,7 @@ function AppPage ({ app }: { app: AppId })
                     {app === 'music' && <MusicApp />}
                     {app === 'photos' && <PhotosApp />}
                     {app === 'sms' && <SmsApp initialSender={thread} />}
+                    {app === 'google' && <GoogleApp />}
                 </div>
             </div>
         </div>
