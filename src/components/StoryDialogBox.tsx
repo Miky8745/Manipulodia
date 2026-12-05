@@ -19,6 +19,8 @@ interface StoryDialogState
     raised?: boolean;
     // Explanation pages: moving on only through the "Další" button, which can be clicked after a short wait.
     nextButton?: boolean;
+    // Last line of a conversation: a button (bottom right) with this label that closes the dialog straight away.
+    okLabel?: string;
 }
 
 const NEXT_DELAY_S = 10;
@@ -101,6 +103,13 @@ export function StoryDialogBox ()
             {typeof state.score === 'number' && (
                 <div className={`dialog-score ${state.score >= 0 ? 'dialog-score-positive' : 'dialog-score-negative'}`}>
                     Skóre: {state.score > 0 ? `+${state.score}` : state.score} / 5
+                </div>
+            )}
+            {state.okLabel && (
+                <div className="dialog-next-row">
+                    <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('story-dialog-ok')}>
+                        {state.okLabel}
+                    </button>
                 </div>
             )}
             {state.nextButton && (

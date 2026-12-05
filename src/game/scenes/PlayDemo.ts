@@ -37,7 +37,8 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
-const AREA_CHARACTER_SCALE_MULTIPLIER = 3;
+const AREA_CHARACTER_SCALE_MULTIPLIER = 3;   // the pen
+const MAZE_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
 
 type Facing = 'down' | 'up' | 'left';
@@ -82,8 +83,12 @@ export class PlayDemo extends Scene
     private treeEntry!: BorderBox;
     private treeBorders: BorderBox[] = [];
     private treeExit: BorderBox[] = [];
+    private treeTalk: BorderBox[] = [];
+    private treeSpawn?: BorderBox;
+    private atTreeTalk = false;
     // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
     private area: 'pen' | 'maze' | null = null;
+    private mazeSpawn?: BorderBox;
     private penEntries: BorderBox[] = [];
     // The pen entry area the player is standing in / last used (the way back out leads below it).
     private penDoor?: BorderBox;
@@ -169,7 +174,10 @@ export class PlayDemo extends Scene
         this.treeEntry = sceneBorders.treeEntry;
         this.treeBorders = sceneBorders.treeIndoor;
         this.treeExit = sceneBorders.treeExit;
+        this.treeTalk = sceneBorders.treeTalk;
+        this.treeSpawn = sceneBorders.treeSpawn;
         this.penEntries = sceneBorders.penEntries;
+        this.mazeSpawn = sceneBorders.mazeSpawn;
         this.penBorders = sceneBorders.penIndoor;
         this.penExit = sceneBorders.penExit;
         this.mazeEntry = sceneBorders.mazeEntry;
@@ -333,6 +341,17 @@ export class PlayDemo extends Scene
         EventBus.on('enter-tree-request', onEnterTreeRequest);
         this.events.once('shutdown', () => EventBus.off('enter-tree-request', onEnterTreeRequest));
 
+        const onTreeTalkRequest = () =>
+        {
+            if (!this.atTreeTalk || !this.inTree || this.transitioning) return;
+            this.atTreeTalk = false;
+            EventBus.emit('tree-talk-zone', false);
+            this.mom.begin();
+        };
+
+        EventBus.on('tree-talk-request', onTreeTalkRequest);
+        this.events.once('shutdown', () => EventBus.off('tree-talk-request', onTreeTalkRequest));
+
         const onEnterPenRequest = () =>
         {
             if (this.atPenEntry && !this.inRoom && !this.transitioning) this.enterArea('pen');
@@ -396,7 +415,7 @@ export class PlayDemo extends Scene
     {
         if (this.inClass) return CLASS_CHARACTER_SCALE_MULTIPLIER;
         if (this.inTree) return TREE_CHARACTER_SCALE_MULTIPLIER;
-        if (this.area) return AREA_CHARACTER_SCALE_MULTIPLIER;
+        if (this.area) return this.area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER;
         return this.inRoom ? ROOM_CHARACTER_SCALE_MULTIPLIER : 1;
     }
 
@@ -589,7 +608,7 @@ export class PlayDemo extends Scene
         this.borders = area === 'pen' ? this.penBorders : this.mazeBorders;
         // Start just inside the gate, feet on the path.
         const start = area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
-        this.player.setPosition(start.x, start.y - FOOT_OFFSET * AREA_CHARACTER_SCALE_MULTIPLIER);
+        this.player.setPosition(start.x, start.y - FOOT_OFFSET * (area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
         this.applyCharacterScale();
         if (area === 'pen') this.penRabbits.show();
         EventBus.emit('room-state', false);
@@ -653,15 +672,21 @@ export class PlayDemo extends Scene
         this.player.setPosition(exitPoint.x, exitPoint.y);
         if (fromTree)
         {
-            // Back at the foot of the ladder, in the free strip between the tree and the sandbox.
-            const foot = this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
+            // Back outside: in the middle of the tree_spawn area (fallback: the foot of the ladder).
+            const spawn = this.treeSpawn;
+            const foot = spawn
+                ? this.toScreenCoords(spawn.x + spawn.width / 2, spawn.y + spawn.height / 2)
+                : this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
             this.player.setPosition(foot.x, foot.y - FOOT_OFFSET);
         }
 
         if (fromArea)
         {
-            const door = fromArea === 'pen' ? (this.penDoor ?? this.penEntries[0]) : this.mazeEntry;
-            const out = this.toScreenCoords(door.x + door.width / 2, door.y + door.height + (fromArea === 'pen' ? 12 : 20));
+            // Pen: just below the entry used; maze: in the middle of the maze_spawn area.
+            const door = fromArea === 'pen' ? (this.penDoor ?? this.penEntries[0]) : (this.mazeSpawn ?? this.mazeEntry);
+            const out = fromArea === 'maze' && this.mazeSpawn
+                ? this.toScreenCoords(door.x + door.width / 2, door.y + door.height / 2)
+                : this.toScreenCoords(door.x + door.width / 2, door.y + door.height + (fromArea === 'pen' ? 12 : 20));
             this.player.setPosition(out.x, out.y - FOOT_OFFSET);
         }
 
@@ -970,9 +995,17 @@ export class PlayDemo extends Scene
             EventBus.emit('tree-zone', atTreeEntry);
         }
 
+        // "Konverzovat s mamkou Elišky": offered while the player stands in the tree_rozhovortrigger area.
+        const atTreeTalk = this.inTree && this.mom.canStart
+            && this.treeTalk.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y + FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER));
+        if (atTreeTalk !== this.atTreeTalk)
+        {
+            this.atTreeTalk = atTreeTalk;
+            EventBus.emit('tree-talk-zone', atTreeTalk);
+        }
+
         if (this.inTree)
         {
-            this.mom.update();
             // Whoever stands lower on the floor is drawn in front (cats and the mum are sorted the same way).
             this.player.setDepth((this.player.y + FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER) / 1000);
             const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
