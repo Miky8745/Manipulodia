@@ -1719,30 +1719,9 @@ html.scroll-locked, html.scroll-locked body {
     padding-top: 32px;
     box-shadow: 0 24px 50px rgba(8, 10, 30, 0.55), 0 0 0 6px rgba(139, 108, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-/* glowing accent line along the top edge */
-.dialog-box::before {
-    content: "";
-    position: absolute;
-    top: 0; left: 26px; right: 26px; width: auto; height: 3px;
-    border: none;
-    border-radius: 0 0 3px 3px;
-    background: linear-gradient(90deg, #8b6cff, #ff7a8a, #ffd36e);
-    box-shadow: 0 0 14px rgba(255, 122, 138, 0.8);
-}
-/* little speech tail pointing at the portrait */
-.dialog-box::after {
-    content: "";
-    position: absolute;
-    left: 56px; bottom: -9px; top: auto; right: auto;
-    width: 18px; height: 18px;
-    border: none;
-    border-radius: 0 0 6px 0;
-    background: rgba(20, 26, 58, 0.97);
-    transform: rotate(45deg);
-    border-right: 1px solid rgba(255, 255, 255, 0.22);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
-}
-.dialog-box.dialog-box-no-portrait::after { left: 40px; }
+/* no accent line and no tail: the old corner decorations are switched off */
+.dialog-box::before,
+.dialog-box::after { content: none; display: none; }
 
 .dialog-portrait {
     border: none;
