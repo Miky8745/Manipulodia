@@ -24,8 +24,8 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
-import { markMini } from './progressBridge';
 import { TaskMarks, SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
+import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
@@ -119,6 +119,7 @@ export class PlayDemo extends Scene
     private treeCats!: TreeCats;
     private penRabbits!: PenRabbits;
     private hayStory!: HayStory;
+    private mazeStory!: MazeStory;
     private taskMarks!: TaskMarks;
     private sectionFlow = new SectionFlow(data => EventBus.emit(SECTION_NOTICE_EVENT, data));
     private rampaZones: BorderBox[] = [];
@@ -152,6 +153,7 @@ export class PlayDemo extends Scene
         preloadTreeCats(this);
         preloadPenRabbits(this);
         preloadHayStory(this);
+        preloadMazeStory(this);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
@@ -272,6 +274,7 @@ export class PlayDemo extends Scene
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
         this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y));
+        this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
         this.taskMarks = new TaskMarks(this, (x, y) => this.toScreenCoords(x, y));
         this.taskMarks.create();
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
@@ -292,7 +295,7 @@ export class PlayDemo extends Scene
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
-            this.input.keyboard!.on(`keydown-${key}`, () => { this.hayStory.close(); this.story.advance(); });
+            this.input.keyboard!.on(`keydown-${key}`, () => { this.hayStory.close(); this.mazeStory.advance(); this.story.advance(); });
         }
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
@@ -658,6 +661,7 @@ export class PlayDemo extends Scene
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * (area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
         this.applyCharacterScale();
         if (area === 'pen') this.penRabbits.show();
+        if (area === 'maze') this.mazeStory.intro();
         EventBus.emit('room-state', false);
     }
 
@@ -922,7 +926,7 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active)
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active)
         {
             if (this.walkingSound.isPlaying) this.walkingSound.stop();
             return;
@@ -1099,8 +1103,8 @@ export class PlayDemo extends Scene
         this.story.update(this.player.x, this.player.y);
         const sceneKey: SceneKey = this.inOnlineWorld ? 'online' : this.area ?? (this.inTree ? 'tree' : this.inClass ? 'class' : this.inRoom ? 'room' : 'main');
         const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
-        const busy = this.story.active || this.mom.active || this.hayStory.active || this.transitioning;
-        if (this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier())) markMini('lavicka');
+        const busy = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.transitioning;
+        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
         this.taskMarks.update(sceneKey, this.time.now, busy);
         if (this.sectionFlow.update(sceneKey, busy, atPark))
         {

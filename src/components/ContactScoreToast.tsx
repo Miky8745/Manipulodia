@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { CONTACT_SCORED_EVENT, type ContactScored } from '../instagram/judge';
+import { TOAST_EVENT, type ContactScored } from '../instagram/judge';
 
 // Shown over the chat apps when the referee has rated a contact (Eliška, the contest, Marek): score and the reason.
 export function ContactScoreToast ()
@@ -14,8 +14,8 @@ export function ContactScoreToast ()
             setScored({ ...(e as CustomEvent<ContactScored>).detail, id: ++n });
             timer.current = window.setTimeout(() => setScored(null), 9000);
         };
-        window.addEventListener(CONTACT_SCORED_EVENT, onScored);
-        return () => { window.removeEventListener(CONTACT_SCORED_EVENT, onScored); window.clearTimeout(timer.current); };
+        window.addEventListener(TOAST_EVENT, onScored);
+        return () => { window.removeEventListener(TOAST_EVENT, onScored); window.clearTimeout(timer.current); };
     }, []);
 
     if (!scored) return null;

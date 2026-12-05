@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTypeToFocus } from '../apps/useTypeToFocus';
+import { ContactRatingCard } from './ContactRatingCard';
+import { chatEnded } from '../instagram/judge';
 import { DM_USERS, type DmUser, type useDmThreads } from '../instagram/dm';
 
 export function DmAvatar ({ user, size }: { user: DmUser; size: number })
@@ -79,9 +81,10 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
                     <div key={i} className={`ig-dm-bubble ${m.from}`}>{m.text || <span className="ig-dm-typing">psaní…</span>}</div>
                 ))}
                 {dm.error && <div className="ig-dm-error">{dm.error}</div>}
+                <ContactRatingCard id={active.id} ended={chatEnded(active.id, 'ig')} />
                 <div ref={bottomRef} />
             </div>
-            <div className="ig-dm-input">
+            {!chatEnded(active.id, 'ig') && <div className="ig-dm-input">
                 <input
                     ref={inputRef}
                     value={input}
@@ -91,7 +94,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
                     disabled={dm.pending !== null}
                 />
                 <button onClick={submit} disabled={dm.pending !== null || !input.trim()}>Odeslat</button>
-            </div>
+            </div>}
         </div>
     );
 }

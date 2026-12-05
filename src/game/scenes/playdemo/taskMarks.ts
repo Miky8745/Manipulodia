@@ -17,19 +17,19 @@ const snapDone = () => isTaskDone('snap-eliska') && isTaskDone('snap-marek');
 const internetDone = () => isTaskDone('ig-eliska') && isTaskDone('ig-soutez') && isTaskDone('ig-marek');
 
 const MARKS: Mark[] = [
-    { scene: 'main', x: 376, y: 286, done: () => isTaskDone('trida') },     // the school (two older boys)
-    { scene: 'main', x: 1347, y: 195, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
-    { scene: 'main', x: 254, y: 972, done: snapDone },                      // the house (Snapchat contacts)
-    { scene: 'main', x: 1217, y: 590, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
-    { scene: 'main', x: 612, y: 878, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
-    { scene: 'main', x: 621, y: 650, done: () => miniDone('babka') },       // ... and the upper entrance
-    { scene: 'room', x: 450, y: 898, done: snapDone },
-    { scene: 'room', x: 610, y: 238, done: internetDone },                   // the computer (internet)
-    { scene: 'online', x: 632, y: 170, done: internetDone },                 // the Instagram tile in the internet                      // by the bed in the house
-    { scene: 'class', x: 1495, y: 1085, done: () => isTaskDone('trida') },  // the lunch box in the classroom
-    { scene: 'tree', x: 428, y: 388, done: () => miniDone('mamka') },       // the mum
-    { scene: 'maze', x: 1442, y: 30, done: () => miniDone('lavicka') },      // the bench in the maze
-    { scene: 'pen', x: 1350, y: 318, done: () => miniDone('babka') }        // the hay
+    { scene: 'main', x: 376, y: 300, done: () => isTaskDone('trida') },     // the school (two older boys)
+    { scene: 'main', x: 1347, y: 212, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
+    { scene: 'main', x: 254, y: 994, done: snapDone },                      // the house (Snapchat contacts)
+    { scene: 'main', x: 1217, y: 612, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
+    { scene: 'main', x: 612, y: 896, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
+    { scene: 'main', x: 621, y: 668, done: () => miniDone('babka') },       // ... and the upper entrance
+    { scene: 'room', x: 450, y: 918, done: snapDone },
+    { scene: 'room', x: 610, y: 262, done: internetDone },                   // the computer (internet)
+    { scene: 'online', x: 632, y: 186, done: internetDone },                 // the Instagram tile in the internet                      // by the bed in the house
+    { scene: 'class', x: 1495, y: 1102, done: () => isTaskDone('trida') },  // the lunch box in the classroom
+    { scene: 'tree', x: 428, y: 408, done: () => miniDone('mamka') },       // the mum
+    { scene: 'maze', x: 1442, y: 48, done: () => miniDone('lavicka') },      // the bench in the maze
+    { scene: 'pen', x: 1350, y: 334, done: () => miniDone('babka') }        // the hay
 ];
 
 export class TaskMarks
@@ -50,7 +50,7 @@ export class TaskMarks
                 color: '#e11d1d',
                 stroke: '#ffffff',
                 strokeThickness: 4
-            }).setOrigin(0.5, 1);
+            }).setOrigin(0.5, 0.82);
             const box = this.scene.add.container(0, 0, [label]).setDepth(500).setVisible(false);
             // Levitating: slow float up and down, with a small pulse.
             this.scene.tweens.add({ targets: label, y: -4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
