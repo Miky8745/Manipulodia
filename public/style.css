@@ -1532,3 +1532,15 @@ body {
 }
 .prehled-num { white-space: nowrap; font-weight: bold; }
 .prehled-remove { margin-left: 6px; } .prehled-table td:last-child { white-space: nowrap; }
+
+/* Class QR maximised over the whole screen */
+.trida-qr-click { cursor: zoom-in; }
+.trida-max-btn { margin-top: 6px; font-size: 18px; padding: 4px 10px; }
+.trida-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+    background: #0b0d1a; cursor: zoom-out;
+}
+.trida-overlay-qr { height: 68vh; width: 68vh; max-width: 90vw; max-height: 90vw; image-rendering: pixelated; background: #fff; border-radius: 8px; }
+.trida-overlay-code { font-family: 'Press Start 2P', monospace; font-size: min(9vh, 12vw); letter-spacing: 0.2em; color: #0ec3c9; text-shadow: 4px 4px 0 #000; }
+.trida-overlay-hint { font-family: 'VT323', monospace; font-size: 22px; color: #b8bdd6; }

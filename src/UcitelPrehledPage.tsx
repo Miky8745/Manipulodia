@@ -42,7 +42,7 @@ function UcitelPrehledPage()
     const skola = params.get('skola') ?? '';
     const kategorie = params.get('kategorie') ?? '';
     // Every load (also a refresh) opens a brand-new class with a new code; students of the old one are not carried over.
-    const [trida] = useState(() => generateTridaId());
+    const [trida, setTrida] = useState(() => generateTridaId());
     const [certId, setCertId] = useState<string | null>(null);
 
     const [players, setPlayers] = useState<Player[]>([]);
@@ -109,6 +109,15 @@ function UcitelPrehledPage()
         setPlayers([]);
     };
 
+    // New game: the old class is closed (its students are removed) and a fresh class with a new code and QR opens.
+    const resetovat = async () => {
+        if (!window.confirm('Resetovat třídu? Všichni hráči budou odebráni a vznikne nová třída s novým kódem.')) return;
+        await apiFetch(`/api/players?trida=${encodeURIComponent(trida)}`, { method: 'DELETE' }).catch(() => undefined);
+        setPlayers([]);
+        setHledat('');
+        setTrida(generateTridaId());
+    };
+
     const exportCsv = () => {
         const rows = [['Hráč', 'Vyřešené úlohy', 'Celkem úloh', 'Body', 'Max. bodů']]
             .concat(players.map(p => [p.name, String(p.completedTasks), String(total), String(p.score), String(p.maxScore ?? 0)]));
@@ -171,6 +180,7 @@ function UcitelPrehledPage()
                         <option value="score">Řadit: skóre</option>
                     </select>
                     <button type="button" className="button" onClick={exportCsv} disabled={players.length === 0}>Export CSV</button>
+                    <button type="button" className="button" onClick={resetovat}>Resetovat</button>
                     <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
                 </div>
 
