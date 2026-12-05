@@ -30,7 +30,7 @@ app.use('/api', (req, res, next) => {
     if (origin && (ALLOWED_ORIGINS.includes(origin) || isLocalDevOrigin(origin))) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204);
@@ -177,7 +177,27 @@ app.post('/api/players', (req, res) => {
     res.status(201).json(player);
 });
 
+// Removed players: their client learns it (410) and leaves the class instead of re-registering.
+const kicked = new Set();
+
+app.delete('/api/players/:id', (req, res) => {
+    if (!players.delete(req.params.id)) return res.status(404).json({ error: 'player not found' });
+    kicked.add(req.params.id);
+    res.json({ ok: true });
+});
+
+app.delete('/api/players', (req, res) => {
+    const trida = typeof req.query.trida === 'string' ? req.query.trida.trim().toUpperCase() : '';
+    if (!trida) return res.status(400).json({ error: 'trida is required' });
+    let removed = 0;
+    for (const [id, p] of players) {
+        if (p.trida === trida) { players.delete(id); kicked.add(id); removed++; }
+    }
+    res.json({ removed });
+});
+
 app.patch('/api/players/:id/progress', (req, res) => {
+    if (kicked.has(req.params.id)) return res.status(410).json({ error: 'player was removed' });
     const player = players.get(req.params.id);
     if (!player) return res.status(404).json({ error: 'player not found' });
     const { completedTasks, score } = req.body || {};

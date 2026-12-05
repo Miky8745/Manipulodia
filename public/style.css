@@ -1,4 +1,4 @@
-body {
+rebody {
     margin: 0;
     padding: 0;
     color: rgba(255, 255, 255, 0.87);
@@ -755,9 +755,9 @@ body {
 
 .prehled-bar-fill {
     background-color: var(--px-accent);
-    /* segmented "pixel" blocks */
-    background-image: repeating-linear-gradient(90deg, transparent 0 8px, #000 8px 10px);
-    transition: none;
+    /* one solid line */
+    background-image: none;
+    transition: width 0.4s;
 }
 
 .prehled-empty {
@@ -1490,6 +1490,18 @@ body {
 .prehled-top .prehled-head { flex-direction: column; align-items: flex-start; }
 .prehled-top .trida-box { margin: 0; }
 .prehled-top .trida-qr { width: 220px; height: 220px; }
+
+/* Teacher overview extras */
+.prehled-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.prehled-stats div { display: flex; flex-direction: column; min-width: 120px; padding: 8px 12px; border: 3px solid #f2f2f2; background: #000; }
+.prehled-stats b { font-family: 'Press Start 2P', monospace; font-size: 16px; color: #0ec3c9; }
+.prehled-stats span { font-size: 20px; color: #b8bdd6; }
+.prehled-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+.prehled-search { flex: 1 1 200px; margin: 0; }
+.prehled-sort { flex: 0 1 280px; margin: 0; }
+.prehled-remove { padding: 4px 10px; font-size: 18px; }
+.prehled-dot { display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: #555; }
+.prehled-dot-on { background: #3ddc84; }
 
 /* Backlit "← Zpět" button in the top-left corner of the window (panel) of /ucitel, /zaci and /verejnost. */
 .welcome-back-button {
