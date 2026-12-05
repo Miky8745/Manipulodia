@@ -1,4 +1,4 @@
-import { currentNick } from '../session';
+import { currentNick } from '../lib/session';
 
 // The player's nickname (chosen on the entry screen). The AI characters do NOT know it from the start:
 // they learn it only when the player writes it in the chat, and until then they try to find it out.

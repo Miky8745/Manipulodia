@@ -1,4 +1,4 @@
-import { CHARACTERS } from '../characters';
+import { CHARACTERS } from '../lib/characters';
 
 // Avatar chosen on the selection page: ?postava=... (passed by the game), then last known, else the first one.
 export function playerCharacter ()
