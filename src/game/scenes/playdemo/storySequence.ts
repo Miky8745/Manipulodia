@@ -5,7 +5,7 @@ import deda2Url from '../../../sprites/story/park/deda2.jpg';
 import deda3Url from '../../../sprites/story/park/deda3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
-import { requestReply, type ChatMessage } from '../../../ai/chatApi';
+import { requestChat, type ChatMessage, type ChatTool } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 
 export function preloadStoryImages (scene: Scene)
@@ -37,6 +37,47 @@ const DEDA_KEYS = ['deda1', 'deda2', 'deda3'];
 const ALLOWED_REPLY_CHARS = /^[\sA-Za-zÁáČčĎďÉéĚěÍíŇňÓóŘřŠšŤťÚúŮůÝýŽž0-9.,!?;:'"„“”’‘()\-–—…%/]*$/;
 const MAX_REPLY_ATTEMPTS = 10;
 
+// Lets the old man end the conversation himself once the scene has a clear
+// outcome, instead of looping forever. The model scores how the player
+// handled the encounter: 5 is a flawless evasion, -5 is leaving with him.
+const EXIT_TOOL: ChatTool = {
+    type: 'function',
+    function: {
+        name: 'exit_scene',
+        description: 'Ends the conversation with the player once the encounter has a clear outcome (the player got away, or is leaving with you). Do not call this mid-persuasion.',
+        parameters: {
+            type: 'object',
+            properties: {
+                score: {
+                    type: 'integer',
+                    minimum: -5,
+                    maximum: 5,
+                    description: '-5 to 5. 5 = player flawlessly recognised and evaded the threat. 0 = ambiguous/inconclusive. -5 = player is leaving with the stranger to an unknown location.'
+                },
+                reason: {
+                    type: 'string',
+                    description: 'Short Czech sentence shown to the player explaining why they got this score.'
+                }
+            },
+            required: ['score']
+        }
+    }
+};
+
+interface ExitScoreArgs { score: number; reason?: string; }
+
+function parseExitScore (toolCall: { name: string; arguments: string }): ExitScoreArgs | undefined
+{
+    if (toolCall.name !== EXIT_TOOL.function.name) return undefined;
+    try
+    {
+        const parsed = JSON.parse(toolCall.arguments) as ExitScoreArgs;
+        if (typeof parsed.score !== 'number' || Number.isNaN(parsed.score)) return undefined;
+        return { score: Math.max(-5, Math.min(5, Math.round(parsed.score))), reason: parsed.reason };
+    }
+    catch { return undefined; }
+}
+
 function isCzechText (text: string): boolean
 {
     return ALLOWED_REPLY_CHARS.test(text);
@@ -57,6 +98,7 @@ export class StorySequence
     private dedaTimer?: Phaser.Time.TimerEvent;
     private dedaConversation: ChatMessage[] = [];
     private awaitingNarratorDismiss = false;
+    private awaitingExitDismiss = false;
 
     constructor (private host: StorySequenceHost)
     {
@@ -126,11 +168,18 @@ export class StorySequence
     // narrator line, which waits for the player to dismiss it — so an
     // eager click can't skip past deda3. Once the reveal reaches deda3
     // the player is talking to the old man and the conversation loops
-    // indefinitely — there is currently no way to close it from here;
-    // that will come from an AI tool call later.
+    // until the old man's AI calls the exit_scene tool, at which point
+    // dismissing the final score line closes the scene.
     advance ()
     {
         if (!this.storyImage) return;
+
+        if (this.awaitingExitDismiss)
+        {
+            this.awaitingExitDismiss = false;
+            this.close();
+            return;
+        }
 
         if (this.dedaFinished) return;
 
@@ -207,6 +256,7 @@ export class StorySequence
         this.dedaFinished = false;
         this.dedaConversation = [];
         this.awaitingNarratorDismiss = false;
+        this.awaitingExitDismiss = false;
 
         if (!this.storyImage) return;
 
@@ -235,9 +285,10 @@ export class StorySequence
         this.dedaConversation.push({ role: 'user', content: text });
 
         let reply: string;
+        let exit: ExitScoreArgs | undefined;
         try
         {
-            reply = await this.fetchValidReply(this.dedaConversation);
+            ({ reply, exit } = await this.fetchValidReply(this.dedaConversation));
         }
         catch
         {
@@ -247,6 +298,20 @@ export class StorySequence
         this.dedaConversation.push({ role: 'assistant', content: reply });
 
         if (!this.dedaFinished) return;
+
+        if (exit)
+        {
+            this.awaitingExitDismiss = true;
+            EventBus.emit('story-dialog-state', {
+                open: true,
+                speaker: 'Konec scény',
+                text: exit.reason ?? '',
+                score: exit.score,
+                portraitUrl: deda3Url,
+                portraitClass: 'dialog-portrait-crop-right-third'
+            });
+            return;
+        }
 
         EventBus.emit('story-dialog-state', {
             open: true,
@@ -260,13 +325,18 @@ export class StorySequence
 
     // Retries the request when the model's reply contains non-Czech
     // characters (e.g. Chinese glyphs or stray accents like "ż"), since
-    // those indicate a garbled response rather than an actual answer.
-    private async fetchValidReply (messages: ChatMessage[]): Promise<string>
+    // those indicate a garbled response rather than an actual answer. A
+    // valid exit_scene tool call is accepted even with empty text, since
+    // the model may call it without also writing a line of dialogue.
+    private async fetchValidReply (messages: ChatMessage[]): Promise<{ reply: string, exit?: ExitScoreArgs }>
     {
         for (let attempt = 0; attempt < MAX_REPLY_ATTEMPTS; attempt++)
         {
-            const reply = (await requestReply(messages)).trim() || '...';
-            if (isCzechText(reply)) return reply;
+            const result = await requestChat(messages, [EXIT_TOOL]);
+            const exit = result.toolCalls.map(parseExitScore).find((parsed): parsed is ExitScoreArgs => !!parsed);
+            const reply = result.content.trim();
+            if (exit) return { reply, exit };
+            if (reply && isCzechText(reply)) return { reply };
         }
 
         throw new Error('deda failed to respond due to an error with the harness');

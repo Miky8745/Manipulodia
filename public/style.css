@@ -891,9 +891,13 @@ body {
 
 .dialog-portrait-crop-right-third {
     background-repeat: no-repeat;
-    /* Shows a third of a plain photo (not a sprite sheet), shifted left from
-       the right edge by 1.5x the portrait box width. */
-    background-size: 300% 100%;
+    /* Shows a crop of a plain (square) photo, shifted left from the right
+       edge by 1.5x the portrait box width. The source photos are square,
+       so both axes must scale by the same real-world factor (300% of the
+       112px-wide box here) or the subject stretches sideways to fill the
+       150px-tall box; 224% is that same factor expressed against the box's
+       height (300% * 112/150). */
+    background-size: 300% 224%;
     background-position: 85% 0;
 }
 
@@ -1000,6 +1004,27 @@ body {
     line-height: 1.8;
     letter-spacing: 0.5px;
     text-shadow: 0 0 6px rgba(127, 216, 255, 0.5);
+}
+
+.dialog-score {
+    margin-top: 14px;
+    display: inline-block;
+    padding: 6px 14px;
+    font-size: 0.95em;
+    letter-spacing: 1px;
+    border: 2px solid rgba(198, 243, 255, 0.8);
+}
+
+.dialog-score-positive {
+    color: #9bffb0;
+    text-shadow: 0 0 8px rgba(120, 255, 160, 0.7);
+    border-color: rgba(120, 255, 160, 0.7);
+}
+
+.dialog-score-negative {
+    color: #ff9b9b;
+    text-shadow: 0 0 8px rgba(255, 120, 120, 0.7);
+    border-color: rgba(255, 120, 120, 0.7);
 }
 
 .dialog-caret {
