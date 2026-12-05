@@ -14,6 +14,7 @@ interface StoryDialogState
     portraitClass?: string;
     askOpenAnswer?: boolean;
     busy?: boolean;
+    score?: number;
 }
 
 export function StoryDialogBox ()
@@ -73,6 +74,11 @@ export function StoryDialogBox ()
             )}
             <div className="dialog-namebar">{state.speaker ?? ''}</div>
             <div className="dialog-text">{state.text ?? ''}</div>
+            {typeof state.score === 'number' && (
+                <div className={`dialog-score ${state.score >= 0 ? 'dialog-score-positive' : 'dialog-score-negative'}`}>
+                    Skóre: {state.score > 0 ? `+${state.score}` : state.score} / 5
+                </div>
+            )}
             {state.askOpenAnswer && (
                 <div className="dialog-answer-row">
                     <input

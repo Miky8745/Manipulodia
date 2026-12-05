@@ -2,13 +2,24 @@
 // and the old man in the park (storySequence.ts).
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string; }
 
-// One full model reply (the SSE stream collected into a string). Throws on HTTP errors.
-export async function requestReply (messages: ChatMessage[]): Promise<string>
+// OpenAI-style function tool definition, forwarded as-is to the upstream API.
+export interface ChatTool
+{
+    type: 'function';
+    function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+
+export interface ChatToolCall { name: string; arguments: string; }
+
+export interface ChatResult { content: string; toolCalls: ChatToolCall[]; }
+
+// Streams one full model reply (SSE collected into text + any tool calls). Throws on HTTP errors.
+export async function requestChat (messages: ChatMessage[], tools?: ChatTool[]): Promise<ChatResult>
 {
     const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages })
+        body: JSON.stringify(tools ? { messages, tools } : { messages })
     });
 
     if (!response.ok || !response.body)
@@ -25,7 +36,9 @@ export async function requestReply (messages: ChatMessage[]): Promise<string>
     const reader = response.body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
-    let reply = '';
+    let content = '';
+    // Tool call argument fragments arrive piecemeal, keyed by their index in the delta.
+    const toolCallsByIndex = new Map<number, { name: string; arguments: string }>();
 
     while (true)
     {
@@ -41,10 +54,27 @@ export async function requestReply (messages: ChatMessage[]): Promise<string>
             if (!trimmed.startsWith('data:')) continue;
             const payload = trimmed.slice(5).trim();
             if (payload === '[DONE]') continue;
-            try { reply += JSON.parse(payload)?.choices?.[0]?.delta?.content ?? ''; }
+            try
+            {
+                const delta = JSON.parse(payload)?.choices?.[0]?.delta;
+                content += delta?.content ?? '';
+                for (const toolCall of delta?.tool_calls ?? [])
+                {
+                    const existing = toolCallsByIndex.get(toolCall.index) ?? { name: '', arguments: '' };
+                    if (toolCall.function?.name) existing.name += toolCall.function.name;
+                    if (toolCall.function?.arguments) existing.arguments += toolCall.function.arguments;
+                    toolCallsByIndex.set(toolCall.index, existing);
+                }
+            }
             catch { /* ignore malformed SSE chunk */ }
         }
     }
 
-    return reply;
+    return { content, toolCalls: [...toolCallsByIndex.values()] };
+}
+
+// Back-compat helper for callers that only ever want the text reply.
+export async function requestReply (messages: ChatMessage[]): Promise<string>
+{
+    return (await requestChat(messages)).content;
 }
