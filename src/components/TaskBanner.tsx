@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EventBus } from '../game/EventBus';
-import { isTaskDone } from '../ai/progress';
+import { isTaskDone, TASKS_CHANGED_EVENT } from '../ai/progress';
 import { SECTIONS } from '../ai/sections';
 import { GAMEMODE_KEY } from '../pages/GamemodePage';
 import { CHALET_PENDING_KEY } from '../game/scenes/playdemo/introStory';
@@ -22,8 +22,10 @@ export function TaskBanner ()
         EventBus.on('intro-done', onIntroDone);
         EventBus.on('outro-active', onOutro);
         EventBus.on('minigame-active', setMiniGame);
-        const id = window.setInterval(() => tick(n => n + 1), 1000); // tasks are stored in localStorage: re-read them every second
-        return () => { EventBus.off('intro-done', onIntroDone); EventBus.off('outro-active', onOutro); EventBus.off('minigame-active', setMiniGame); window.clearInterval(id); };
+        const refresh = () => tick(n => n + 1);
+        window.addEventListener(TASKS_CHANGED_EVENT, refresh);
+        const id = window.setInterval(refresh, 1000); // tasks are stored in localStorage: re-read them every second
+        return () => { EventBus.off('intro-done', onIntroDone); EventBus.off('outro-active', onOutro); EventBus.off('minigame-active', setMiniGame); window.removeEventListener(TASKS_CHANGED_EVENT, refresh); window.clearInterval(id); };
     }, []);
 
     const current = SECTIONS.find(t => !t.ids.every(isTaskDone));

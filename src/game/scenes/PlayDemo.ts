@@ -298,7 +298,7 @@ export class PlayDemo extends Scene
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
         this.hayStory = new HayStory(this, [HAY_BOX], (box, x, y) => this.boxContainsScreenPoint(box, x, y), () => this.characterLabel(), () => this.character);
-        this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
+        this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character, () => this.player);
         this.introStory = new IntroStory(this);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.babka = new Babka(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * AREA_CHARACTER_SCALE_MULTIPLIER);

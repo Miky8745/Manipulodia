@@ -1,59 +1,79 @@
 import { useEffect, useRef, useState } from 'react';
-import { GAME_COMPLETE_EVENT, isGameComplete, markCompleteShown, completeShown } from '../ai/progress';
+import { GAME_COMPLETE_EVENT, TASKS_CHANGED_EVENT, isGameComplete, isTaskDone, markCompleteShown, completeShown } from '../ai/progress';
+import { SECTIONS, GAMEMODE_KEY } from '../ai/sections';
 import { EventBus } from '../game/EventBus';
 import { playerCharacter } from '../apps/player';
 import { currentNick, playerGender } from '../lib/session';
+import { isHacked } from '../lib/hack';
 import { withBase } from '../lib/basePath';
+import uvodFoto from '../sprites/story/uvod/uvod-foto.jpg';
 
 // Closing speech of the narrator (short windows, so the text stays within the height of his figure).
-const speech = (): string[] => [
-    `Gratuluji, ${playerGender() === 'f' ? 'došla' : 'došel'} jsi až na konec!`,
+const speech = (hacked: boolean): string[] => [
+    hacked
+        ? `Klikl${playerGender() === 'f' ? 'a' : ''} jsi na podvodný odkaz a počítač se zamkl. Nevadí, právě na chybách se člověk učí.`
+        : `Gratuluji, ${playerGender() === 'f' ? 'došla' : 'došel'} jsi až na konec!`,
     'Poznal jsi, že se manipulace může skrývat v chatu, v odkazu i u cizího člověka venku.',
     'Pamatuj: když ti něco nesedí, zastav se, ověř si to a zeptej se někoho, komu věříš.',
-    'Teď se podívej, jak ti to šlo.'
+    'Tímto hra končí. Teď se podívej, jak ti to šlo.'
 ];
-const POPUP_MS = 2600;
+const POPUP_MS = 3200;
 
-// Once the player has finished every task (and the last scene's dialog is dismissed): a "Game completed!" pop-up,
-// then the narrator's closing words, and then the overview of how the player did opens by itself.
+// Story mode ends with the last section (internet) or with the "hack" (the player clicked the scam link). Free play ends when
+// every task is solved, as before.
+const storyMode = () => { try { return localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { return false; } };
+const internetDone = () => !!SECTIONS.find(s => s.id === 'internet')?.ids.every(isTaskDone);
+const finished = () => (storyMode() ? internetDone() || isHacked() : isGameComplete());
+
+// The end: the intro picture with a "Game complete!" pop-up, then the narrator ends the game, and then the page for the pupil
+// / public opens (certificate, worksheet, charts and summary).
 export function GameCompleteModal ()
 {
     const [stage, setStage] = useState<'off' | 'popup' | 'speech'>('off');
     const started = useRef(false);
+    const hacked = useRef(false);
     const page = useRef(0);
 
     useEffect(() => {
         let timer = 0;
         const check = () => {
-            if (started.current || !isGameComplete() || completeShown()) return;
+            if (started.current || !finished() || completeShown()) return;
             // Wait until the dialog of the last scene (its score and explanation) has been dismissed.
-            if (document.querySelector('.story-dialog-box')) { timer = window.setTimeout(check, 800); return; }
+            if (document.querySelector('.story-dialog-box')) { window.clearTimeout(timer); timer = window.setTimeout(check, 800); return; }
             started.current = true;
+            hacked.current = isHacked() && !internetDone();
             EventBus.emit('outro-active', true);
             EventBus.emit('player-freeze', true);
             setStage('popup');
         };
         check();
         window.addEventListener(GAME_COMPLETE_EVENT, check);
-        return () => { window.clearTimeout(timer); window.removeEventListener(GAME_COMPLETE_EVENT, check); };
+        window.addEventListener(TASKS_CHANGED_EVENT, check);
+        const poll = window.setInterval(check, 1500); // also catches the hack, which is stored by another page
+        return () => {
+            window.clearTimeout(timer);
+            window.clearInterval(poll);
+            window.removeEventListener(GAME_COMPLETE_EVENT, check);
+            window.removeEventListener(TASKS_CHANGED_EVENT, check);
+        };
     }, []);
 
-    // Pop-up first, then the narrator.
+    // Picture + pop-up first, then the narrator.
     useEffect(() => {
         if (stage !== 'popup') return;
         const t = window.setTimeout(() => {
             page.current = 0;
-            EventBus.emit('story-dialog-state', { open: true, speaker: 'Vypravěč', text: speech()[0], narrator: 1 });
+            EventBus.emit('story-dialog-state', { open: true, speaker: 'Vypravěč', text: speech(hacked.current)[0], narrator: 1 });
             setStage('speech');
         }, POPUP_MS);
         return () => window.clearTimeout(t);
     }, [stage]);
 
-    // Narrator: "Pokračovat" / Enter (hud-enter), Space and Esc move on; after the last window the overview opens.
+    // Narrator: "Pokračovat" / Enter (hud-enter), Space and Esc move on; after the last window the end page opens.
     useEffect(() => {
         if (stage !== 'speech') return;
         const next = () => {
-            const pages = speech();
+            const pages = speech(hacked.current);
             if (page.current + 1 < pages.length)
             {
                 page.current++;
@@ -73,11 +93,16 @@ export function GameCompleteModal ()
         return () => { EventBus.off('hud-enter', next); window.removeEventListener('keydown', onKey); };
     }, [stage]);
 
-    if (stage !== 'popup') return null;
+    if (stage === 'off') return null;
 
     return (
-        <div className="konec-popup-backdrop">
-            <div className="konec-popup">Game completed!</div>
-        </div>
+        <>
+            <div className="konec-photo"><img src={uvodFoto} alt="" draggable={false} /></div>
+            {stage === 'popup' && (
+                <div className="konec-popup-backdrop konec-popup-backdrop-photo">
+                    <div className="konec-popup">Game complete!</div>
+                </div>
+            )}
+        </>
     );
 }
