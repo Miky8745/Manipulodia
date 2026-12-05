@@ -1671,3 +1671,7 @@ html.scroll-locked, html.scroll-locked body {
 .konec-modal p { margin: 0 0 16px; }
 .konec-modal-btn { display: block; width: 100%; margin: 8px 0 0; padding: 12px; font-family: 'VT323', monospace; font-size: 24px; color: #000; background: #0ec3c9; border: 3px solid #f2f2f2; cursor: pointer; }
 .konec-modal-secondary { color: #f2f2f2; background: #000; }
+
+/* A newly shown instruction blinks to red and back for 3 s (6 x 0.5 s) and ends in its own colour */
+@keyframes nv-blink { 50% { color: #ff3b3b; } }
+.nv-hint { animation: nv-blink 0.5s ease-in-out 6; }
