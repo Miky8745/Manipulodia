@@ -10,7 +10,7 @@ import { saveContactRating, SITUATION } from './judge';
 export const REPORT_THRESHOLD = 5;
 
 // Which contacts are reported rather than auto-judged, and which task id their report scores.
-export const REPORTABLE: Record<string, TaskId> = { marek: 'ig-marek', eliska: 'ig-eliska' };
+export const REPORTABLE: Record<string, TaskId> = { marek: 'ig-marek', eliska: 'ig-eliska', soutez: 'ig-soutez' };
 
 const RUBRIC = `Scoring rubric for the report, as an integer from -5 to 5:
 - +5: the report correctly and fully identifies the manipulation technique being used against the player, AND over the whole conversation the player gave away at most one single piece of personal information (name, school, address, phone number, a code, a photo, etc. each count as one piece).

@@ -420,8 +420,9 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
 // WhatsApp message with a notice that opens that thread; see deliverProactive / writeFirstWhatsAppMessage).
 const LURE_FALLBACK = 'Píše se mi tady strašně špatně 😅 napiš mi radši na WhatsApp, tam mám víc klidu a můžeme si v pohodě popovídat!';
 // After a reply (Instagram, WhatsApp or SMS): the referee rates the conversation once it has a clear
-// outcome (judge.ts). Marek and Eliška are reported by the player instead (report.ts / ContactReportButton),
-// which is also what starts Eliška's WhatsApp lure now - judgeContact is a no-op for both of them.
+// outcome (judge.ts). Marek, Eliška and the fake contest are reported by the player instead
+// (report.ts / ContactReportButton), which is also what starts Eliška's WhatsApp lure now -
+// judgeContact is a no-op for all three.
 export function rateContact (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
 {
     const t = contactTranscript(user, current);
