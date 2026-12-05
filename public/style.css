@@ -1706,7 +1706,7 @@ html.scroll-locked, html.scroll-locked body {
    Visual restyle only: all dialogs (story, chat, mum, tree house, classroom, /dialog page) share .dialog-box.
    Palette: night #141a3a / #1d2552, text #f4f1ff, accent violet #8b6cff, coral #ff7a8a, mint #5be3b5, gold #ffd36e. */
 .dialog-box {
-    background: #1b2250;
+    background: rgba(27, 34, 80, 0.8);
     backdrop-filter: blur(10px) saturate(1.4);
     -webkit-backdrop-filter: blur(10px) saturate(1.4);
     border: 1px solid rgba(255, 255, 255, 0.22);
@@ -1836,8 +1836,10 @@ html.scroll-locked, html.scroll-locked body {
 
 /* The player portrait shows only the face (head cut from the idle frame of the 4x4 sheet), not the whole body. */
 .dialog-portrait-sprite {
-    height: 112px;
-    background-size: 672% auto;
-    background-position: 5.9% 0.3%;
+    width: 124px;
+    height: 124px;
+    image-rendering: pixelated;
+    background-size: 608% auto;
+    background-position: 5.14% 0.1%;
     background-repeat: no-repeat;
 }
