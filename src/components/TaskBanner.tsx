@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EventBus } from '../game/EventBus';
-import { isTaskDone, TASKS_CHANGED_EVENT } from '../ai/progress';
+import { isTaskDone, miniDone, TASKS_CHANGED_EVENT } from '../ai/progress';
 import { SECTIONS } from '../ai/sections';
 import { GAMEMODE_KEY } from '../pages/GamemodePage';
 import { CHALET_PENDING_KEY } from '../game/scenes/playdemo/introStory';
@@ -31,5 +31,14 @@ export function TaskBanner ()
     const current = SECTIONS.find(t => !t.ids.every(isTaskDone));
     if (!storyMode || !visible || outro || miniGame || !current) return null;
 
-    return <div key={current.id} className="task-banner">{current.task}</div>;
+    // The internet task is three steps in a fixed order: Instagram, then WhatsApp, then SMS.
+    let text = current.task;
+    if (current.id === 'internet')
+    {
+        if (!(['ig-eliska', 'ig-soutez', 'ig-marek'] as const).every(isTaskDone)) text = 'Jdi na Instagram na počítači v pokoji';
+        else if (!miniDone('whatsapp')) text = 'Jdi na WhatsApp na počítači v pokoji';
+        else text = 'Jdi na SMS na počítači v pokoji';
+    }
+
+    return <div key={`${current.id}-${text}`} className="task-banner">{text}</div>;
 }
