@@ -1,5 +1,7 @@
 // Remembers who is playing (žák / veřejnost) so a platform restart can return to
 // the character picker of the right role.
+import { withBase } from './basePath';
+
 export type Role = 'zaci' | 'verejnost';
 
 const ROLE_KEY = 'manipulodia-role';
@@ -25,11 +27,11 @@ export function restartPlatform ()
     const nick = localStorage.getItem(NICK_KEY) ?? '';
     localStorage.clear();
     sessionStorage.clear();
-    if (!role) { window.location.href = '/welcome'; return; }
+    if (!role) { window.location.href = withBase('/welcome'); return; }
     localStorage.setItem(ROLE_KEY, role);
     localStorage.setItem(NICK_KEY, nick);
     const q = nick ? `?${new URLSearchParams({ prezdivka: nick }).toString()}` : '';
-    window.location.href = `/${role}/postava${q}`;
+    window.location.href = withBase(`/${role}/postava${q}`);
 }
 
 // The nickname travels in the URL (?prezdivka=) only between the entry screens and /play. Every other page

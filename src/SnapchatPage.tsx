@@ -4,12 +4,13 @@ import { mediaUrl, fallbackGradient, creditFor } from './instagram/media';
 import { playerCharacter } from './apps/player';
 import { addressPrefix } from './ai/nick';
 import { PersonAvatar } from './apps/PersonAvatar';
+import { withBase } from './basePath';
 import './snapchat/snapchat.css';
 
 const DONE_KEY = 'snap-done-v1';
 const loadDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '{}'); } catch { return {}; } };
 const GUIDE_KEY = 'snap-guide-seen-v1';
-const backToRoom = () => { window.location.href = `/play?postava=${playerCharacter().id}&bed=1`; };
+const backToRoom = () => { window.location.href = withBase(`/play?postava=${playerCharacter().id}&bed=1`); };
 
 // Snapchat mini task opened at the bed: investigate the snaps of a new contact (Eliška or Marek), flag the warning
 // signs, decide who is really behind the account and what to do about it. Enter presses the highlighted button.
