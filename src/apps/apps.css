@@ -2,11 +2,15 @@
 .app-window { position: relative; width: min(520px, 100%); height: 100vh; display: flex; flex-direction: column; background: #fff; color: #262626; overflow: hidden; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; }
 .app-header { display: flex; align-items: center; justify-content: space-between; height: 44px; padding: 0 14px; flex: none; background: #f3f3f3; border-bottom: 1px solid #ddd; }
 .app-header button { background: none; border: 0; font-size: 14px; cursor: pointer; color: inherit; }
-.app-back-pc { min-width: 90px; text-align: left; }
+.app-back-pc { min-width: 90px; text-align: left; background: #0a84ff; color: #fff; font-weight: 600; border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.28); transition: background 0.15s ease, transform 0.1s ease; }
+.app-back-pc:hover { background: #0071e3; }
+.app-back-pc:active { transform: scale(0.96); }
 .app-body { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
 .app-muted { color: #8e8e8e; font-size: 12px; }
 .app-credit { color: #8e8e8e; font-size: 10px; margin: 4px 0 0; }
-.app-back { background: none; border: 0; color: #0a84ff; cursor: pointer; font-size: 14px; padding: 8px 12px; text-align: left; }
+.app-back { background: #0a84ff; border: 0; color: #fff; font-weight: 600; cursor: pointer; font-size: 14px; padding: 8px 14px; text-align: left; border-radius: 999px; box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.28); transition: background 0.15s ease, transform 0.1s ease; }
+.app-back:hover { background: #0071e3; }
+.app-back:active { transform: scale(0.96); }
 .app-avatar { border-radius: 50%; flex: none; background-color: #efefef; background-position: 0 0; border: 2px solid #fff; box-sizing: content-box; }
 .app-avatar-initials { color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 .app-body img { max-width: 100%; }

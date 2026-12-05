@@ -78,3 +78,31 @@
 
 
 
+
+/* "← Zpět na PC": a clearly visible, easy-to-hit button (blue pill with white text, readable on light and dark headers). */
+.ig-back.ig-back-pc {
+    background: #0a84ff;
+    color: #fff;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: 999px;
+    box-shadow: 0 0 0 2px rgba(10, 132, 255, 0.28);
+    transition: background 0.15s ease, transform 0.1s ease;
+}
+.ig-back.ig-back-pc:hover { background: #0071e3; }
+.ig-back.ig-back-pc:active { transform: scale(0.96); }
+
+/* Heart in the header: opens the follow requests. */
+.ig-heart-button { position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: flex; }
+.ig-heart-badge { position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #ed4956; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.ig-req-list { display: flex; flex-direction: column; }
+.ig-req-title { padding: 14px 16px 6px; font-size: 14px; font-weight: 700; }
+.ig-req-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
+.ig-req-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.ig-req-text span, .ig-req-text small { color: #8e8e8e; font-size: 12px; }
+.ig-req-actions { display: flex; gap: 6px; flex: none; }
+.ig-req-actions button { border: 0; border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.ig-req-confirm { background: #0095f6; color: #fff; }
+.ig-req-confirm:hover { background: #1877f2; }
+.ig-req-delete { background: #efefef; color: #262626; }
+.ig-req-delete:hover { background: #dbdbdb; }
