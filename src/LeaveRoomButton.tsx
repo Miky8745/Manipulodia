@@ -25,7 +25,7 @@ export function LeaveRoomButton ()
 
     return (
         <button className="leave-room-button" onClick={() => EventBus.emit('leave-room-request')}>
-            Odejít
+            Opustit dům
         </button>
     );
 }
