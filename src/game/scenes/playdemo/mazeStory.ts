@@ -10,6 +10,17 @@ const key = (n: number) => `strejda-${n}`;
 const SEQUENCE = [1, 2, 3, 2];
 const FRAME_MS = 750;
 
+// The strejda pictures are portrait-ish photos, much taller relative to their width than the game
+// canvas - covering the canvas (scaling both axes by the same factor so nothing stretches) would
+// mean cropping off a third of his height, head included. Fitting him whole instead (letterboxed
+// on the sides, over the backdrop that's already there) loses nothing of the picture.
+const fitContain = (image: Phaser.GameObjects.Image, width: number, height: number) =>
+{
+    const scale = Math.min(width / image.width, height / image.height);
+    image.setPosition(width / 2, height / 2);
+    image.setDisplaySize(image.width * scale, image.height * scale);
+};
+
 export function preloadMazeStory (scene: Scene)
 {
     for (const n of [1, 2, 3])
@@ -122,7 +133,7 @@ export class MazeStory
     private delta = 0;
     private atBench = false;
 
-    constructor (private scene: Scene, _label: () => string, _characterId: () => string, private getPlayer: () => Phaser.GameObjects.Sprite)
+    constructor (private scene: Scene, _label: () => string, _characterId: () => string)
     {
         const onChoice = (i: number) => this.choose(i);
         EventBus.on('story-dialog-choice', onChoice);
@@ -150,12 +161,16 @@ export class MazeStory
     {
         const frames = SEQUENCE.filter(n => this.scene.textures.exists(key(n)));
         this.step = 'seq';
+        const { width, height } = this.scene.scale;
         if (frames.length)
         {
-            // The uncle stands in the maze next to the player, as tall as the player's character (no full-screen picture).
-            const image = this.scene.add.image(0, 0, key(frames[0])).setOrigin(0.5, 1);
-            this.placeUncle(image);
-            this.view = this.scene.add.container(0, 0, [image]).setDepth(this.getPlayer().depth + 0.001);
+            // Fully opaque: with the picture now letterboxed (pillarboxed) instead of filling the
+            // screen, a translucent backdrop would let the game show through at the sides next to
+            // an otherwise-solid photo, which looks wrong.
+            const backdrop = this.scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, 1);
+            const image = this.scene.add.image(width / 2, height / 2, key(frames[0]));
+            fitContain(image, width, height);
+            this.view = this.scene.add.container(0, 0, [backdrop, image]).setDepth(900);
             this.sprite = image;
         }
         let i = 0;
@@ -164,24 +179,12 @@ export class MazeStory
             if (i < frames.length)
             {
                 this.sprite?.setTexture(key(frames[i]));
-                if (this.sprite) this.placeUncle(this.sprite);
+                if (this.sprite) fitContain(this.sprite, width, height);
                 this.timer = this.scene.time.delayedCall(FRAME_MS, next);
             }
             else this.talk();
         };
         this.timer = this.scene.time.delayedCall(FRAME_MS, next);
-    }
-
-    // Same height as the player, feet on the same line, standing just left of the player (right of him when there is no room).
-    private placeUncle (image: Phaser.GameObjects.Image)
-    {
-        const player = this.getPlayer();
-        const h = player.displayHeight;
-        image.setScale(h / image.height);
-        const feetY = player.y + h / 2;
-        const gap = image.displayWidth / 2 + player.displayWidth / 2;
-        const x = player.x - gap >= image.displayWidth / 2 ? player.x - gap : player.x + gap;
-        image.setPosition(x, feetY);
     }
 
     private talk ()
