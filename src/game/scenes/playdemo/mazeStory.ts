@@ -2,10 +2,10 @@ import { Scene } from 'phaser';
 import { EventBus } from '../../EventBus';
 import { markMini, miniDone, playerGender } from '../progressBridge';
 
-// Pictures of the uncle ("strejda") met at the bench in the maze: put strejda1.jpg, strejda2.jpg, strejda3.jpg into
+// Pictures of the uncle ("strejda") met at the bench in the maze: put strejda1.jpg / strejda-1.jpg, 2 and 3 into
 // src/sprites/story/labyrint/ (png / jpeg work too). Missing pictures are simply skipped.
 const urls = import.meta.glob('/src/sprites/story/labyrint/strejda*.{jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const frameUrl = (n: number) => Object.entries(urls).find(([file]) => new RegExp(`strejda${n}\\.`, 'i').test(file))?.[1];
+const frameUrl = (n: number) => Object.entries(urls).find(([file]) => new RegExp(`strejda[-_ ]?${n}\\.`, 'i').test(file))?.[1];
 const key = (n: number) => `strejda-${n}`;
 const SEQUENCE = [1, 2, 3, 2];
 const FRAME_MS = 750;
