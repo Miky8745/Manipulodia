@@ -13,7 +13,7 @@ const NICK_KEY = 'manipulodia-prezdivka';
 const HEARTBEAT_MS = 10000;
 
 // Must match TOTAL_TASKS on the server.
-export type TaskId = 'park' | 'trida' | 'snap-eliska' | 'snap-marek' | 'odkaz' | 'ig-eliska' | 'ig-soutez' | 'ig-marek';
+export type TaskId = 'park' | 'trida' | 'snap-eliska' | 'snap-marek' | 'odkaz' | 'ig-eliska' | 'ig-soutez' | 'ig-marek' | 'labyrint' | 'kralikarna' | 'strom';
 
 interface TaskResult { points: number; max: number; note: string }
 
@@ -26,6 +26,9 @@ const TASK_TITLES: Record<TaskId, string> = {
     odkaz: 'Podvodný odkaz v SMS',
     'ig-eliska': 'Instagram: nový kontakt Eliška',
     'ig-soutez': 'Instagram: výherní soutěž',
+    labyrint: 'Cizí strejda v labyrintu',
+    kralikarna: 'Babička v králíkárně',
+    strom: 'Stromový dům: mamka Elišky',
     'ig-marek': 'Instagram: spolužák Marek'
 };
 const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];

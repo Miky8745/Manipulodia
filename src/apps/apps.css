@@ -85,6 +85,7 @@
 .wa-chat-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #f0f2f5; border-bottom: 1px solid #ddd; flex: none; }
 .wa-chat-head div { display: flex; flex-direction: column; line-height: 1.2; }
 .wa-chat-head small { color: #667781; }
+.wa-chat-head .report-flag-btn { margin-left: auto; }
 .wa-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .wa-bubble { max-width: 78%; padding: 7px 10px; border-radius: 8px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 1px rgba(0,0,0,.13); }
 .wa-bubble.them { align-self: flex-start; background: #fff; }

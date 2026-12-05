@@ -1,8 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTypeToFocus } from '../apps/useTypeToFocus';
 import { ContactRatingCard } from './ContactRatingCard';
+import { ContactReportButton } from './ContactReportButton';
+import { REPORTABLE } from '../instagram/report';
 import { chatEnded } from '../instagram/judge';
-import { DM_USERS, type DmUser, type useDmThreads } from '../instagram/dm';
+import { DM_USERS as ALL_DM_USERS, isOnInstagram, type DmUser, type Gender, type useDmThreads } from '../instagram/dm';
+
+// Marek and the fake contest don't DM on Instagram (they live on WhatsApp / SMS instead - see dm.ts).
+const DM_USERS = ALL_DM_USERS.filter(u => isOnInstagram(u.id));
 
 export function DmAvatar ({ user, size }: { user: DmUser; size: number })
 {
@@ -14,7 +19,7 @@ export function DmAvatar ({ user, size }: { user: DmUser; size: number })
     );
 }
 
-export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnType<typeof useDmThreads>; onClose: () => void; initialId?: string | null })
+export function MessagesView ({ dm, player, onClose, initialId = null }: { dm: ReturnType<typeof useDmThreads>; player: Gender; onClose: () => void; initialId?: string | null })
 {
     const [openId, setOpenId] = useState<string | null>(initialId && DM_USERS.some(u => u.id === initialId) ? initialId : null);
     const [input, setInput] = useState('');
@@ -73,7 +78,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
             <header className="ig-header">
                 <button className="ig-back ig-back-pc" onClick={() => setOpenId(null)}>←</button>
                 <span className="ig-dm-title"><DmAvatar user={active} size={28} /><span><b>{active.name}</b><small>{active.handle}</small></span></span>
-                <span style={{ width: 20 }} />
+                {REPORTABLE[active.id] ? <ContactReportButton user={active} player={player} /> : <span style={{ width: 20 }} />}
             </header>
             <div className="ig-dm-thread">
                 <div className="ig-dm-intro"><DmAvatar user={active} size={72} /><b>{active.name}</b><small>{active.handle} · Nový uživatel</small></div>

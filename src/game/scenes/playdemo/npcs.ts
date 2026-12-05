@@ -25,11 +25,15 @@ const STOP_MS: [number, number] = [8000, 15000];
 const ARRIVE_DISTANCE = 6;
 const CELL = 6;   // A* grid cell size in pixels (paths can be thin, so keep it small)
 
-// Alzak NPCs play their jingle from their own position. It never reaches full volume and dies off
-// sharply with distance, so it's inaudible once the player is more than two character-heights away.
-const ALZA_VOLUME = 0.5;
+// Alzak NPCs play their jingles from their own position. Each dies off sharply with distance, so
+// it's inaudible once the player is more than two character-heights away. alza2 plays first, at
+// full volume; alza plays second, capped at half.
 const ALZA_RANGE_HEIGHTS = 2;
 const ALZA_FALLOFF_POWER = 4;
+// [alza2, alza] peak volumes, matching the sounds/play order below.
+const ALZA_PEAK_VOLUMES: [number, number] = [1, 0.5];
+// They alternate between the two jingles, with this much silence between each.
+const ALZA_SILENCE_MS = 4000;
 
 type Facing = 'down' | 'up' | 'left';
 
@@ -46,14 +50,20 @@ interface Npc
     travelMs: number;
     // Index in stopAreas of the area the NPC last rested in / is heading to (so the next one is a different one).
     area: number;
-    // Only set on 'alzak' NPCs - their looping jingle, never the player's.
-    sound?: Phaser.Sound.WebAudioSound;
+    // Only set on 'alzak' NPCs - [alza2, alza], alternated with ALZA_SILENCE_MS of silence between them.
+    alzaSounds?: [Phaser.Sound.WebAudioSound, Phaser.Sound.WebAudioSound];
+    alzaCycleTimer?: Phaser.Time.TimerEvent;
+    alzaIndex: 0 | 1;
+    // Whether the alza loop is currently meant to be running (guards setActive, called every
+    // frame, from restarting it mid-cycle during the silent gap when neither sound isPlaying).
+    alzaRunning: boolean;
 }
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
 
 // 1-3 random NPC characters (never the one the player picked) wander the street and now and then
-// pause in one of the npc_street areas. They only exist on the main map (outside the house / classroom).
+// pause in one of the npc_street areas. Alzak is always one of them (unless the player picked him).
+// They only exist on the main map (outside the house / classroom).
 export class NpcManager
 {
     private npcs: Npc[] = [];
@@ -66,23 +76,65 @@ export class NpcManager
     create ()
     {
         this.buildGrid();
-        const pool = CHARACTER_ORDER.filter(c => c !== this.host.playerCharacter);
-        const count = Math.min(pool.length, MIN_NPCS + Math.floor(Math.random() * (MAX_NPCS - MIN_NPCS + 1)));
+        // Alzak always wanders the map (unless the player picked him, in which case a second
+        // copy would just be a clone of the player - so he follows the normal random pick then).
+        const playerIsAlzak = this.host.playerCharacter === 'alzak';
+        const pool = CHARACTER_ORDER.filter(c => c !== this.host.playerCharacter && c !== 'alzak');
+        const available = pool.length + (playerIsAlzak ? 0 : 1);
+        const count = Math.min(available, MIN_NPCS + Math.floor(Math.random() * (MAX_NPCS - MIN_NPCS + 1)));
+        const characters: Character[] = playerIsAlzak ? [] : ['alzak'];
+        while (characters.length < count) characters.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
 
-        for (let i = 0; i < count; i++)
+        for (const character of characters)
         {
-            const character = pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
             const sprite = this.host.scene.add.sprite(0, 0, character, 0);
             sprite.setScale(this.host.targetHeight / CONTENT_HEIGHT[character]);
-            const npc: Npc = { path: [], sprite, character, facing: 'down', target: null, waitMs: 0, travelMs: 0, area: -1 };
+            const npc: Npc = { path: [], sprite, character, facing: 'down', target: null, waitMs: 0, travelMs: 0, area: -1, alzaIndex: 0, alzaRunning: false };
             if (character === 'alzak')
             {
-                npc.sound = this.host.scene.sound.add('alza-sfx', { loop: true, volume: 0 }) as Phaser.Sound.WebAudioSound;
-                npc.sound.play();
+                const sounds: [Phaser.Sound.WebAudioSound, Phaser.Sound.WebAudioSound] = [
+                    this.host.scene.sound.add('alza2-sfx', { volume: 0 }) as Phaser.Sound.WebAudioSound,
+                    this.host.scene.sound.add('alza-sfx', { volume: 0 }) as Phaser.Sound.WebAudioSound
+                ];
+                npc.alzaSounds = sounds;
+                // A single persistent listener per sound (not re-added each cycle), so repeated
+                // start/stop never stacks duplicate callbacks.
+                const onComplete = () => this.onAlzaComplete(npc);
+                sounds[0].on('complete', onComplete);
+                sounds[1].on('complete', onComplete);
+                this.startAlzaCycle(npc);
             }
             this.placeRandomly(npc);
             this.npcs.push(npc);
         }
+    }
+
+    // Starts (or resumes) the alza2 -> silence -> alza -> silence -> ... loop from npc.alzaIndex.
+    // No-op if already running, so callers don't need to worry about double-starting it.
+    private startAlzaCycle (npc: Npc)
+    {
+        if (npc.alzaRunning) return;
+        npc.alzaRunning = true;
+        npc.alzaSounds![npc.alzaIndex].play();
+    }
+
+    // Fires when either jingle finishes playing out on its own (never from a manual .stop()).
+    private onAlzaComplete (npc: Npc)
+    {
+        if (!npc.alzaRunning) return;
+        npc.alzaCycleTimer = this.host.scene.time.delayedCall(ALZA_SILENCE_MS, () => {
+            if (!npc.alzaRunning) return;
+            npc.alzaIndex = npc.alzaIndex === 0 ? 1 : 0;
+            npc.alzaSounds![npc.alzaIndex].play();
+        });
+    }
+
+    private stopAlzaCycle (npc: Npc)
+    {
+        npc.alzaRunning = false;
+        npc.alzaCycleTimer?.remove();
+        npc.alzaCycleTimer = undefined;
+        npc.alzaSounds!.forEach(s => s.stop());
     }
 
     setActive (active: boolean)
@@ -91,10 +143,10 @@ export class NpcManager
         {
             npc.sprite.setVisible(active);
             if (!active) npc.sprite.anims.stop();
-            if (npc.sound)
+            if (npc.alzaSounds)
             {
-                if (active) { if (!npc.sound.isPlaying) npc.sound.play(); }
-                else npc.sound.stop();
+                if (active) this.startAlzaCycle(npc);
+                else this.stopAlzaCycle(npc);
             }
         }
     }
@@ -107,7 +159,7 @@ export class NpcManager
             this.step(npc, deltaMs);
             // Whoever is lower on the screen is in front.
             npc.sprite.setDepth(npc.sprite.y < player.y ? -1 : 1);
-            if (npc.sound) this.updateAlzaVolume(npc, player);
+            if (npc.alzaSounds) this.updateAlzaVolume(npc, player);
         }
     }
 
@@ -116,7 +168,8 @@ export class NpcManager
         const distance = Math.hypot(npc.sprite.x - player.x, npc.sprite.y - player.y);
         const range = this.host.targetHeight * ALZA_RANGE_HEIGHTS;
         const t = Math.min(1, Math.max(0, 1 - distance / range));
-        npc.sound!.setVolume(ALZA_VOLUME * Math.pow(t, ALZA_FALLOFF_POWER));
+        const falloff = Math.pow(t, ALZA_FALLOFF_POWER);
+        npc.alzaSounds!.forEach((s, i) => s.setVolume(ALZA_PEAK_VOLUMES[i] * falloff));
     }
 
     private placeRandomly (npc: Npc)
