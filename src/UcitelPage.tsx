@@ -36,8 +36,8 @@ function UcitelPage()
 
     return (
         <div id="app" className="ucitel-bg">
-            <div className="ucitel-panel">
-                <h1 className="ucitel-title">Manipulodia</h1>
+            <div className="ucitel-panel ucitel-panel-wide">
+                <h1 className="ucitel-title">Manipulodia - učitelé</h1>
 
                 <label className="ucitel-label">Kategorie</label>
                 <div className="ucitel-kategorie">

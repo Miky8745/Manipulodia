@@ -11,6 +11,7 @@ import { NotificationBar } from './notify/NotificationBar';
 import { useIncomingMessages } from './notify/useIncomingMessages';
 import { playerCharacter } from './apps/player';
 import { clearHacked } from './hack';
+import { currentNick } from './session';
 
 function PlayPage()
 {
@@ -59,7 +60,7 @@ function PlayPage()
 
             clearHacked(); // restarting from scratch also unlocks a hacked PC
             const params = new URLSearchParams({ postava: playerCharacter().id });
-            const prezdivka = new URLSearchParams(window.location.search).get('prezdivka');
+            const prezdivka = currentNick();
             if (prezdivka) params.set('prezdivka', prezdivka);
             window.location.href = `/play?${params.toString()}`;
         };
