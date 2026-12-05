@@ -1569,6 +1569,17 @@ html.scroll-locked, html.scroll-locked body {
 .nv-map { position: relative; flex: 1 1 60%; min-width: 0; overflow: hidden; background: #1a1f36; border: 4px solid #f2f2f2; }
 .nv-map-img { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; will-change: transform; }
 .nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
+.nv-arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 20px solid #0ec3c9;
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+    z-index: 4;
+}
 .nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
 .nv-pad { display: none; align-self: center; gap: 8px; }
@@ -1582,23 +1593,17 @@ html.scroll-locked, html.scroll-locked body {
 .nv-head .ucitel-title { margin: 0; }
 .nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
 
-/* On a portrait phone the 80vw/80vh box with a 60/40 side-by-side split left both
-   the map and the instructions too narrow to use, with desktop-sized (36px/26px)
-   text overflowing the panel. Stack map-over-controls instead and shrink the
-   type to fit; landscape phones/tablets keep the side-by-side layout, which
-   already has the width for it. */
+/* On a coarse-pointer phone, #app.play-app (see that rule above) rotates the
+   whole tutorial 90deg so it renders as landscape even though the device is
+   held in portrait — same "force landscape" trick /play uses. Its on-screen
+   box has vh as its width and vw as its height, so .nv-window's 80vw/80vh
+   sizing is swapped here to match (mirrors useStageFit); the side-by-side
+   split layout is kept as-is since the rotated box is landscape-shaped,
+   same as it already is for real landscape phones/tablets. */
 @media (pointer: coarse) and (orientation: portrait) {
-    .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
-    .nv-split { flex-direction: column; gap: 8px; }
-    .nv-map { flex: 1 1 auto; min-height: 0; }
-    .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
-    .nv-head .ucitel-title { font-size: 15px; }
-    .nv-hint { margin-top: 4px; font-size: 16px; line-height: 1.2; }
-    .nv-legend h2 { font-size: 18px; }
-    .nv-legend ul, .nv-legend li { font-size: 14px; }
-    .nv-pad-btn { min-width: 44px; padding: 8px; }
-    .ucitel-panel .nv-click-btn { font-size: 18px; padding: 6px 10px; bottom: 8px; }
-    .nv-edit-label { font-size: 11px; }
+    .nv-window { width: calc(var(--app-100vh, 100vh) * 0.6); height: 60vw; }
+    .nv-map { flex: 1 1 45%; }
+    .nv-side { flex: 1 1 55%; }
 }
 
 

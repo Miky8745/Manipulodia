@@ -31,6 +31,10 @@ interface Box { x: number, y: number, w: number, h: number }
 
 const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+// Pulls each box `factor` of the way from `anchor` toward itself (0 = at the anchor, 1 = unchanged), keeping its size.
+const moveCloser = (boxes: Box[], anchor: { x: number, y: number }, factor: number): Box[] =>
+    boxes.map(b => ({ x: anchor.x + (b.x - anchor.x) * factor, y: anchor.y + (b.y - anchor.y) * factor, w: b.w, h: b.h }));
+
 const MOVE_KEYS: Record<string, [number, number]> = {
     w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0]
 };
@@ -45,6 +49,17 @@ function NavodPage ()
     const CHAR_W = charW;
     const cx0 = () => Math.max(0, Math.min(Math.max(0, MAP_W - viewSize.current.w), START.x - viewSize.current.w / 2));
     const cy0 = () => Math.max(0, Math.min(Math.max(0, MAP_H - viewSize.current.h), START.y - viewSize.current.h / 2));
+    // Mobile (the forced-rotation layout) has a much smaller camera window, too small to also
+    // show the waiting character at its real spot. Instead of zooming the whole map out, just
+    // move the character (and the area that reveals "Kliknout") closer to the spawn point.
+    const [isMobile, setIsMobile] = useState(() => window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches);
+    useEffect(() => {
+        const mq = window.matchMedia('(pointer: coarse) and (orientation: portrait)');
+        const update = () => setIsMobile(mq.matches);
+        mq.addEventListener('change', update);
+        return () => mq.removeEventListener('change', update);
+    }, []);
+    const targetBoxes = isMobile ? moveCloser(LOADED_TARGET, START, 0.35) : LOADED_TARGET;
 
     const viewRef = useRef<HTMLDivElement>(null);
     const [view, setView] = useState({ w: 600, h: 500 });
@@ -64,14 +79,14 @@ function NavodPage ()
     // Luďa waits for a girl, Nicol for a boy; they stand in the bottom corner of the target area.
     const npc = CHARACTERS.find(c => c.id === (postava.gender === 'f' ? 'luda' : 'nicol')) ?? CHARACTERS[0];
     const npcW = Math.round(CHAR_H * npc.aspect);
-    const t0 = LOADED_TARGET[0];
+    const t0 = targetBoxes[0];
     const npcSpot = t0 ? { x: t0.x + t0.w - npcW / 2, y: t0.y + t0.h } : null;
     const [vyzkouseno, setVyzkouseno] = useState(false);
     const [editing, setEditing] = useState(false);
     const [boxes, setBoxes] = useState<Box[]>(LOADED_BOXES);
     boxesRef.current = boxes;
     // Second, separate layer: the area (navod_target.txt) that reveals the "Kliknout" button. T switches the edited layer.
-    const [targets, setTargets] = useState<Box[]>(LOADED_TARGET);
+    const [targets, setTargets] = useState<Box[]>(targetBoxes);
     const [layer, setLayer] = useState<'borders' | 'target'>('borders');
     const active = layer === 'borders' ? boxes : targets;
     const setActive = layer === 'borders' ? setBoxes : setTargets;
@@ -215,8 +230,8 @@ function NavodPage ()
     };
 
     // Static camera: a fixed cut-out of the un-scaled map around the start point; the player moves, not the map.
-    const camX = Math.max(0, Math.min(Math.max(0, MAP_W - view.w), START.x - view.w / 2));
-    const camY = Math.max(0, Math.min(Math.max(0, MAP_H - view.h), START.y - view.h / 2));
+    const camX = cx0();
+    const camY = cy0();
 
     // The feet are inside the target area. Without any target defined the button is always there, so the guide can't dead-end.
     const atTarget = targets.length === 0 || targets.some(bx => pos.x >= bx.x && pos.x <= bx.x + bx.w && pos.y >= bx.y && pos.y <= bx.y + bx.h);
@@ -242,8 +257,13 @@ function NavodPage ()
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
     const col = anim.moving ? Math.floor(performance.now() / 125) % 4 : 0;
 
+    // Points from the player's head toward the waiting character, so it's easy to find on the map.
+    const arrowFrom = { x: pos.x, y: pos.y - CHAR_H * 0.6 };
+    const arrowAngle = npcSpot ? Math.atan2(npcSpot.y - arrowFrom.y, npcSpot.x - arrowFrom.x) * 180 / Math.PI : 0;
+    const ARROW_DIST = 60;
+
     return (
-        <div id="app" className="ucitel-bg nv-bg">
+        <div id="app" className="ucitel-bg nv-bg play-app">
             <div className="ucitel-panel nv-window">
                 <div className="nv-split">
                     <div
@@ -278,6 +298,16 @@ function NavodPage ()
                                     transform: anim.flip ? 'scaleX(-1)' : undefined
                                 }}
                             />
+                            {npcSpot && !dosahl && (
+                                <div
+                                    className="nv-arrow"
+                                    style={{
+                                        left: arrowFrom.x + Math.cos(arrowAngle * Math.PI / 180) * ARROW_DIST,
+                                        top: arrowFrom.y + Math.sin(arrowAngle * Math.PI / 180) * ARROW_DIST,
+                                        transform: `translate(-50%, -50%) rotate(${arrowAngle}deg)`
+                                    }}
+                                />
+                            )}
                             {editing && boxes.map((bx, i) => <div key={i} className={`nv-box ${layer === 'borders' ? '' : 'nv-box-dim'}`} style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }} />)}
                             {editing && targets.map((bx, i) => <div key={`t${i}`} className={`nv-box nv-box-target ${layer === 'target' ? '' : 'nv-box-dim'}`} style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }} />)}
                             {editing && drag && (
