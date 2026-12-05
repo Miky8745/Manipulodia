@@ -21,7 +21,7 @@ function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): s
     return lines;
 }
 
-function drawCertificate (name: string, gender: 'm' | 'f', school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
+function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
 {
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -42,7 +42,8 @@ function drawCertificate (name: string, gender: 'm' | 'f', school: string, secti
 
     ctx.fillStyle = INK;
     ctx.font = 'bold 66px Georgia, serif';
-    const headline = gender === 'f' ? 'Úspěšně se bránila manipulaci' : 'Úspěšně se bránil manipulaci';
+    // The wording is the same for everyone, so the past tense is written with both endings.
+    const headline = 'Úspěšně se bránil/a manipulaci';
     ctx.fillText(headline, W / 2, 310);
 
     ctx.font = 'bold 80px Georgia, serif';
