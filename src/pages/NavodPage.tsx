@@ -336,7 +336,7 @@ function NavodPage ()
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Postavou pohybuješ pomocí kláves W A S D, nebo pomocí joysticku.</p>
-                                    <p className="nv-hint nv-task">Zajdi za postavou v pravém dolním rohu.</p>
+                                    <p className="nv-hint nv-task">Zajdi za postavou v pravo.</p>
                                 </>
                             )}
                             {(dosahl || vyzkouseno) && <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>}
