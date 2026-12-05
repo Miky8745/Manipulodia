@@ -20,7 +20,8 @@ import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
-import { unreadSmsCount, isHacked, currentNick } from '../smsBridge';
+import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL } from './playdemo/momChat';
+import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -81,6 +82,7 @@ export class PlayDemo extends Scene
     private story!: StorySequence;
     private cat!: CatInteraction;
     private npcs!: NpcManager;
+    private mom!: MomChat;
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -99,6 +101,7 @@ export class PlayDemo extends Scene
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
         this.load.image('tree-background', treeBackgroundUrl);
+        this.load.image(MOM_TEXTURE, MOM_TEXTURE_URL);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
@@ -188,6 +191,19 @@ export class PlayDemo extends Scene
             characterLabel: () => this.characterLabel(),
             characterId: () => this.character,
             setCatButtonVisible: visible => this.cat.setVisible(visible)
+        });
+        this.mom = new MomChat({
+            bus: EventBus,
+            playerGender: () => playerGender(),
+            scene: this,
+            getPlayer: () => this.player,
+            toScreenCoords: (x, y) => this.toScreenCoords(x, y),
+            characterLabel: () => this.characterLabel(),
+            characterId: () => this.character,
+            resetPlayerToIdle: () => {
+                this.player.anims.stop();
+                this.player.setTexture(this.character, this.idleFrame());
+            }
         });
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
@@ -459,6 +475,7 @@ export class PlayDemo extends Scene
         const start = this.toScreenCoords(780, 640);
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER);
         this.applyCharacterScale();
+        this.mom.show();
         // No "Opustit dům" button here: the way out is down the ladder.
         EventBus.emit('room-state', false);
     }
@@ -479,6 +496,7 @@ export class PlayDemo extends Scene
     {
         const exitBox = this.inClass ? this.classEntry : this.roomTrigger;
         const fromTree = this.inTree;
+        this.mom.hide();
         this.inClass = false;
         this.inTree = false;
         this.inRoom = false;
@@ -684,7 +702,7 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active)
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active)
         {
             if (this.walkingSound.isPlaying) this.walkingSound.stop();
             return;
@@ -773,6 +791,7 @@ export class PlayDemo extends Scene
 
         if (this.inTree)
         {
+            this.mom.update();
             const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
             if (this.treeExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
             {
