@@ -18,11 +18,45 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
         normalizeTrida(new URLSearchParams(window.location.search).get('trida') ?? localStorage.getItem(TRIDA_KEY) ?? ''));
     const [skenuji, setSkenuji] = useState(false);
     const [odesilam, setOdesilam] = useState(false);
+    // Students first enter the class PIN, then (once the class is verified) their nickname.
+    const [pinOk, setPinOk] = useState(false);
+
+    const overPin = async (kod: string = trida) => {
+        if (kod === '')
+        {
+            setChyba('Zadej kód třídy nebo naskenuj QR kód.');
+            return;
+        }
+
+        setOdesilam(true);
+        try
+        {
+            const res = await apiFetch(`/api/classes/${encodeURIComponent(kod)}`);
+            if (res.status === 404)
+            {
+                setChyba('Třída s tímto kódem neexistuje.');
+                return;
+            }
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            setTrida(kod);
+            setChyba(null);
+            setPinOk(true);
+        }
+        catch
+        {
+            setChyba('Nepodařilo se ověřit třídu. Zkus to prosím znovu.');
+        }
+        finally
+        {
+            setOdesilam(false);
+        }
+    };
 
     const naskenovano = useCallback((kod: string) => {
         setTrida(kod);
         setSkenuji(false);
         setChyba(null);
+        overPin(kod);
     }, []);
 
     const start = async () => {
@@ -78,31 +112,16 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
         window.location.href = withBase(`${basePath}/postava?${params.toString()}`);
     };
 
+    const zadavamPin = jeZak && !pinOk;
+
     return (
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel ucitel-panel-wide">
-                <h1 className="ucitel-title">Manipulodia - {basePath === '/zaci' ? 'žáci' : 'veřejnost'}</h1>
+                <h1 className="ucitel-title">Manipulodia - {jeZak ? 'žáci' : 'veřejnost'}</h1>
 
-                <label className="ucitel-label" htmlFor="verejnost-prezdivka">Přezdívka</label>
-                <input
-                    id="verejnost-prezdivka"
-                    className="ucitel-input"
-                    type="text"
-                    placeholder="Zadej svou přezdívku"
-                    maxLength={30}
-                    value={prezdivka}
-                    onChange={(e) => {
-                        setPrezdivka(e.target.value);
-                        setChyba(null);
-                    }}
-                    onKeyDown={(e) => {
-                        if (e.key === 'Enter') start();
-                    }}
-                />
-
-                {jeZak && (
+                {zadavamPin ? (
                     <>
-                        <label className="ucitel-label" htmlFor="zaci-trida">Kód třídy</label>
+                        <label className="ucitel-label" htmlFor="zaci-trida">Kód třídy (PIN)</label>
                         <input
                             id="zaci-trida"
                             className="ucitel-input"
@@ -116,7 +135,7 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
                                 setChyba(null);
                             }}
                             onKeyDown={(e) => {
-                                if (e.key === 'Enter') start();
+                                if (e.key === 'Enter') overPin();
                             }}
                         />
                         {canScanQr && !skenuji && (
@@ -126,11 +145,36 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
                         )}
                         {skenuji && <TridaScanner onCode={naskenovano} onClose={() => setSkenuji(false)} />}
                     </>
+                ) : (
+                    <>
+                        {jeZak && <p className="ucitel-label">Třída: {trida}</p>}
+                        <label className="ucitel-label" htmlFor="verejnost-prezdivka">Přezdívka</label>
+                        <input
+                            id="verejnost-prezdivka"
+                            className="ucitel-input"
+                            type="text"
+                            placeholder="Zadej svou přezdívku"
+                            maxLength={30}
+                            value={prezdivka}
+                            onChange={(e) => {
+                                setPrezdivka(e.target.value);
+                                setChyba(null);
+                            }}
+                            onKeyDown={(e) => {
+                                if (e.key === 'Enter') start();
+                            }}
+                        />
+                    </>
                 )}
 
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
 
-                <button type="button" className="button ucitel-start" onClick={start} disabled={odesilam}>
+                <button
+                    type="button"
+                    className="button ucitel-start"
+                    onClick={zadavamPin ? () => overPin() : start}
+                    disabled={odesilam}
+                >
                     Pokračovat
                 </button>
             </div>

@@ -8,7 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
-import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix } from '../../../ai/chatApi';
+import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
 
@@ -400,6 +400,7 @@ export class StorySequence
         if (exit)
         {
             this.classStep = 3;
+            reportTask('trida', exit.score);
             EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Konec scény', text: exit.reason, score: exit.score, ...boyPortrait(reply || CLASS_OPENING) });
             return;
         }
@@ -544,6 +545,7 @@ export class StorySequence
         if (exit)
         {
             this.awaitingExitDismiss = true;
+            reportTask('park', exit.score);
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Konec scény',

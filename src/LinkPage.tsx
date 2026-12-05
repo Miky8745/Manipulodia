@@ -3,6 +3,7 @@ import { setHacked } from './hack';
 import { addressPrefix } from './ai/nick';
 import { playerCharacter } from './apps/player';
 import { withBase } from './basePath';
+import { reportTask } from './ai/progress';
 import './link.css';
 
 // The page a "prize" link from an SMS leads to: shown in a fake browser window, it says the device was hacked and then
@@ -12,7 +13,7 @@ export default function LinkPage ()
     const params = new URLSearchParams(window.location.search);
     const domain = (params.get('d') ?? 'odkaz.example').replace(/[^a-z0-9.-]/gi, '').slice(0, 80) || 'odkaz.example';
     // The click "hacks" the PC: back at the computer the player only sees the lock screen.
-    useEffect(() => { setHacked(); }, []);
+    useEffect(() => { setHacked(); reportTask('odkaz', 0); }, []);
     const goBack = () => { window.location.href = withBase(`/play?postava=${playerCharacter().id}&pc=room`); };
 
     // Enter = Zpět, like the other buttons of the game.

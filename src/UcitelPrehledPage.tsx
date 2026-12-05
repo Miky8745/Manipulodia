@@ -71,12 +71,13 @@ function UcitelPrehledPage()
     return (
         <div id="app" className="prehled-bg">
             <div className="prehled">
+                <div className="prehled-top">
                 <div className="prehled-head">
                     <h1>Přehled hráčů</h1>
                     <span className="prehled-meta">{skola} · kategorie {kategorie}</span>
                 </div>
-
                 {trida && <TridaQr trida={trida} />}
+                </div>
 
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
 
