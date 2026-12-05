@@ -1402,7 +1402,7 @@ html.scroll-locked, html.scroll-locked body {
 
 /* /zaci and /verejnost: wider window so "Manipulodia - veřejnost" fits on one line (~19px per character). */
 .ucitel-panel.ucitel-panel-wide { width: 480px; max-width: calc(100vw - 32px); }
-.ucitel-panel-wide .ucitel-title { white-space: nowrap; }
+.ucitel-panel-wide .ucitel-title { width: 100%; box-sizing: border-box; overflow-wrap: break-word; text-align: center; }
 
 /* Classroom dialogs: portraits cropped from the school pictures (same box and look as the old man's). */
 .dialog-portrait-kuba, .dialog-portrait-radek, .dialog-portrait-pepa { background-repeat: no-repeat; image-rendering: auto; }

@@ -41,7 +41,7 @@ function UcitelPage()
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel ucitel-panel-wide">
                 <WelcomeBackButton />
-                <h1 className="ucitel-title">Manipulodia - učitelé</h1>
+                <h1 className="ucitel-title">Manipulodia učitelé</h1>
 
                 <label className="ucitel-label">Kategorie</label>
                 <div className="ucitel-kategorie">
