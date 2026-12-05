@@ -1,6 +1,42 @@
 import { useState } from 'react';
 
-interface Result { url: string; title: string; text: string; ad?: boolean; }
+interface Article { intro: string; sections: { heading: string; ordered?: boolean; items: string[] }[]; }
+interface Result { url: string; title: string; text: string; ad?: boolean; article?: Article; }
+
+// Full page opened from the "Manipulace" result.
+const MANIPULACE: Article = {
+    intro: 'Manipulace je snaha nenápadně nebo nátlakově ovlivnit myšlení, emoce či chování druhého člověka tak, aby ten druhý udělal to, co chce manipulátor. Často obchází přímou domluvu a využívá slabší místa, pocity viny nebo strach.',
+    sections: [
+        {
+            heading: 'Jak se manipulace nejčastěji projevuje',
+            items: [
+                'Citové vydírání a pocity viny: „Kdybys mě měl/a rád/a, udělal/a bys to.“',
+                'Gaslighting: zpochybňování reality, paměti nebo pocitů druhého („To sis vymyslel/a“, „Přeháníš“).',
+                'Role oběti a přenášení viny: manipulátor ze sebe dělá ublíženého a za vše mohou ostatní nebo okolnosti.',
+                'Zlehčování a pasivní agrese: bagatelizace hranic, tichá domácnost, sarkasmus nebo vyhýbání se přímým odpovědím.',
+                'Lichocení a falešná naléhavost: přehnaná chvála pro získání výhody nebo vytváření umělého tlaku („Musíš se rozhodnout hned teď“).'
+            ]
+        },
+        {
+            heading: 'Kde se s ní potkáváme',
+            items: [
+                'Ve vztazích a rodině: posouvání hranic, kontrola, izolace nebo podmíněná přízeň.',
+                'V práci: přehazování odpovědnosti, nátlak na přesčasy nebo podkopávání kolegů.',
+                'V médiích a na sítích: cílené cílení na emoce, vyvolávání strachu či hněvu, polopravdy nebo vytržení ze souvislostí.'
+            ]
+        },
+        {
+            heading: 'Jak se bránit',
+            ordered: true,
+            items: [
+                'Zpomalte: nenechte se zatlačit do okamžitého souhlasu nebo obhajování.',
+                'Pojmenujte situaci: v duchu nebo nahlas si ujasněte, co se děje („Tady cítím nátlak / citové vydírání“).',
+                'Držte hranice: řekněte jasně a klidně, co uděláte nebo neuděláte, bez dlouhého vysvětlování.',
+                'Odložte rozhodnutí nebo odejděte: když rozhovor nikam nevede, klidně ho ukončete nebo si vezměte čas na rozmyšlenou'
+            ]
+        }
+    ]
+};
 
 // Offline search engine for the game: no real searching, only prepared results. Each topic is about
 // recognising online manipulation; the sponsored result shows what a scam advert looks like.
@@ -30,7 +66,7 @@ const TOPICS: { keys: string[]; results: Result[] }[] = [
 ];
 
 const GENERIC: Result[] = [
-    { url: 'wikipedie.example', title: 'Manipulace – Wikipedie', text: 'Manipulace je záměrné ovlivňování jiné osoby, aby udělala něco, co by jinak neudělala.' },
+    { url: 'wikipedie.example', title: 'Manipulace? Jak se bránit naleznete zde.', text: 'Manipulace je záměrné ovlivňování jiné osoby, aby udělala něco, co by jinak neudělala.', article: MANIPULACE },
     { url: 'bezpecny-internet.example', title: 'Bezpečný internet pro děti a mládež', text: 'Rady, jak poznat podvod, falešný profil nebo nátlak v online zprávách.' },
     { url: 'linka-bezpeci.example', title: 'Linka bezpečí – 116 111', text: 'Zavolej nebo napiš, když si nevíš rady. Je to zdarma a anonymně.' }
 ];
@@ -49,6 +85,7 @@ export function GoogleApp ()
 {
     const [input, setInput] = useState('');
     const [query, setQuery] = useState<string | null>(null);
+    const [article, setArticle] = useState<Result | null>(null);
 
     const submit = (text = input) =>
     {
@@ -85,6 +122,27 @@ export function GoogleApp ()
         );
     }
 
+    if (article?.article)
+    {
+        const a = article.article;
+        return (
+            <div className="gg-article">
+                <button className="app-back" onClick={() => setArticle(null)}>← Zpět na výsledky</button>
+                <small className="gg-article-url">{article.url}</small>
+                <h2>{article.title}</h2>
+                <p>{a.intro}</p>
+                {a.sections.map(sec => (
+                    <section key={sec.heading}>
+                        <h3>{sec.heading}</h3>
+                        {sec.ordered
+                            ? <ol>{sec.items.map(i => <li key={i}>{i}</li>)}</ol>
+                            : <ul>{sec.items.map(i => <li key={i}>{i}</li>)}</ul>}
+                    </section>
+                ))}
+            </div>
+        );
+    }
+
     const results = search(query);
     return (
         <div className="gg-results">
@@ -94,7 +152,7 @@ export function GoogleApp ()
             </div>
             <p className="app-muted gg-count">Přibližný počet výsledků: {results.length * 1_340_000}</p>
             {results.map(r => (
-                <div key={r.url} className="gg-result">
+                <div key={r.url} className={`gg-result${r.article ? ' gg-link' : ''}`} onClick={() => r.article && setArticle(r)} role={r.article ? 'link' : undefined}>
                     <small>{r.ad && <b className="gg-ad">Reklama</b>}{r.url}</small>
                     <h3>{r.title}</h3>
                     <p>{r.text}</p>
