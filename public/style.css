@@ -1905,3 +1905,10 @@ html.scroll-locked, html.scroll-locked body {
     pointer-events: none;
     user-select: none;
 }
+
+/* Narrator window: the whole group (window + the figure sticking out on the left) is centred on the screen,
+   and the "Vypravěč" name is written in #540D1B. */
+.dialog-box.dialog-narrator-intro { transform: translate(calc(-50% + 65px), 24px); }
+.dialog-box.dialog-narrator-intro.is-active { transform: translate(calc(-50% + 65px), 0); }
+.dialog-box.dialog-narrator .dialog-namebar,
+.dialog-box.dialog-narrator-intro .dialog-namebar { color: #540D1B; }
