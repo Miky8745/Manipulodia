@@ -26,7 +26,8 @@ import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/mom
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
 import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { IntroStory, preloadIntroStory } from './playdemo/introStory';
-import { SECTIONS, GAMEMODE_KEY } from '../../ai/sections';
+import { SECTIONS, GAMEMODE_KEY, type Section } from '../../ai/sections';
+import type { TaskId } from '../../ai/progress';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { Babka, BABKA_TEXTURE, BABKA_TEXTURE_URL, BABKA_FRAME_WIDTH, BABKA_FRAME_HEIGHT } from './playdemo/babka';
@@ -953,12 +954,23 @@ export class PlayDemo extends Scene
         EventBus.emit('bed-zone', visible);
     }
 
+    // Whether a story section counts as finished. The online questline special-cases itself (see
+    // GameCompleteModal's internetDone): "odkaz" (the scam link) doesn't have to be done too - a player
+    // who never falls for it would otherwise never finish the section - and getting hacked ends it on
+    // its own regardless of whether all three chats (Eliška, the contest, Marek) had a clear outcome yet.
+    private sectionDone (s: Section)
+    {
+        const chatIds: TaskId[] = ['ig-eliska', 'ig-soutez', 'ig-marek'];
+        return s.id === 'internet' ? chatIds.every(isTaskDone) || isHacked() : s.ids.every(isTaskDone);
+    }
+
     // Story mode: a finished section can't be entered again.
     private sectionLocked (id: string)
     {
         let story = false;
         try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
-        return story && !!SECTIONS.find(s => s.id === id)?.ids.every(isTaskDone);
+        const section = SECTIONS.find(s => s.id === id);
+        return story && !!section && this.sectionDone(section);
     }
 
     // Story mode: the sections run one after another. A section is playable once every earlier one is finished (and it isn't finished
@@ -969,13 +981,13 @@ export class PlayDemo extends Scene
         try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
         if (!story) return true;
         const index = SECTIONS.findIndex(s => s.id === id);
-        return index >= 0 && SECTIONS.slice(0, index).every(s => s.ids.every(isTaskDone)) && !this.sectionLocked(id);
+        return index >= 0 && SECTIONS.slice(0, index).every(s => this.sectionDone(s)) && !this.sectionLocked(id);
     }
 
     // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
     private taskMarkerTarget (): BorderBox | undefined
     {
-        const current = SECTIONS.find(s => !s.ids.every(isTaskDone));
+        const current = SECTIONS.find(s => !this.sectionDone(s));
         if (!current) return undefined;
         const outside = !this.inRoom && !this.area;
         const inHouse = this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld;
@@ -1005,7 +1017,7 @@ export class PlayDemo extends Scene
         }
         const p = this.toScreenCoords(target.x + target.width / 2, target.y);
         // The marker of the park section stands 10 px lower, the one of the maze 30 px lower.
-        const currentId = SECTIONS.find(sec => !sec.ids.every(isTaskDone))?.id;
+        const currentId = SECTIONS.find(sec => !this.sectionDone(sec))?.id;
         const lower = currentId === 'park' ? 10 : 0;
         // In the maze the marker stands to the left of the uncle, its bottom at his feet (he is centred on the bench box).
         const inMaze = currentId === 'labyrint' && this.area === 'maze';

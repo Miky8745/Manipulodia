@@ -69,7 +69,7 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
             const reply = await replyBySms(persona, playerCharacter().gender, history);
             addSms(thread.name, reply, true);
             markSenderRead(thread.name);
-            rateContact(persona);
+            rateContact(persona, playerCharacter().gender);
         }
         catch (err)
         {
