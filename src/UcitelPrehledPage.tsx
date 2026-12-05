@@ -2,7 +2,7 @@ import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from './apiFetch';
 import { normalizeTrida } from './trida';
 import TridaQr from './TridaQr';
@@ -18,7 +18,10 @@ interface Player
     lastSeen: number;
 }
 
+type SortKey = 'joined' | 'name' | 'progress' | 'score';
+
 const POLL_MS = 3000;
+const ONLINE_MS = 25000; // the students' heartbeat is 10 s
 
 function formatSeen (ts: number): string
 {
@@ -36,47 +39,116 @@ function UcitelPrehledPage()
     const trida = normalizeTrida(params.get('trida') ?? '');
 
     const [players, setPlayers] = useState<Player[]>([]);
-    const [total, setTotal] = useState(10);
+    const [total, setTotal] = useState(5);
     const [chyba, setChyba] = useState<string | null>(null);
+    const [hledat, setHledat] = useState('');
+    const [razeni, setRazeni] = useState<SortKey>('joined');
+    const [, setTick] = useState(0);
+
+    const load = useCallback(async () => {
+        try
+        {
+            // Idempotent: re-creates the class if the server restarted meanwhile (409 = it is still there).
+            if (trida) await apiFetch('/api/classes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id: trida, skola, kategorie })
+            }).catch(() => undefined);
+            const query = new URLSearchParams({ skola, kategorie, trida });
+            const res = await apiFetch(`/api/players?${query.toString()}`);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            setPlayers(data.players);
+            setTotal(data.totalTasks);
+            setChyba(null);
+        }
+        catch
+        {
+            setChyba('Nepodařilo se načíst data ze serveru.');
+        }
+    }, [skola, kategorie, trida]);
 
     useEffect(() => {
-        let alive = true;
-
-        const load = async () => {
-            try
-            {
-                const query = new URLSearchParams({ skola, kategorie, trida });
-                const res = await apiFetch(`/api/players?${query.toString()}`);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (!alive) return;
-                setPlayers(data.players);
-                setTotal(data.totalTasks);
-                setChyba(null);
-            }
-            catch
-            {
-                if (alive) setChyba('Nepodařilo se načíst data ze serveru.');
-            }
-        };
-
         load();
-        const timer = setInterval(load, POLL_MS);
-        return () => {
-            alive = false;
-            clearInterval(timer);
+        const timer = setInterval(() => { load(); setTick(t => t + 1); }, POLL_MS);
+        return () => clearInterval(timer);
+    }, [load]);
+
+    const odebrat = async (p: Player) => {
+        if (!window.confirm(`Odebrat hráče „${p.name}“ ze třídy?`)) return;
+        await apiFetch(`/api/players/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).catch(() => undefined);
+        setPlayers(list => list.filter(x => x.id !== p.id));
+    };
+
+    const odebratVsechny = async () => {
+        if (!window.confirm('Odebrat všechny hráče ze třídy?')) return;
+        await apiFetch(`/api/players?trida=${encodeURIComponent(trida)}`, { method: 'DELETE' }).catch(() => undefined);
+        setPlayers([]);
+    };
+
+    const exportCsv = () => {
+        const rows = [['Hráč', 'Splněné úkoly', 'Celkem úkolů', 'Skóre']]
+            .concat(players.map(p => [p.name, String(p.completedTasks), String(total), String(p.score)]));
+        const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n');
+        const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `trida-${trida || 'prehled'}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
+    const zobrazeni = useMemo(() => {
+        const q = hledat.trim().toLowerCase();
+        const list = players.filter(p => !q || p.name.toLowerCase().includes(q));
+        const by: Record<SortKey, (a: Player, b: Player) => number> = {
+            joined: () => 0,
+            name: (a, b) => a.name.localeCompare(b.name, 'cs'),
+            progress: (a, b) => b.completedTasks - a.completedTasks,
+            score: (a, b) => b.score - a.score
         };
-    }, [skola, kategorie, trida]);
+        return [...list].sort(by[razeni]);
+    }, [players, hledat, razeni]);
+
+    const now = Date.now();
+    const online = players.filter(p => now - p.lastSeen < ONLINE_MS).length;
+    const hotovo = players.filter(p => p.completedTasks >= total).length;
+    const prumer = players.length ? Math.round(players.reduce((a, p) => a + p.completedTasks, 0) / players.length / total * 100) : 0;
 
     return (
         <div id="app" className="prehled-bg">
             <div className="prehled">
                 <div className="prehled-top">
-                <div className="prehled-head">
-                    <h1>Přehled hráčů</h1>
-                    <span className="prehled-meta">{skola} · kategorie {kategorie}</span>
+                    <div className="prehled-head">
+                        <h1>Přehled hráčů</h1>
+                        <span className="prehled-meta">{skola} · kategorie {kategorie}</span>
+
+                        <div className="prehled-stats">
+                            <div><b>{players.length}</b><span>připojeno</span></div>
+                            <div><b>{online}</b><span>online</span></div>
+                            <div><b>{prumer} %</b><span>průměrný postup</span></div>
+                            <div><b>{hotovo}</b><span>dokončilo vše</span></div>
+                        </div>
+                    </div>
+                    {trida && <TridaQr trida={trida} />}
                 </div>
-                {trida && <TridaQr trida={trida} />}
+
+                <div className="prehled-tools">
+                    <input
+                        className="ucitel-input prehled-search"
+                        type="text"
+                        placeholder="Hledat hráče"
+                        value={hledat}
+                        onChange={(e) => setHledat(e.target.value)}
+                    />
+                    <select className="ucitel-input prehled-sort" value={razeni} onChange={(e) => setRazeni(e.target.value as SortKey)}>
+                        <option value="joined">Řadit: pořadí připojení</option>
+                        <option value="name">Řadit: jméno</option>
+                        <option value="progress">Řadit: postup</option>
+                        <option value="score">Řadit: skóre</option>
+                    </select>
+                    <button type="button" className="button" onClick={exportCsv} disabled={players.length === 0}>Export CSV</button>
+                    <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
                 </div>
 
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
@@ -89,28 +161,37 @@ function UcitelPrehledPage()
                             <th>Úkoly</th>
                             <th>Skóre</th>
                             <th>Naposledy aktivní</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody>
-                        {players.length === 0 && (
+                        {zobrazeni.length === 0 && (
                             <tr>
-                                <td colSpan={5} className="prehled-empty">Zatím se nikdo nepřipojil.</td>
+                                <td colSpan={6} className="prehled-empty">
+                                    {players.length === 0 ? 'Zatím se nikdo nepřipojil.' : 'Nikdo neodpovídá hledání.'}
+                                </td>
                             </tr>
                         )}
-                        {players.map((p) => (
+                        {zobrazeni.map((p) => (
                             <tr key={p.id}>
-                                <td>{p.name}</td>
+                                <td>
+                                    <span className={`prehled-dot ${now - p.lastSeen < ONLINE_MS ? 'prehled-dot-on' : ''}`} />
+                                    {p.name}
+                                </td>
                                 <td>
                                     <div className="prehled-bar">
                                         <div
                                             className="prehled-bar-fill"
-                                            style={{ width: `${(p.completedTasks / total) * 100}%` }}
+                                            style={{ width: `${Math.min(100, (p.completedTasks / total) * 100)}%` }}
                                         />
                                     </div>
                                 </td>
                                 <td>{p.completedTasks} / {total}</td>
                                 <td>{p.score}</td>
                                 <td>{formatSeen(p.lastSeen)}</td>
+                                <td>
+                                    <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>Odebrat</button>
+                                </td>
                             </tr>
                         ))}
                     </tbody>
