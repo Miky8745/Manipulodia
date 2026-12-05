@@ -34,6 +34,20 @@ function PlayPage()
         };
     }, []);
 
+    // Enter presses the button currently on screen. The contextual ones (computer, cat) go before the permanent "leave" ones;
+    // a notice at the top owns Enter while it is shown, and the story dialog has its own Enter.
+    useEffect(() => {
+        const onHudEnter = () => {
+            if (document.querySelector('.notice, .story-dialog-box')) return;
+            const button = ['.computer-button', '.cat-button', '.online-world-leave-button', '.leave-room-button']
+                .map(selector => document.querySelector<HTMLButtonElement>(selector))
+                .find(el => el !== null && !el.disabled);
+            button?.click();
+        };
+        EventBus.on('hud-enter', onHudEnter);
+        return () => { EventBus.off('hud-enter', onHudEnter); };
+    }, []);
+
     // R: restart /play from scratch, keeping the nickname and the chosen character.
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
