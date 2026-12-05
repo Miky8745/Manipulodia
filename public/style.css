@@ -1702,149 +1702,168 @@ html.scroll-locked, html.scroll-locked body {
 @keyframes nv-blink-btn { 50% { color: #ff3b3b; border-color: #ff3b3b; } }
 .nv-ready { animation: nv-blink-btn 0.5s ease-in-out infinite; }
 
-/* ===== Dialog windows: storybook look (parchment panel, wooden pixel frame, ribbon name tag) =====
+/* ===== Dialog windows: "messenger glass" look (frosted night-blue bubble, gradient pill name tag, rounded buttons) =====
    Visual restyle only: all dialogs (story, chat, mum, tree house, classroom, /dialog page) share .dialog-box.
-   Palette: parchment #fff4dc / #f6e2b8, wood #4a3020, gold #f2b441, leaf #5fae4e, berry #d9533f. */
+   Palette: night #141a3a / #1d2552, text #f4f1ff, accent violet #8b6cff, coral #ff7a8a, mint #5be3b5, gold #ffd36e. */
 .dialog-box {
     background:
-        repeating-linear-gradient(0deg, rgba(120, 80, 30, 0.045) 0 2px, transparent 2px 6px),
-        linear-gradient(180deg, #fff6e0 0%, #f6e2b8 100%);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border: none;
-    border-radius: 0;
-    color: #4a3020;
-    /* stepped (pixel) wooden frame + cream inner line + chunky drop shadow */
-    box-shadow:
-        0 -4px 0 0 #4a3020, 0 4px 0 0 #4a3020, -4px 0 0 0 #4a3020, 4px 0 0 0 #4a3020,
-        0 -8px 0 0 #8a5a2e, 0 8px 0 0 #8a5a2e, -8px 0 0 0 #8a5a2e, 8px 0 0 0 #8a5a2e,
-        inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #e0c78f,
-        0 18px 0 -2px rgba(40, 24, 10, 0.28), 0 22px 34px rgba(40, 24, 10, 0.35);
-    padding-top: 30px;
+        radial-gradient(120% 140% at 0% 0%, rgba(139, 108, 255, 0.28) 0%, transparent 55%),
+        radial-gradient(120% 140% at 100% 100%, rgba(255, 122, 138, 0.2) 0%, transparent 55%),
+        linear-gradient(160deg, rgba(29, 37, 82, 0.94) 0%, rgba(20, 26, 58, 0.94) 100%);
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 26px;
+    color: #f4f1ff;
+    image-rendering: auto;
+    padding-top: 32px;
+    box-shadow: 0 24px 50px rgba(8, 10, 30, 0.55), 0 0 0 6px rgba(139, 108, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.dialog-box::before,
+/* glowing accent line along the top edge */
+.dialog-box::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 26px; right: 26px; width: auto; height: 3px;
+    border: none;
+    border-radius: 0 0 3px 3px;
+    background: linear-gradient(90deg, #8b6cff, #ff7a8a, #ffd36e);
+    box-shadow: 0 0 14px rgba(255, 122, 138, 0.8);
+}
+/* little speech tail pointing at the portrait */
 .dialog-box::after {
-    width: 10px;
-    height: 10px;
+    content: "";
+    position: absolute;
+    left: 56px; bottom: -9px; top: auto; right: auto;
+    width: 18px; height: 18px;
     border: none;
-    background: #f2b441;
-    box-shadow: 0 0 0 3px #4a3020, inset -2px -2px 0 #c98a1f;
+    border-radius: 0 0 6px 0;
+    background: rgba(20, 26, 58, 0.97);
+    transform: rotate(45deg);
+    border-right: 1px solid rgba(255, 255, 255, 0.22);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
 }
-.dialog-box::before { top: 12px; left: 12px; }
-.dialog-box::after { bottom: 12px; right: 12px; top: auto; left: auto; }
+.dialog-box.dialog-box-no-portrait::after { left: 40px; }
 
 .dialog-portrait {
-    background-color: #cfe8c8;
     border: none;
-    box-shadow:
-        0 0 0 4px #4a3020, 0 0 0 8px #f2b441, 0 0 0 12px #4a3020,
-        0 10px 0 12px rgba(40, 24, 10, 0.22);
+    border-radius: 20px;
+    background-color: #2a3270;
+    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 6px #8b6cff, 0 10px 24px rgba(8, 10, 30, 0.55), 0 0 26px rgba(139, 108, 255, 0.55);
 }
 
 .dialog-namebar {
-    top: -26px;
-    background: linear-gradient(180deg, #f7c85a 0%, #f2b441 100%);
-    color: #4a2a0e;
+    top: -17px;
+    background: linear-gradient(90deg, #8b6cff 0%, #ff7a8a 100%);
+    color: #fff;
     border: none;
-    padding: 7px 18px 8px;
+    border-radius: 999px;
+    padding: 6px 20px 7px 34px;
     font-weight: bold;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-    transform: rotate(-1.2deg);
-    box-shadow: 0 0 0 3px #4a3020, 3px 6px 0 3px rgba(40, 24, 10, 0.3), inset 0 -3px 0 #d99a2b;
+    letter-spacing: 1.2px;
+    text-shadow: 0 1px 2px rgba(40, 20, 90, 0.5);
+    box-shadow: 0 8px 18px rgba(139, 108, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+/* online-status dot on the name tag */
+.dialog-namebar::before {
+    content: "";
+    position: absolute;
+    left: 14px; top: 50%;
+    width: 9px; height: 9px;
+    margin-top: -4.5px;
+    border-radius: 50%;
+    background: #5be3b5;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 8px #5be3b5;
 }
 
 .dialog-text {
-    color: #4a3020;
+    color: #f4f1ff;
     text-shadow: none;
-    line-height: 1.75;
+    line-height: 1.8;
     letter-spacing: 0.3px;
 }
 
 .dialog-score {
-    border: none;
-    background: #fffaf0;
-    box-shadow: 0 0 0 3px #4a3020, 3px 4px 0 3px rgba(40, 24, 10, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    padding: 6px 18px;
     text-shadow: none;
     font-weight: bold;
 }
-.dialog-score-positive { color: #2f7a2a; background: #e3f6d6; }
-.dialog-score-negative { color: #a8321f; background: #fde1da; }
+.dialog-score-positive { color: #5be3b5; background: rgba(91, 227, 181, 0.14); border-color: rgba(91, 227, 181, 0.6); }
+.dialog-score-negative { color: #ff8f9c; background: rgba(255, 122, 138, 0.14); border-color: rgba(255, 122, 138, 0.6); }
 
-.dialog-caret { color: #d9533f; }
-.dialog-continue { color: #8a5a2e; }
+.dialog-caret { color: #ffd36e; }
+.dialog-continue { color: #ffd36e; }
 
 .dialog-answer-input {
-    background: #fffdf6;
-    color: #4a3020;
-    border: none;
-    box-shadow: 0 0 0 3px #4a3020, inset 0 3px 0 rgba(120, 80, 30, 0.14);
-    margin: 3px;
-    padding: 9px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    box-shadow: inset 0 2px 8px rgba(8, 10, 30, 0.35);
+    padding: 10px 18px;
 }
 .dialog-answer-input:focus {
     outline: none;
-    box-shadow: 0 0 0 3px #4a3020, 0 0 0 6px #f2b441, inset 0 3px 0 rgba(120, 80, 30, 0.14);
+    border-color: #8b6cff;
+    box-shadow: 0 0 0 3px rgba(139, 108, 255, 0.45), inset 0 2px 8px rgba(8, 10, 30, 0.35);
 }
-.dialog-answer-input::placeholder { color: rgba(74, 48, 32, 0.45); }
+.dialog-answer-input::placeholder { color: rgba(244, 241, 255, 0.45); }
 
 .dialog-answer-submit,
 .dialog-choice-button,
 .dialog-restart-button,
 .virtual-key-enter {
-    background: linear-gradient(180deg, #7cc866 0%, #5fae4e 100%);
+    background: linear-gradient(90deg, #8b6cff 0%, #ff7a8a 100%);
     color: #fff;
     border: none;
-    text-shadow: 0 2px 0 rgba(30, 70, 20, 0.55);
-    box-shadow: 0 0 0 3px #3a5a2a, inset 0 -4px 0 #418a35, 0 5px 0 3px #3a5a2a;
-    margin: 3px 3px 8px;
-    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    border-radius: 999px;
+    text-shadow: 0 1px 2px rgba(40, 20, 90, 0.5);
+    box-shadow: 0 8px 18px rgba(139, 108, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
 }
 .dialog-answer-submit:hover,
 .dialog-choice-button:hover,
 .dialog-restart-button:hover,
-.virtual-key-enter:hover { background: linear-gradient(180deg, #8fd878 0%, #6cbc5a 100%); filter: brightness(1.04); }
+.virtual-key-enter:hover { background: linear-gradient(90deg, #9d82ff 0%, #ff8e9c 100%); filter: brightness(1.06); }
 .dialog-answer-submit:active,
 .dialog-choice-button:active,
 .dialog-restart-button:active,
-.virtual-key-enter:active {
-    background: #5fae4e;
-    transform: translateY(4px);
-    box-shadow: 0 0 0 3px #3a5a2a, inset 0 -2px 0 #418a35, 0 1px 0 3px #3a5a2a;
-}
-.dialog-choice-button { text-align: left; }
+.virtual-key-enter:active { background: linear-gradient(90deg, #7a5af0 0%, #f0647a 100%); transform: translateY(2px) scale(0.98); box-shadow: 0 3px 8px rgba(139, 108, 255, 0.4); }
+.dialog-choice-button { text-align: left; border-radius: 18px; }
 .dialog-choice-button:hover { transform: translateX(4px); }
-.dialog-answer-submit:disabled { filter: grayscale(0.7); opacity: 0.7; }
+.dialog-answer-submit:disabled { filter: grayscale(0.7); opacity: 0.6; }
 
 .virtual-key {
-    background: #fffdf6;
-    color: #4a3020;
-    border: none;
-    box-shadow: 0 0 0 2px #4a3020, 0 3px 0 2px #4a3020, inset 0 -3px 0 #e8d3a0;
-    margin-bottom: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f1ff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    box-shadow: 0 3px 0 rgba(8, 10, 30, 0.5);
 }
-.virtual-key:active { background: #f6e2b8; }
-.virtual-key-active { background: #f7c85a; }
+.virtual-key:active { background: rgba(139, 108, 255, 0.5); transform: translateY(2px); box-shadow: none; }
+.virtual-key-active { background: rgba(139, 108, 255, 0.55); border-color: #b6a2ff; }
 
-/* Soft "pop" when a window opens. */
-@keyframes dialog-pop { 0% { filter: brightness(1.25); } 100% { filter: none; } }
-.dialog-box.is-active { animation: dialog-pop 0.5s ease-out; }
+/* The bubble floats up softly when it opens. */
+@keyframes dialog-float { 0% { filter: brightness(1.3); } 100% { filter: none; } }
+.dialog-box.is-active { animation: dialog-float 0.5s ease-out; }
 
 /* Game-complete window in the same style. */
-.konec-modal-backdrop { background: rgba(40, 24, 10, 0.6); }
+.konec-modal-backdrop { background: rgba(8, 10, 30, 0.65); backdrop-filter: blur(4px); }
 .konec-modal {
-    background: linear-gradient(180deg, #fff6e0 0%, #f6e2b8 100%);
-    color: #4a3020;
-    border: none;
-    box-shadow: 0 0 0 4px #4a3020, 0 0 0 8px #8a5a2e, inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #e0c78f, 0 18px 0 4px rgba(40, 24, 10, 0.28);
+    background: linear-gradient(160deg, #1d2552 0%, #141a3a 100%);
+    color: #f4f1ff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 28px;
+    box-shadow: 0 24px 50px rgba(8, 10, 30, 0.6), 0 0 0 6px rgba(139, 108, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.25);
 }
-.konec-modal h2 { color: #d9533f; text-shadow: 2px 2px 0 rgba(242, 180, 65, 0.7); }
+.konec-modal h2 { color: #ffd36e; text-shadow: 0 0 14px rgba(255, 211, 110, 0.5); }
 .konec-modal-btn {
     color: #fff;
-    background: linear-gradient(180deg, #7cc866 0%, #5fae4e 100%);
+    background: linear-gradient(90deg, #8b6cff 0%, #ff7a8a 100%);
     border: none;
-    text-shadow: 0 2px 0 rgba(30, 70, 20, 0.55);
-    box-shadow: 0 0 0 3px #3a5a2a, inset 0 -4px 0 #418a35, 0 5px 0 3px #3a5a2a;
-    margin: 12px 3px 6px;
+    border-radius: 999px;
+    box-shadow: 0 8px 18px rgba(139, 108, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
-.konec-modal-btn:active { transform: translateY(4px); box-shadow: 0 0 0 3px #3a5a2a, inset 0 -2px 0 #418a35; }
-.konec-modal-secondary { color: #4a3020; background: #fffdf6; text-shadow: none; box-shadow: 0 0 0 3px #4a3020, inset 0 -4px 0 #e8d3a0, 0 5px 0 3px #4a3020; }
+.konec-modal-btn:active { transform: translateY(2px); }
+.konec-modal-secondary { color: #f4f1ff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: none; }
