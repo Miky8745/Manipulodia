@@ -16,6 +16,7 @@ import { GoogleApp } from './GoogleApp';
 import type { AppId } from './appIds';
 import { withBase } from '../lib/basePath';
 import { useLockScroll } from '../lib/useLockScroll';
+import { useAutoCloseOnlineQuest } from './useAutoCloseOnlineQuest';
 import './apps.css';
 
 const TITLES: Record<AppId, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', games: 'Hry', music: 'Hudba', photos: 'Fotky', sms: 'Zprávy (SMS)', google: 'Google' };
@@ -35,6 +36,7 @@ function AppPage ({ app }: { app: AppId })
     const thread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, app === 'whatsapp' ? 'wa' : app === 'sms' ? 'sms' : undefined);
     useLockScroll();
+    useAutoCloseOnlineQuest(player.id);
 
     return (
         <div className="app-page">
