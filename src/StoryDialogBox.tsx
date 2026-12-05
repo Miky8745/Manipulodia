@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EventBus } from './game/EventBus';
 import { CHARACTERS, isCharacterId } from './characters';
+import { VirtualKeyboard } from './VirtualKeyboard';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
 
@@ -24,10 +25,17 @@ export function StoryDialogBox ()
     const [active, setActive] = useState(false);
     const [answer, setAnswer] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
+    // Coarse pointer doesn't change mid-session, so this is read once rather
+    // than tracked as a live media query.
+    const [isMobile] = useState(() => window.matchMedia('(pointer: coarse)').matches);
 
     useEffect(() => {
-        if (state.open && state.askOpenAnswer && !state.busy) inputRef.current?.focus();
-    }, [state.open, state.askOpenAnswer, state.busy]);
+        // On mobile, focusing a real input summons the OS's native keyboard
+        // (see VirtualKeyboard's doc comment for why that's a problem here),
+        // so the field is left unfocused and the on-screen keyboard below
+        // drives `answer` instead.
+        if (state.open && state.askOpenAnswer && !state.busy && !isMobile) inputRef.current?.focus();
+    }, [state.open, state.askOpenAnswer, state.busy, isMobile]);
 
     useEffect(() => {
         const onState = (next: StoryDialogState) => { setState(next); setAnswer(''); };
@@ -60,6 +68,8 @@ export function StoryDialogBox ()
         setAnswer('');
     };
 
+    const showKeyboard = isMobile && !!state.askOpenAnswer && !state.busy;
+
     return (
         <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''}`}>
             {state.portraitUrl ? (
@@ -91,12 +101,24 @@ export function StoryDialogBox ()
                         onKeyDown={e => { if (e.key === 'Enter') submitAnswer(); }}
                         placeholder="Napiš svou odpověď..."
                         disabled={state.busy}
-                        autoFocus
+                        autoFocus={!isMobile}
+                        readOnly={isMobile}
+                        inputMode={isMobile ? 'none' : undefined}
                     />
-                    <button className="dialog-answer-submit" onClick={submitAnswer} disabled={state.busy}>
-                        Odeslat
-                    </button>
+                    {!isMobile && (
+                        <button className="dialog-answer-submit" onClick={submitAnswer} disabled={state.busy}>
+                            Odeslat
+                        </button>
+                    )}
                 </div>
+            )}
+            {showKeyboard && (
+                <VirtualKeyboard
+                    disabled={state.busy}
+                    onChar={c => setAnswer(a => a + c)}
+                    onBackspace={() => setAnswer(a => a.slice(0, -1))}
+                    onEnter={submitAnswer}
+                />
             )}
         </div>
     );
