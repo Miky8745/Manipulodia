@@ -13,6 +13,7 @@ import { PhotosApp } from './PhotosApp';
 import { SmsApp } from './SmsApp';
 import { GoogleApp } from './GoogleApp';
 import type { AppId } from './appIds';
+import { withBase } from '../basePath';
 import './apps.css';
 
 const TITLES: Record<AppId, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', games: 'Hry', music: 'Hudba', photos: 'Fotky', sms: 'Zprávy (SMS)', google: 'Google' };
@@ -37,7 +38,7 @@ function AppPage ({ app }: { app: AppId })
             <NotificationBar />
             <div className={`app-window app-${app}`}>
                 <header className="app-header">
-                    <button className="app-back-pc" onClick={() => { window.location.href = `/play?postava=${player.id}&pc=1`; }}>← Zpět na PC</button>
+                    <button className="app-back-pc" onClick={() => { window.location.href = withBase(`/play?postava=${player.id}&pc=1`); }}>← Zpět na PC</button>
                     <b>{TITLES[app]}</b>
                     <span style={{ width: 90 }} />
                 </header>

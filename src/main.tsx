@@ -17,71 +17,73 @@ import { isHacked, clearHacked } from './hack.ts';
 import { playerCharacter } from './apps/player.ts';
 import { APP_IDS, type AppId } from './apps/appIds.ts';
 import { storeNickFromUrl } from './session.ts';
+import { routePath, withBase } from './basePath.ts';
 
 storeNickFromUrl();
 const root = ReactDOM.createRoot(document.getElementById('root')!);
+const path = routePath();
 
 // Starting the game over from the menus (welcome, role and avatar pages) gives a fresh, working PC again.
-if (['/welcome', '/zaci', '/zaci/postava', '/verejnost', '/verejnost/postava', '/ucitel'].includes(window.location.pathname)) clearHacked();
+if (['/welcome', '/zaci', '/zaci/postava', '/verejnost', '/verejnost/postava', '/ucitel'].includes(path)) clearHacked();
 
 // A hacked PC (fake prize link) has no working apps: every app page sends the player back to the locked computer.
-const isPcApp = APP_IDS.includes(window.location.pathname.slice(1) as AppId) || window.location.pathname === '/instagram';
+const isPcApp = APP_IDS.includes(path.slice(1) as AppId) || path === '/instagram';
 if (isPcApp && isHacked())
 {
-    window.location.replace(`/play?postava=${playerCharacter().id}&pc=1`);
+    window.location.replace(withBase(`/play?postava=${playerCharacter().id}&pc=1`));
 }
-else 
-if (window.location.pathname === '/play')
+else
+if (path === '/play')
 {
     // No StrictMode here: it double-invokes the mount effect in dev, which
     // destroys and recreates the Phaser game and leaves keyboard input dead.
     root.render(<PlayPage />);
 }
-else if (APP_IDS.includes(window.location.pathname.slice(1) as AppId))
+else if (APP_IDS.includes(path.slice(1) as AppId))
 {
-    root.render(<AppPage app={window.location.pathname.slice(1) as AppId} />);
+    root.render(<AppPage app={path.slice(1) as AppId} />);
 }
-else if (window.location.pathname === '/odkaz')
+else if (path === '/odkaz')
 {
     root.render(<LinkPage />);
 }
-else if (window.location.pathname === '/snapchat')
+else if (path === '/snapchat')
 {
     root.render(<SnapchatPage />);
 }
-else if (window.location.pathname === '/instagram')
+else if (path === '/instagram')
 {
     root.render(<InstagramPage />);
 }
-else if (window.location.pathname === '/dialog')
+else if (path === '/dialog')
 {
     root.render(<DialogPage />);
 }
-else if (window.location.pathname === '/welcome')
+else if (path === '/welcome')
 {
     root.render(<WelcomePage />);
 }
-else if (window.location.pathname === '/zaci/postava')
+else if (path === '/zaci/postava')
 {
     root.render(<PostavaPage />);
 }
-else if (window.location.pathname === '/zaci')
+else if (path === '/zaci')
 {
     root.render(<ZaciPage />);
 }
-else if (window.location.pathname === '/verejnost/postava')
+else if (path === '/verejnost/postava')
 {
     root.render(<PostavaPage />);
 }
-else if (window.location.pathname === '/verejnost')
+else if (path === '/verejnost')
 {
     root.render(<VerejnostPage />);
 }
-else if (window.location.pathname === '/ucitel/prehled')
+else if (path === '/ucitel/prehled')
 {
     root.render(<UcitelPrehledPage />);
 }
-else if (window.location.pathname === '/ucitel')
+else if (path === '/ucitel')
 {
     root.render(<UcitelPage />);
 }
