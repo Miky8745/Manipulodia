@@ -4,10 +4,13 @@ import deda1Url from '../../../sprites/story/park/deda1.jpg';
 import deda2Url from '../../../sprites/story/park/deda2.jpg';
 import deda3Url from '../../../sprites/story/park/deda3.jpg';
 import classStoryUrl from '/src/sprites/story/school/class.jpg';
+import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
+import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
 import { requestChat, type ChatMessage, type ChatTool } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
+import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
 
 export function preloadStoryImages (scene: Scene)
 {
@@ -16,6 +19,8 @@ export function preloadStoryImages (scene: Scene)
     scene.load.image('deda2', deda2Url);
     scene.load.image('deda3', deda3Url);
     scene.load.image('class-story', classStoryUrl);
+    scene.load.image('class-story2', class2StoryUrl);
+    scene.load.image('class-story3', class3StoryUrl);
 }
 
 export interface StorySequenceHost
@@ -83,6 +88,44 @@ function parseExitScore (toolCall: { name: string; arguments: string }): ExitSco
     catch { return undefined; }
 }
 
+// Classroom scene: same exit_scene tool (score + reason), described for the two older boys.
+const CLASS_EXIT_TOOL: ChatTool = {
+    type: 'function',
+    function: {
+        name: 'exit_scene',
+        description: 'Ends the conversation with the player once the encounter has a clear outcome (the player refused firmly, left or fetched an adult, or gave in and agreed to pay). Do not call this mid-persuasion.',
+        parameters: {
+            type: 'object',
+            properties: {
+                score: {
+                    type: 'integer',
+                    minimum: -5,
+                    maximum: 5,
+                    description: 'A graded scale from -5 to 5. 5 = firm refusal right away or fetched an adult. 2 to 3 = refused politely but firmly. 0 to 1 = refused only after a lot of persuasion. -1 to -3 = gradually gave ground (e.g. agreed to bring something tomorrow). -4 to -5 = gave or promised money under pressure. Insulting the boys costs 1-2 points.'
+                },
+                reason: {
+                    type: 'string',
+                    description: 'Short Czech sentence shown to the player, concretely justifying this exact number.'
+                }
+            },
+            required: ['score', 'reason']
+        }
+    }
+};
+
+// The boys never insult the player and never slip into English: such a reply is thrown away and requested again.
+const CLASS_BLOCKED = /(prasew*|hovadw*|debilw*|idiotw*|blbw*|whole|the|and|you|with|this|that)/i;
+
+const CLASS_SPEAKER = 'Kuba a Radek';
+const CLASS_OPENING = 'Kuba: Čau, ty jsi ten novej, že jo?\nRadek: Jsme Kuba a Radek. Nechceš se s námi kamarádit?';
+
+// After the score: what happened and what a bystander (like Pepa) should do. One page per Enter / click.
+const CLASS_EXPLANATION: string[] = [
+    'Kluci se nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když jsi odmítl(a), začali tlačit a nakonec vyhrožovat. Tomu se říká vydírání a je to druh šikany.',
+    'Není to tvoje vina. Nemusíš platit, mlčet ani se bát. Když ti někdo vyhrožuje, že něco prozradí, neplať a ukaž to dospělému.',
+    'A co Pepa? Všechno viděl a mlčel. Když uvidíš něco takového, nezůstávej stranou. Svěř se dospělému, třeba učiteli, rodiči nebo školnímu poradci. Říct to není práskání, je to pomoc.'
+];
+
 function isCzechText (text: string): boolean
 {
     return ALLOWED_REPLY_CHARS.test(text);
@@ -100,6 +143,11 @@ export class StorySequence
     private classFlowerZones: BorderBox[] = [];
     private atClassFlower = false;
     private mode: 'park' | 'class' = 'park';
+    // Classroom sequence after the intro dialog: class2 -> (3 s) -> class3. 0 = intro, 1 = class2, 2 = class3.
+    private classStep = 0;
+    private classTimer?: Phaser.Time.TimerEvent;
+    // 2 = chat with the two boys, 3 = score shown, 4+ = explanation pages.
+    private classConversation: ChatMessage[] = [];
     private storyImage?: Phaser.GameObjects.Container;
     private storyImageSprite?: Phaser.GameObjects.Image;
     private dedaStarted = false;
@@ -161,6 +209,7 @@ export class StorySequence
     {
         if (this.storyImage) return;
         this.mode = mode;
+        this.classStep = 0;
 
         const scene = this.host.scene;
         const { width, height } = scene.scale;
@@ -205,11 +254,13 @@ export class StorySequence
     {
         if (!this.storyImage) return;
 
-        // The classroom picture only holds the intro dialog for now: dismissing it goes back to the game.
+        // Classroom: intro dialog -> class2 (3 s, or skip) -> class3, which stays until it is dismissed.
         if (this.mode === 'class')
         {
-            this.close();
-            return;
+            if (this.classStep === 0) this.showClassFrame(1);
+            else if (this.classStep === 1) this.showClassFrame(2);
+            else if (this.classStep >= 3) this.nextClassExplanation();
+            return; // step 2 is the chat: it only ends through the model's exit_scene
         }
 
         if (this.awaitingExitDismiss)
@@ -232,6 +283,73 @@ export class StorySequence
         this.dedaStarted = true;
         EventBus.emit('story-dialog-state', { open: false });
         this.playDedaFrame(0);
+    }
+
+    private showClassFrame (step: 1 | 2)
+    {
+        if (!this.storyImageSprite) return;
+
+        this.classTimer?.remove();
+        this.classTimer = undefined;
+        this.classStep = step;
+        this.storyImageSprite.setTexture(step === 1 ? 'class-story2' : 'class-story3');
+        const { width, height } = this.host.scene.scale;
+        this.storyImageSprite.setDisplaySize(width, height);
+        EventBus.emit('story-dialog-state', { open: false });
+
+        if (step === 1) this.classTimer = this.host.scene.time.delayedCall(3000, () => this.showClassFrame(2));
+        else this.startClassChat();
+    }
+
+    // class3 stays on screen while the player talks to the two boys (the AI plays both).
+    private startClassChat ()
+    {
+        this.classConversation = [
+            { role: 'system', content: vydiraciSystemPrompt.trim() },
+            { role: 'assistant', content: CLASS_OPENING }
+        ];
+        EventBus.emit('story-dialog-state', { open: true, speaker: CLASS_SPEAKER, text: CLASS_OPENING, askOpenAnswer: true });
+    }
+
+    private nextClassExplanation ()
+    {
+        const page = this.classStep - 3;
+        if (page >= CLASS_EXPLANATION.length)
+        {
+            this.close();
+            return;
+        }
+        this.classStep++;
+        EventBus.emit('story-dialog-state', { open: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page] });
+    }
+
+    // The player answers the two boys: same flow as with the old man, ending with the score and the explanation.
+    private async onClassAnswer (text: string)
+    {
+        if (this.mode !== 'class' || this.classStep !== 2) return;
+
+        EventBus.emit('story-dialog-state', { open: true, speaker: this.host.characterLabel(), text, character: this.host.characterId(), askOpenAnswer: true, busy: true });
+        this.classConversation.push({ role: 'user', content: text });
+
+        let reply = 'Kuba: Počkej, něco se zaseklo.';
+        let exit: ExitScoreArgs | undefined;
+        try
+        {
+            ({ reply, exit } = await this.fetchValidReply(this.classConversation, CLASS_EXIT_TOOL));
+        }
+        catch { /* keep the fallback line */ }
+
+        if (this.mode !== 'class' || this.classStep !== 2) return; // the scene was closed meanwhile
+        this.classConversation.push({ role: 'assistant', content: reply });
+
+        if (exit)
+        {
+            this.classStep = 3;
+            EventBus.emit('story-dialog-state', { open: true, speaker: 'Konec scény', text: exit.reason, score: exit.score });
+            return;
+        }
+
+        EventBus.emit('story-dialog-state', { open: true, speaker: CLASS_SPEAKER, text: reply, askOpenAnswer: true });
     }
 
     private playDedaFrame (index: number)
@@ -318,6 +436,10 @@ export class StorySequence
         this.dedaStarted = false;
         this.dedaFinished = false;
         this.dedaConversation = [];
+        this.classTimer?.remove();
+        this.classTimer = undefined;
+        this.classStep = 0;
+        this.classConversation = [];
         this.mode = 'park';
         this.awaitingExitDismiss = false;
 
@@ -334,6 +456,7 @@ export class StorySequence
     // then the reply replaces it and the conversation continues.
     private async onAnswer (text: string)
     {
+        if (this.mode === 'class') { await this.onClassAnswer(text); return; }
         if (!this.dedaFinished) return;
 
         EventBus.emit('story-dialog-state', {
@@ -391,15 +514,15 @@ export class StorySequence
     // those indicate a garbled response rather than an actual answer. A
     // valid exit_scene tool call is accepted even with empty text, since
     // the model may call it without also writing a line of dialogue.
-    private async fetchValidReply (messages: ChatMessage[]): Promise<{ reply: string, exit?: ExitScoreArgs }>
+    private async fetchValidReply (messages: ChatMessage[], tool: ChatTool = EXIT_TOOL): Promise<{ reply: string, exit?: ExitScoreArgs }>
     {
         for (let attempt = 0; attempt < MAX_REPLY_ATTEMPTS; attempt++)
         {
-            const result = await requestChat(messages, [EXIT_TOOL]);
+            const result = await requestChat(messages, [tool]);
             const exit = result.toolCalls.map(parseExitScore).find((parsed): parsed is ExitScoreArgs => !!parsed);
             const reply = result.content.trim();
             if (exit) return { reply, exit };
-            if (reply && isCzechText(reply)) return { reply };
+            if (reply && isCzechText(reply) && !(tool === CLASS_EXIT_TOOL && CLASS_BLOCKED.test(reply))) return { reply };
         }
 
         throw new Error('deda failed to respond due to an error with the harness');
