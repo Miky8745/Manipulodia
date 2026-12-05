@@ -42,6 +42,9 @@ export class PlayDemo extends Scene
     private background!: Phaser.GameObjects.Image;
     private backgroundScale = 1;
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
+    // Fed by the on-screen joystick (TouchControls); combined with the WASD
+    // keys in update() so touch is a drop-in alternative, not a separate path.
+    private touchVector = { x: 0, y: 0 };
     private facing: Facing = 'down';
     private character: Character = initialCharacter();
 
@@ -168,6 +171,10 @@ export class PlayDemo extends Scene
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
         this.input.keyboard!.on('keydown-ENTER', () => { if (!this.story.active) EventBus.emit('hud-enter'); });
+
+        const onTouchMove = (vector: { x: number, y: number }) => { this.touchVector = vector; };
+        EventBus.on('touch-move', onTouchMove);
+        this.events.once('shutdown', () => EventBus.off('touch-move', onTouchMove));
 
         // Any HTML text field (the story dialog's answer box, etc.) stealing
         // focus must suspend the game's own keyboard handling, or typing in
@@ -600,6 +607,9 @@ export class PlayDemo extends Scene
         if (this.keys.D.isDown) dx += 1;
         if (this.keys.W.isDown) dy -= 1;
         if (this.keys.S.isDown) dy += 1;
+
+        dx += this.touchVector.x;
+        dy += this.touchVector.y;
 
         const inputActive = dx !== 0 || dy !== 0;
         let moved = false;

@@ -9,13 +9,19 @@ import { StoryDialogBox } from './StoryDialogBox';
 import { PetCatButton } from './PetCatButton';
 import { NotificationBar } from './notify/NotificationBar';
 import { useIncomingMessages } from './notify/useIncomingMessages';
+import { TouchControls } from './TouchControls';
+import { useStageFit } from './useStageFit';
 import { playerCharacter } from './apps/player';
 import { clearHacked } from './hack';
 import { currentNick } from './session';
 import { withBase } from './basePath';
 
+const STAGE_WIDTH = 1024;
+const STAGE_HEIGHT = 768;
+
 function PlayPage()
 {
+    useStageFit(STAGE_WIDTH, STAGE_HEIGHT);
     const game = useRef<Phaser.Game | null>(null);
     // New accounts write on their own while the player walks around; a pop-up opens the app.
     // Messages only arrive while the avatar is inside the internet environment.
@@ -82,6 +88,13 @@ function PlayPage()
                 <PetCatButton />
                 <NotificationBar />
             </div>
+            {/* Sibling, not a child, of .game-stage: that div is CSS-scaled to
+                fit the screen, and a transformed ancestor would become the
+                containing block for this element's `position: fixed`,
+                breaking its placement. Keeping it outside also means the
+                joystick/button stay a constant touch size regardless of
+                stage scale. */}
+            <TouchControls />
         </div>
     );
 }
