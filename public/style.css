@@ -1569,6 +1569,17 @@ html.scroll-locked, html.scroll-locked body {
 .nv-map { position: relative; flex: 1 1 60%; min-width: 0; overflow: hidden; background: #1a1f36; border: 4px solid #f2f2f2; }
 .nv-map-img { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; will-change: transform; }
 .nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
+.nv-arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 20px solid #0ec3c9;
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+    z-index: 4;
+}
 .nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
 .nv-pad { display: none; align-self: center; gap: 8px; }
@@ -1582,23 +1593,17 @@ html.scroll-locked, html.scroll-locked body {
 .nv-head .ucitel-title { margin: 0; }
 .nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
 
-/* On a portrait phone the 80vw/80vh box with a 60/40 side-by-side split left both
-   the map and the instructions too narrow to use, with desktop-sized (36px/26px)
-   text overflowing the panel. Stack map-over-controls instead and shrink the
-   type to fit; landscape phones/tablets keep the side-by-side layout, which
-   already has the width for it. */
+/* On a coarse-pointer phone, #app.play-app (see that rule above) rotates the
+   whole tutorial 90deg so it renders as landscape even though the device is
+   held in portrait — same "force landscape" trick /play uses. Its on-screen
+   box has vh as its width and vw as its height, so .nv-window's 80vw/80vh
+   sizing is swapped here to match (mirrors useStageFit); the side-by-side
+   split layout is kept as-is since the rotated box is landscape-shaped,
+   same as it already is for real landscape phones/tablets. */
 @media (pointer: coarse) and (orientation: portrait) {
-    .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
-    .nv-split { flex-direction: column; gap: 8px; }
-    .nv-map { flex: 1 1 auto; min-height: 0; }
-    .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
-    .nv-head .ucitel-title { font-size: 15px; }
-    .nv-hint { margin-top: 4px; font-size: 16px; line-height: 1.2; }
-    .nv-legend h2 { font-size: 18px; }
-    .nv-legend ul, .nv-legend li { font-size: 14px; }
-    .nv-pad-btn { min-width: 44px; padding: 8px; }
-    .ucitel-panel .nv-click-btn { font-size: 18px; padding: 6px 10px; bottom: 8px; }
-    .nv-edit-label { font-size: 11px; }
+    .nv-window { width: calc(var(--app-100vh, 100vh) * 0.6); height: 60vw; }
+    .nv-map { flex: 1 1 45%; }
+    .nv-side { flex: 1 1 55%; }
 }
 
 
@@ -1702,149 +1707,144 @@ html.scroll-locked, html.scroll-locked body {
 @keyframes nv-blink-btn { 50% { color: #ff3b3b; border-color: #ff3b3b; } }
 .nv-ready { animation: nv-blink-btn 0.5s ease-in-out infinite; }
 
-/* ===== Dialog windows: storybook look (parchment panel, wooden pixel frame, ribbon name tag) =====
+/* ===== Dialog windows: "messenger glass" look (frosted night-blue bubble, gradient pill name tag, rounded buttons) =====
    Visual restyle only: all dialogs (story, chat, mum, tree house, classroom, /dialog page) share .dialog-box.
-   Palette: parchment #fff4dc / #f6e2b8, wood #4a3020, gold #f2b441, leaf #5fae4e, berry #d9533f. */
+   Palette: night #141a3a / #1d2552, text #f4f1ff, accent violet #8b6cff, coral #ff7a8a, mint #5be3b5, gold #ffd36e. */
 .dialog-box {
-    background:
-        repeating-linear-gradient(0deg, rgba(120, 80, 30, 0.045) 0 2px, transparent 2px 6px),
-        linear-gradient(180deg, #fff6e0 0%, #f6e2b8 100%);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border: none;
-    border-radius: 0;
-    color: #4a3020;
-    /* stepped (pixel) wooden frame + cream inner line + chunky drop shadow */
-    box-shadow:
-        0 -4px 0 0 #4a3020, 0 4px 0 0 #4a3020, -4px 0 0 0 #4a3020, 4px 0 0 0 #4a3020,
-        0 -8px 0 0 #8a5a2e, 0 8px 0 0 #8a5a2e, -8px 0 0 0 #8a5a2e, 8px 0 0 0 #8a5a2e,
-        inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #e0c78f,
-        0 18px 0 -2px rgba(40, 24, 10, 0.28), 0 22px 34px rgba(40, 24, 10, 0.35);
-    padding-top: 30px;
+    background: rgba(27, 34, 80, 0.8);
+    backdrop-filter: blur(10px) saturate(1.4);
+    -webkit-backdrop-filter: blur(10px) saturate(1.4);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 26px;
+    color: #f4f1ff;
+    image-rendering: auto;
+    padding-top: 32px;
+    box-shadow: none;
 }
+/* no accent line and no tail: the old corner decorations are switched off */
 .dialog-box::before,
-.dialog-box::after {
-    width: 10px;
-    height: 10px;
-    border: none;
-    background: #f2b441;
-    box-shadow: 0 0 0 3px #4a3020, inset -2px -2px 0 #c98a1f;
-}
-.dialog-box::before { top: 12px; left: 12px; }
-.dialog-box::after { bottom: 12px; right: 12px; top: auto; left: auto; }
+.dialog-box::after { content: none; display: none; }
 
 .dialog-portrait {
-    background-color: #cfe8c8;
     border: none;
-    box-shadow:
-        0 0 0 4px #4a3020, 0 0 0 8px #f2b441, 0 0 0 12px #4a3020,
-        0 10px 0 12px rgba(40, 24, 10, 0.22);
+    border-radius: 20px;
+    background-color: #2a3270;
+    border: 3px solid #8b6cff;
+    box-shadow: none;
 }
 
 .dialog-namebar {
-    top: -26px;
-    background: linear-gradient(180deg, #f7c85a 0%, #f2b441 100%);
-    color: #4a2a0e;
+    top: -17px;
+    background: #8b6cff;
+    color: #fff;
     border: none;
-    padding: 7px 18px 8px;
+    border-radius: 999px;
+    padding: 6px 20px 7px;
     font-weight: bold;
-    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.55);
-    transform: rotate(-1.2deg);
-    box-shadow: 0 0 0 3px #4a3020, 3px 6px 0 3px rgba(40, 24, 10, 0.3), inset 0 -3px 0 #d99a2b;
+    letter-spacing: 1.2px;
+    text-shadow: none;
+    box-shadow: none;
 }
 
 .dialog-text {
-    color: #4a3020;
+    color: #f4f1ff;
     text-shadow: none;
-    line-height: 1.75;
+    line-height: 1.8;
     letter-spacing: 0.3px;
 }
 
 .dialog-score {
-    border: none;
-    background: #fffaf0;
-    box-shadow: 0 0 0 3px #4a3020, 3px 4px 0 3px rgba(40, 24, 10, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    padding: 6px 18px;
     text-shadow: none;
     font-weight: bold;
 }
-.dialog-score-positive { color: #2f7a2a; background: #e3f6d6; }
-.dialog-score-negative { color: #a8321f; background: #fde1da; }
+.dialog-score-positive { color: #5be3b5; background: rgba(91, 227, 181, 0.14); border-color: rgba(91, 227, 181, 0.6); }
+.dialog-score-negative { color: #ff8f9c; background: rgba(255, 122, 138, 0.14); border-color: rgba(255, 122, 138, 0.6); }
 
-.dialog-caret { color: #d9533f; }
-.dialog-continue { color: #8a5a2e; }
+.dialog-caret { color: #ffd36e; }
+.dialog-continue { color: #ffd36e; }
 
 .dialog-answer-input {
-    background: #fffdf6;
-    color: #4a3020;
-    border: none;
-    box-shadow: 0 0 0 3px #4a3020, inset 0 3px 0 rgba(120, 80, 30, 0.14);
-    margin: 3px;
-    padding: 9px 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 999px;
+    box-shadow: none;
+    padding: 10px 18px;
 }
 .dialog-answer-input:focus {
     outline: none;
-    box-shadow: 0 0 0 3px #4a3020, 0 0 0 6px #f2b441, inset 0 3px 0 rgba(120, 80, 30, 0.14);
+    border-color: #8b6cff;
+    box-shadow: none;
 }
-.dialog-answer-input::placeholder { color: rgba(74, 48, 32, 0.45); }
+.dialog-answer-input::placeholder { color: rgba(244, 241, 255, 0.45); }
 
 .dialog-answer-submit,
 .dialog-choice-button,
 .dialog-restart-button,
 .virtual-key-enter {
-    background: linear-gradient(180deg, #7cc866 0%, #5fae4e 100%);
+    background: #8b6cff;
     color: #fff;
     border: none;
-    text-shadow: 0 2px 0 rgba(30, 70, 20, 0.55);
-    box-shadow: 0 0 0 3px #3a5a2a, inset 0 -4px 0 #418a35, 0 5px 0 3px #3a5a2a;
-    margin: 3px 3px 8px;
-    transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+    border-radius: 999px;
+    text-shadow: none;
+    box-shadow: none;
+    transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
 }
 .dialog-answer-submit:hover,
 .dialog-choice-button:hover,
 .dialog-restart-button:hover,
-.virtual-key-enter:hover { background: linear-gradient(180deg, #8fd878 0%, #6cbc5a 100%); filter: brightness(1.04); }
+.virtual-key-enter:hover { background: #9d82ff; filter: brightness(1.06); }
 .dialog-answer-submit:active,
 .dialog-choice-button:active,
 .dialog-restart-button:active,
-.virtual-key-enter:active {
-    background: #5fae4e;
-    transform: translateY(4px);
-    box-shadow: 0 0 0 3px #3a5a2a, inset 0 -2px 0 #418a35, 0 1px 0 3px #3a5a2a;
-}
-.dialog-choice-button { text-align: left; }
+.virtual-key-enter:active { background: #7a5af0; transform: translateY(2px) scale(0.98); box-shadow: none; }
+.dialog-choice-button { text-align: left; border-radius: 18px; }
 .dialog-choice-button:hover { transform: translateX(4px); }
-.dialog-answer-submit:disabled { filter: grayscale(0.7); opacity: 0.7; }
+.dialog-answer-submit:disabled { filter: grayscale(0.7); opacity: 0.6; }
 
 .virtual-key {
-    background: #fffdf6;
-    color: #4a3020;
-    border: none;
-    box-shadow: 0 0 0 2px #4a3020, 0 3px 0 2px #4a3020, inset 0 -3px 0 #e8d3a0;
-    margin-bottom: 3px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #f4f1ff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    box-shadow: none;
 }
-.virtual-key:active { background: #f6e2b8; }
-.virtual-key-active { background: #f7c85a; }
+.virtual-key:active { background: rgba(139, 108, 255, 0.5); transform: translateY(2px); box-shadow: none; }
+.virtual-key-active { background: rgba(139, 108, 255, 0.55); border-color: #b6a2ff; }
 
-/* Soft "pop" when a window opens. */
-@keyframes dialog-pop { 0% { filter: brightness(1.25); } 100% { filter: none; } }
-.dialog-box.is-active { animation: dialog-pop 0.5s ease-out; }
+/* The bubble floats up softly when it opens. */
+@keyframes dialog-float { 0% { filter: brightness(1.3); } 100% { filter: none; } }
+.dialog-box.is-active { animation: dialog-float 0.5s ease-out; }
 
 /* Game-complete window in the same style. */
-.konec-modal-backdrop { background: rgba(40, 24, 10, 0.6); }
+.konec-modal-backdrop { background: rgba(8, 10, 30, 0.65); backdrop-filter: blur(4px); }
 .konec-modal {
-    background: linear-gradient(180deg, #fff6e0 0%, #f6e2b8 100%);
-    color: #4a3020;
-    border: none;
-    box-shadow: 0 0 0 4px #4a3020, 0 0 0 8px #8a5a2e, inset 0 0 0 4px #fffaf0, inset 0 0 0 6px #e0c78f, 0 18px 0 4px rgba(40, 24, 10, 0.28);
+    background: #1b2250;
+    color: #f4f1ff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 28px;
+    box-shadow: none;
 }
-.konec-modal h2 { color: #d9533f; text-shadow: 2px 2px 0 rgba(242, 180, 65, 0.7); }
+.konec-modal h2 { color: #ffd36e; text-shadow: none; }
 .konec-modal-btn {
     color: #fff;
-    background: linear-gradient(180deg, #7cc866 0%, #5fae4e 100%);
+    background: #8b6cff;
     border: none;
-    text-shadow: 0 2px 0 rgba(30, 70, 20, 0.55);
-    box-shadow: 0 0 0 3px #3a5a2a, inset 0 -4px 0 #418a35, 0 5px 0 3px #3a5a2a;
-    margin: 12px 3px 6px;
+    border-radius: 999px;
+    box-shadow: none;
 }
-.konec-modal-btn:active { transform: translateY(4px); box-shadow: 0 0 0 3px #3a5a2a, inset 0 -2px 0 #418a35; }
-.konec-modal-secondary { color: #4a3020; background: #fffdf6; text-shadow: none; box-shadow: 0 0 0 3px #4a3020, inset 0 -4px 0 #e8d3a0, 0 5px 0 3px #4a3020; }
+.konec-modal-btn:active { transform: translateY(2px); }
+.konec-modal-secondary { color: #f4f1ff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: none; }
+
+/* The player portrait shows only the face (head cut from the idle frame of the 4x4 sheet), not the whole body. */
+.dialog-portrait-sprite {
+    width: 124px;
+    height: 124px;
+    image-rendering: pixelated;
+    background-size: 608% auto;
+    background-position: 5.14% 0.1%;
+    background-repeat: no-repeat;
+}
