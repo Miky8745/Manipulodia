@@ -11,7 +11,7 @@ export default function LinkPage ()
     const domain = (params.get('d') ?? 'odkaz.example').replace(/[^a-z0-9.-]/gi, '').slice(0, 80) || 'odkaz.example';
     // The click "hacks" the PC: back at the computer the player only sees the lock screen.
     useEffect(() => { setHacked(); }, []);
-    const goBack = () => { window.location.href = `/play?postava=${playerCharacter().id}&pc=1`; };
+    const goBack = () => { window.location.href = `/play?postava=${playerCharacter().id}&pc=room`; };
 
     // Enter = Zpět, like the other buttons of the game.
     useEffect(() => {

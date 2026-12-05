@@ -6,6 +6,7 @@ import spaceEntresText from '../../../bounding_boxes/space_entres.txt?raw';
 import bedZoneText from '/src/bounding_boxes/snapchat_trigger.txt?raw';
 import bedButtonText from '/src/bounding_boxes/bed_button.txt?raw';
 import catPettingText from '../../../bounding_boxes/cat_petting.txt?raw';
+import meowText from '../../../bounding_boxes/meow_bounding.txt?raw';
 import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
@@ -45,6 +46,7 @@ export interface SceneBorders
     catPetting: BorderBox[];
     bedZones: BorderBox[];
     bedArea?: BorderBox;
+    meowArea?: BorderBox;
     rampa: BorderBox[];
 }
 
@@ -62,6 +64,7 @@ export function loadSceneBorders (): SceneBorders
         catPetting: parseBorders(catPettingText),
         bedZones: parseBorders(bedZoneText),
         bedArea: parseBorders(bedButtonText)[0],
+        meowArea: parseBorders(meowText)[0],
         rampa: parseBorders(rampaText)
     };
 }

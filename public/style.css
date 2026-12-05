@@ -175,7 +175,7 @@ body {
     align-items: center;
     justify-content: center;
     padding: 0;
-    background: #d62828;
+    background: #2bb8ff;
     backdrop-filter: blur(3px);
     -webkit-backdrop-filter: blur(3px);
     color: #e8fbff;
@@ -199,11 +199,11 @@ body {
 }
 
 .online-world-leave-button:hover {
-    background: #e63946;
+    background: #5ccaff;
 }
 
 .online-world-leave-button:active {
-    background: #a61e1e;
+    background: #1596e0;
     filter: none;
     transform: translate(3px, 3px);
 }

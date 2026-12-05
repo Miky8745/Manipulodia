@@ -125,9 +125,11 @@ export class PlayDemo extends Scene
             isInRoom: () => this.inRoom,
             isInClass: () => this.inClass,
             getPlayer: () => this.player,
-            boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y)
+            boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y),
+            toScreenCoords: (x, y) => this.toScreenCoords(x, y)
         });
         this.cat.setCatZones(sceneBorders.catPetting);
+        this.cat.setMeowArea(sceneBorders.meowArea);
         this.cat.create();
 
         this.story = new StorySequence({
@@ -226,7 +228,8 @@ export class PlayDemo extends Scene
 
         // Coming back from the Instagram page (?pc=1): resume straight on the internet screen,
         // standing at the computer, so "Zpět do domu" leaves the way a normal visit would.
-        if (new URLSearchParams(window.location.search).get('pc') === '1')
+        const pcParam = new URLSearchParams(window.location.search).get('pc');
+        if (pcParam === '1' || pcParam === 'room')
         {
             this.applyEnterRoom();
             // First computer zone whose centre isn't blocked by furniture.
@@ -234,7 +237,8 @@ export class PlayDemo extends Scene
             const spot = spots.find(p => this.canStandAt(p.x, p.y)) ?? spots[0];
             if (spot) this.player.setPosition(spot.x, spot.y);
             this.atComputer = true;
-            this.applyEnterOnlineWorld();
+            // ?pc=room (back from the scam-link explanation): stay in the house, next to the computer, not in the PC menu.
+            if (pcParam !== 'room') this.applyEnterOnlineWorld();
         }
 
         EventBus.emit('room-state', this.inRoom);
