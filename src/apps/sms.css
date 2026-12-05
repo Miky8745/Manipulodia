@@ -35,6 +35,7 @@
 .sms-chat-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #1c1c1e; border-bottom: 1px solid #38383a; flex: none; }
 .sms-chat-head div { display: flex; flex-direction: column; line-height: 1.2; }
 .sms-chat-head small { color: #c7c7cc; }
+.sms-chat-head .report-flag-btn { margin-left: auto; }
 .sms-avatar-small { width: 34px; height: 34px; font-size: 12px; }
 .sms-chat .sms-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .app-sms .sms-bubble.them { background: #3a3a3f; }

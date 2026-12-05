@@ -28,6 +28,7 @@ const CELL = 6;   // A* grid cell size in pixels (paths can be thin, so keep it 
 // Alzak NPCs play their jingles from their own position. Each dies off sharply with distance, so
 // it's inaudible once the player is more than two character-heights away. alza2 plays first, at
 // full volume; alza plays second, capped at half.
+const ALZA_SOUND_ENABLED = false;
 const ALZA_RANGE_HEIGHTS = 2;
 const ALZA_FALLOFF_POWER = 4;
 // [alza2, alza] peak volumes, matching the sounds/play order below.
@@ -90,7 +91,7 @@ export class NpcManager
             const sprite = this.host.scene.add.sprite(0, 0, character, 0);
             sprite.setScale(this.host.targetHeight / CONTENT_HEIGHT[character]);
             const npc: Npc = { path: [], sprite, character, facing: 'down', target: null, waitMs: 0, travelMs: 0, area: -1, alzaIndex: 0, alzaRunning: false };
-            if (character === 'alzak')
+            if (character === 'alzak' && ALZA_SOUND_ENABLED)
             {
                 const sounds: [Phaser.Sound.WebAudioSound, Phaser.Sound.WebAudioSound] = [
                     this.host.scene.sound.add('alza2-sfx', { volume: 0 }) as Phaser.Sound.WebAudioSound,
