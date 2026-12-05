@@ -57,6 +57,9 @@ export class PlayDemo extends Scene
     private classBorders: BorderBox[] = [];
     private classExit: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
+    // Standing next to the bed opens the Snapchat mini task (button + Enter).
+    private bedZones: BorderBox[] = [];
+    private atBed = false;
     private borders: BorderBox[] = [];
 
     private debugTool!: DebugBorderTool;
@@ -95,6 +98,7 @@ export class PlayDemo extends Scene
         this.classBorders = sceneBorders.classIndoor;
         this.classExit = sceneBorders.classExit;
         this.spaceEntres = sceneBorders.spaceEntres;
+        this.bedZones = sceneBorders.bedZones;
 
         createCharacterAnimations(this);
 
@@ -201,6 +205,20 @@ export class PlayDemo extends Scene
         EventBus.on('leave-online-world-request', onLeaveOnlineWorldRequest);
         this.events.once('shutdown', () => EventBus.off('leave-online-world-request', onLeaveOnlineWorldRequest));
 
+        const onOpenSnapchat = () => { if (this.inRoom && this.atBed && !this.transitioning) window.location.href = `/snapchat?postava=${this.character}`; };
+        EventBus.on('open-snapchat-request', onOpenSnapchat);
+        this.events.once('shutdown', () => EventBus.off('open-snapchat-request', onOpenSnapchat));
+
+        // Coming back from the Snapchat task (?bed=1): resume in the room, standing next to the bed.
+        if (new URLSearchParams(window.location.search).get('bed') === '1')
+        {
+            this.applyEnterRoom();
+            const spots = this.bedZones.map(z => this.toScreenCoords(z.x + z.width / 2, z.y + z.height / 2));
+            const spot = spots.find(p => this.canStandAt(p.x, p.y)) ?? spots[0];
+            if (spot) this.player.setPosition(spot.x, spot.y);
+            this.atBed = true;
+        }
+
         // Coming back from the Instagram page (?pc=1): resume straight on the internet screen,
         // standing at the computer, so "Zpět do domu" leaves the way a normal visit would.
         if (new URLSearchParams(window.location.search).get('pc') === '1')
@@ -216,6 +234,7 @@ export class PlayDemo extends Scene
 
         EventBus.emit('room-state', this.inRoom);
         EventBus.emit('computer-zone', this.atComputer && !this.inOnlineWorld);
+        EventBus.emit('bed-zone', this.atBed && this.inRoom && !this.inOnlineWorld);
     }
 
     // Outside: 1x, in the house: 3x, in the classroom: 2x.
@@ -333,6 +352,8 @@ export class PlayDemo extends Scene
 
         this.atComputer = false;
         EventBus.emit('computer-zone', false);
+        this.atBed = false;
+        EventBus.emit('bed-zone', false);
     }
 
     private applyEnterOnlineWorld ()
@@ -343,6 +364,7 @@ export class PlayDemo extends Scene
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
         this.background.setScale(this.backgroundScale);
         EventBus.emit('computer-zone', false);
+        EventBus.emit('bed-zone', false);
         EventBus.emit('online-world-state', true);
         this.createOnlineHotspots();
     }
@@ -412,6 +434,7 @@ export class PlayDemo extends Scene
         this.background.setScale(this.backgroundScale);
         EventBus.emit('online-world-state', false);
         EventBus.emit('computer-zone', this.atComputer);
+        EventBus.emit('bed-zone', this.atBed);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,
@@ -526,6 +549,16 @@ export class PlayDemo extends Scene
             {
                 this.atComputer = atComputer;
                 EventBus.emit('computer-zone', atComputer);
+            }
+        }
+
+        if (this.inRoom && !this.inClass && !this.inOnlineWorld)
+        {
+            const atBed = this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            if (atBed !== this.atBed)
+            {
+                this.atBed = atBed;
+                EventBus.emit('bed-zone', atBed);
             }
         }
 

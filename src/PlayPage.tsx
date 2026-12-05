@@ -3,6 +3,7 @@ import { EventBus } from './game/EventBus';
 import StartPlayGame from './game/playMain';
 import { LeaveRoomButton } from './LeaveRoomButton';
 import { ComputerButton } from './ComputerButton';
+import { BedButton } from './BedButton';
 import { OnlineWorldButton } from './OnlineWorldButton';
 import { StoryDialogBox } from './StoryDialogBox';
 import { PetCatButton } from './PetCatButton';
@@ -39,7 +40,7 @@ function PlayPage()
     useEffect(() => {
         const onHudEnter = () => {
             if (document.querySelector('.notice, .story-dialog-box')) return;
-            const button = ['.computer-button', '.cat-button', '.online-world-leave-button', '.leave-room-button']
+            const button = ['.computer-button', '.bed-button', '.cat-button', '.online-world-leave-button', '.leave-room-button']
                 .map(selector => document.querySelector<HTMLButtonElement>(selector))
                 .find(el => el !== null && !el.disabled);
             button?.click();
@@ -71,6 +72,7 @@ function PlayPage()
                 <div id="game-container"></div>
                 <LeaveRoomButton />
                 <ComputerButton />
+                <BedButton />
                 <OnlineWorldButton />
                 <StoryDialogBox />
                 <PetCatButton />

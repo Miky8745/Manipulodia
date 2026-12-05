@@ -1,0 +1,43 @@
+.snap-page { min-height: 100vh; background: #1b1b1b; display: flex; justify-content: center; padding: 12px; box-sizing: border-box; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #fff; }
+.snap-phone { width: min(440px, 100%); background: #111; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 24px); border: 2px solid #fffc00; }
+.snap-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fffc00; color: #111; flex: none; }
+.snap-top span { width: 90px; }
+.snap-link { background: none; border: 0; color: #111; font-weight: 700; cursor: pointer; font-size: 14px; }
+.snap-list, .snap-body { padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+.snap-lead { margin: 0; color: #d6d6d6; font-size: 14px; line-height: 1.4; }
+.snap-row { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: #1f1f22; border: 2px solid transparent; border-radius: 14px; color: #fff; cursor: pointer; text-align: left; }
+.snap-row.snap-primary, .snap-row:hover { border-color: #fffc00; }
+.snap-row-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.snap-row-text small { color: #bdbdc2; }
+.snap-row em { color: #7dff9c; font-style: normal; font-weight: 700; }
+.snap-dot { width: 10px; height: 10px; border-radius: 50%; background: #ff3b5c; }
+.snap-viewer { position: relative; aspect-ratio: 4 / 5; border-radius: 16px; background-size: cover; background-position: center; overflow: hidden; flex: none; }
+.snap-bar { position: absolute; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; padding: 8px 12px; background: linear-gradient(rgba(0,0,0,.55), transparent); font-size: 12px; }
+.snap-caption { position: absolute; left: 0; right: 0; top: 52%; text-align: center; background: rgba(0,0,0,.6); padding: 8px 12px; font-size: 16px; font-weight: 600; }
+.snap-sticker { position: absolute; left: 10px; bottom: 10px; background: rgba(255,255,255,.92); color: #111; border-radius: 14px; padding: 4px 10px; font-size: 12px; font-weight: 700; }
+.snap-credit { color: #8a8a90; font-size: 10px; }
+.snap-nav { display: flex; gap: 8px; }
+.snap-nav .snap-btn { flex: 1; }
+.snap-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.snap-tool { background: #26262a; color: #fff; border: 1px solid #3a3a3f; border-radius: 16px; padding: 7px 11px; font-size: 13px; cursor: pointer; }
+.snap-tool.on { background: #fffc00; color: #111; border-color: #fffc00; }
+.snap-tool:disabled { opacity: .35; cursor: default; }
+.snap-finding { background: #1f1f22; border-left: 4px solid #5a5a60; border-radius: 10px; padding: 10px 12px; }
+.snap-finding.flag { border-left-color: #ff3b5c; }
+.snap-finding p { margin: 0 0 8px; font-size: 14px; line-height: 1.4; }
+.snap-flag { background: #2c2c30; color: #fff; border: 0; border-radius: 12px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+.snap-finding.flag .snap-flag { background: #ff3b5c; }
+.snap-btn { background: #2c2c30; color: #fff; border: 2px solid #3a3a3f; border-radius: 14px; padding: 10px 14px; font-size: 14px; font-weight: 700; cursor: pointer; }
+.snap-btn:disabled { opacity: .4; cursor: default; }
+.snap-btn.snap-primary { background: #fffc00; color: #111; border-color: #fffc00; }
+.snap-ghost { background: none; border: 0; color: #bdbdc2; cursor: pointer; padding: 8px; font-size: 13px; }
+.snap-sum { margin: 0; color: #d6d6d6; font-size: 13px; }
+.snap-h { margin: 6px 0 0; font-size: 16px; }
+.snap-h small { color: #bdbdc2; font-weight: 400; font-size: 12px; }
+.snap-choice { text-align: left; background: #1f1f22; color: #fff; border: 2px solid #3a3a3f; border-radius: 12px; padding: 10px 12px; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.snap-choice.on { border-color: #fffc00; background: #2a2a1a; }
+.snap-card { background: #1f1f22; border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; flex-direction: column; gap: 4px; }
+.snap-card.ok { border-left: 4px solid #4cd964; }
+.snap-card.bad { border-left: 4px solid #ff3b5c; }
+.snap-card p { margin: 0; }
+.snap-card small { display: block; color: #bdbdc2; margin-top: 2px; }

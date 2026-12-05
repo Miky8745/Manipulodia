@@ -1,0 +1,156 @@
+import { useEffect, useState } from 'react';
+import { CASES, TOOLS, allFindings, evaluate, type Case, type Tool } from './snapchat/cases';
+import { mediaUrl, fallbackGradient, creditFor } from './instagram/media';
+import { playerCharacter } from './apps/player';
+import { PersonAvatar } from './apps/PersonAvatar';
+import './snapchat/snapchat.css';
+
+const DONE_KEY = 'snap-done-v1';
+const loadDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '{}'); } catch { return {}; } };
+const backToRoom = () => { window.location.href = `/play?postava=${playerCharacter().id}&bed=1`; };
+
+// Snapchat mini task opened at the bed: investigate the snaps of a new contact (Eliška or Marek), flag the warning
+// signs, decide who is really behind the account and what to do about it. Enter presses the highlighted button.
+export default function SnapchatPage ()
+{
+    const [active, setActive] = useState<Case | null>(null);
+    const [done, setDone] = useState<Record<string, number>>(loadDone);
+
+    const finish = (c: Case, points: number) =>
+    {
+        const next = { ...done, [c.id]: Math.max(points, done[c.id] ?? 0) };
+        setDone(next);
+        try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
+    };
+
+    // Enter presses the button marked as primary on the screen (whichever button was clicked last keeps focus, so the key is always taken here).
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) =>
+        {
+            if (e.key !== 'Enter' || e.repeat) return;
+            e.preventDefault(); // also stops a focused button from reacting to the same Enter
+            document.querySelector<HTMLButtonElement>('.snap-primary:not(:disabled)')?.click();
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, []);
+
+    return (
+        <div className="snap-page">
+            <div className="snap-phone">
+                <header className="snap-top">
+                    <button className="snap-link" onClick={active ? () => setActive(null) : backToRoom}>{active ? '← Snapy' : '← Zpět do pokoje'}</button>
+                    <b>👻 Snapchat</b>
+                    <span />
+                </header>
+                {active ? <CaseView key={active.id} c={active} onFinish={points => finish(active, points)} onClose={() => setActive(null)} /> : (
+                    <div className="snap-list">
+                        <p className="snap-lead">Dva nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
+                        {CASES.map(c => (
+                            <button key={c.id} className={`snap-row ${done[c.id] !== undefined ? 'is-done' : 'snap-primary'}`} onClick={() => setActive(c)}>
+                                <PersonAvatar id={c.id} size={48} />
+                                <span className="snap-row-text"><b>{c.name}</b><small>{c.snaps.length} nové snapy · @{c.handle}</small></span>
+                                {done[c.id] !== undefined ? <em>✔ {done[c.id]} b.</em> : <i className="snap-dot" />}
+                            </button>
+                        ))}
+                        <button className="snap-ghost" onClick={backToRoom}>Zpět do pokoje</button>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
+}
+
+type Step = 'snaps' | 'verdict' | 'result';
+
+function CaseView ({ c, onFinish, onClose }: { c: Case; onFinish: (points: number) => void; onClose: () => void })
+{
+    const [step, setStep] = useState<Step>('snaps');
+    const [index, setIndex] = useState(0);
+    const [tool, setTool] = useState<Tool | null>(null);
+    const [seen, setSeen] = useState<Set<number>>(new Set([0]));
+    const [flagged, setFlagged] = useState<Set<string>>(new Set());
+    const [identity, setIdentity] = useState<string | null>(null);
+    const [actions, setActions] = useState<Set<string>>(new Set());
+
+    const toggle = (set: Set<string>, id: string) => { const next = new Set(set); if (!next.delete(id)) next.add(id); return next; };
+    const go = (i: number) => { setIndex(i); setTool(null); setSeen(s => new Set(s).add(i)); };
+
+    if (step === 'result')
+    {
+        const r = evaluate(c, flagged, identity, actions);
+        return (
+            <div className="snap-body">
+                <h3 className="snap-h">Výsledek: {r.points} / {r.max} b.</h3>
+                <div className={`snap-card ${r.identityOk ? 'ok' : 'bad'}`}>
+                    <b>{r.identityOk ? '✔ Správně, poznal(a) jsi to.' : '✖ Takhle to nebylo.'}</b>
+                    <p>{c.identities.find(i => i.good)?.text}</p>
+                    <small>{c.identities.find(i => i.good)?.why}</small>
+                </div>
+                <p className="snap-sum">Varovné signály: nalezeno <b>{r.flagsRight}</b>{r.flagsMissed.length > 0 && <>, přehlédnuto <b>{r.flagsMissed.length}</b></>}{r.flagsWrong > 0 && <>, zbytečně označeno <b>{r.flagsWrong}</b></>}.</p>
+                {r.flagsMissed.length > 0 && (
+                    <div className="snap-card"><b>Co jsi přehlédl(a)</b>{r.flagsMissed.map(f => <p key={f.id}>🚩 {f.text}<small>{f.why}</small></p>)}</div>
+                )}
+                <div className="snap-card"><b>Jak manipulace fungovala</b>{c.tactics.map(t => <p key={t.title}><strong>{t.title}:</strong> {t.text}</p>)}</div>
+                <div className="snap-card"><b>Tvoje reakce</b>{c.actions.filter(a => actions.has(a.id) || a.good).map(a => (
+                    <p key={a.id}>{a.good ? (actions.has(a.id) ? '✔' : '➕') : '✖'} {a.text}<small>{a.why}</small></p>
+                ))}</div>
+                <button className="snap-btn snap-primary" onClick={onClose}>Hotovo</button>
+            </div>
+        );
+    }
+
+    if (step === 'verdict')
+    {
+        const ready = identity !== null && actions.size > 0;
+        return (
+            <div className="snap-body">
+                <h3 className="snap-h">Co je {c.name.split(' ')[0]} zač?</h3>
+                {c.identities.map(i => (
+                    <button key={i.id} className={`snap-choice ${identity === i.id ? 'on' : ''}`} onClick={() => setIdentity(i.id)}>{i.text}</button>
+                ))}
+                <h3 className="snap-h">Co uděláš? <small>(vyber víc možností)</small></h3>
+                {c.actions.map(a => (
+                    <button key={a.id} className={`snap-choice ${actions.has(a.id) ? 'on' : ''}`} onClick={() => setActions(s => toggle(s, a.id))}>{a.text}</button>
+                ))}
+                <button className="snap-btn snap-primary" disabled={!ready} onClick={() => { onFinish(evaluate(c, flagged, identity, actions).points); setStep('result'); }}>Vyhodnotit</button>
+                <button className="snap-ghost" onClick={() => setStep('snaps')}>← Zpět k snapům</button>
+            </div>
+        );
+    }
+
+    const snap = c.snaps[index];
+    const photo = mediaUrl(c.id, snap.kind);
+    const list = tool === null ? [] : tool === 'chat' ? c.chat : snap.findings.filter(f => f.tool === tool);
+    const allSeen = seen.size === c.snaps.length;
+
+    return (
+        <div className="snap-body">
+            <p className="snap-lead">{c.intro}</p>
+            <div className="snap-viewer" style={{ backgroundImage: photo ? `url(${photo})` : fallbackGradient(index) }}>
+                <div className="snap-bar"><span>@{c.handle}</span><span>{index + 1}/{c.snaps.length} · {snap.time}</span></div>
+                <div className="snap-caption">{snap.caption}</div>
+                <div className="snap-sticker">{snap.sticker}</div>
+            </div>
+            {photo && <small className="snap-credit">{creditFor(c.id, snap.kind)}</small>}
+            <div className="snap-nav">
+                <button className="snap-btn" disabled={index === 0} onClick={() => go(index - 1)}>←</button>
+                <button className="snap-btn" disabled={index === c.snaps.length - 1} onClick={() => go(index + 1)}>Další snap →</button>
+            </div>
+            <div className="snap-tools">
+                {TOOLS.map(t => {
+                    const count = t.id === 'chat' ? c.chat.length : snap.findings.filter(f => f.tool === t.id).length;
+                    return <button key={t.id} className={`snap-tool ${tool === t.id ? 'on' : ''}`} disabled={count === 0} onClick={() => setTool(tool === t.id ? null : t.id)}>{t.icon} {t.label}</button>;
+                })}
+            </div>
+            {list.map(f => (
+                <div key={f.id} className={`snap-finding ${flagged.has(f.id) ? 'flag' : ''}`}>
+                    <p>{f.text}</p>
+                    <button className="snap-flag" onClick={() => setFlagged(s => toggle(s, f.id))}>{flagged.has(f.id) ? '🚩 Označeno jako podezřelé' : '🏳 Označit jako podezřelé'}</button>
+                </div>
+            ))}
+            <p className="snap-sum">Označeno podezřelých věcí: <b>{flagged.size}</b> z {allFindings(c).length} nalezitelných.</p>
+            <button className={`snap-btn ${allSeen ? 'snap-primary' : ''}`} disabled={!allSeen} onClick={() => setStep('verdict')}>{allSeen ? 'Rozhodnout, kdo to je' : 'Projdi všechny snapy'}</button>
+        </div>
+    );
+}
