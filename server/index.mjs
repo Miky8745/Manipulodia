@@ -132,6 +132,27 @@ let nextPlayerId = 1;
 
 // Classes: every new game on the teacher side registers a fresh class; students join by its code.
 const classes = new Map(); // id -> { id, skola, kategorie, createdAt }
+const kicked = new Set();
+
+// Classes and students survive a server restart: the state is kept in server/data/state.json (written shortly after every change).
+const stateFile = path.join(__dirname, 'data', 'state.json');
+let saveTimer = null;
+function saveState () {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        try {
+            fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+            fs.writeFileSync(stateFile, JSON.stringify({ nextPlayerId, classes: [...classes.values()], players: [...players.values()], kicked: [...kicked] }));
+        } catch (err) { console.warn('state not saved:', String(err)); }
+    }, 300);
+}
+try {
+    const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    for (const c of saved.classes ?? []) classes.set(c.id, c);
+    for (const p of saved.players ?? []) players.set(p.id, p);
+    for (const k of saved.kicked ?? []) kicked.add(k);
+    if (Number.isFinite(saved.nextPlayerId)) nextPlayerId = saved.nextPlayerId;
+} catch { /* no saved state yet */ }
 const CLASS_ID_RE = /^[A-Z0-9]{4,12}$/;
 
 app.post('/api/classes', (req, res) => {
@@ -145,6 +166,7 @@ app.post('/api/classes', (req, res) => {
         createdAt: Date.now()
     };
     classes.set(id, cls);
+    saveState();
     res.status(201).json(cls);
 });
 
@@ -196,15 +218,15 @@ app.post('/api/players', (req, res) => {
         lastSeen: now
     };
     players.set(player.id, player);
+    saveState();
     res.status(201).json(player);
 });
 
 // Removed players: their client learns it (410) and leaves the class instead of re-registering.
-const kicked = new Set();
-
 app.delete('/api/players/:id', (req, res) => {
     if (!players.delete(req.params.id)) return res.status(404).json({ error: 'player not found' });
     kicked.add(req.params.id);
+    saveState();
     res.json({ ok: true });
 });
 
@@ -214,6 +236,7 @@ app.delete('/api/players', (req, res) => {
     let removed = 0;
     for (const [id, p] of players) {
         if (p.trida === trida) { players.delete(id); kicked.add(id); removed++; }
+        saveState();
     }
     res.json({ removed });
 });
@@ -240,6 +263,7 @@ app.patch('/api/players/:id/progress', (req, res) => {
     if (Number.isFinite(score)) player.score = score;
     if (Number.isFinite(maxScore)) player.maxScore = Math.max(0, maxScore);
     player.lastSeen = Date.now();
+    saveState();
     res.json(player);
 });
 
