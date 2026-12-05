@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { setHacked } from './hack';
 import { playerCharacter } from './apps/player';
 import './link.css';
 
@@ -8,8 +9,9 @@ export default function LinkPage ()
 {
     const params = new URLSearchParams(window.location.search);
     const domain = (params.get('d') ?? 'odkaz.example').replace(/[^a-z0-9.-]/gi, '').slice(0, 80) || 'odkaz.example';
-    const back = params.get('zpet') ?? '';
-    const goBack = () => { window.location.href = `/sms?postava=${playerCharacter().id}${back ? `&thread=${encodeURIComponent(back)}` : ''}`; };
+    // The click "hacks" the PC: back at the computer the player only sees the lock screen.
+    useEffect(() => { setHacked(); }, []);
+    const goBack = () => { window.location.href = `/play?postava=${playerCharacter().id}&pc=1`; };
 
     // Enter = Zpět, like the other buttons of the game.
     useEffect(() => {
@@ -36,7 +38,7 @@ export default function LinkPage ()
 
                     <section className="lnk-explain">
                         <h2>Klid, tohle byl jen nácvik 🛡</h2>
-                        <p>Stránka je smyšlená a nic se ve skutečnosti nestalo. Takhle ale vypadá podvodný odkaz z falešné výhry: stačí na něj kliknout a zkusit „vyzvednout cenu“.</p>
+                        <p>Stránka je smyšlená a nic se ve skutečnosti nestalo. V hře ale tvůj počítač přestane fungovat, aby ses mohl(a) podívat, jak by to vypadalo doopravdy. Takhle ale vypadá podvodný odkaz z falešné výhry: stačí na něj kliknout a zkusit „vyzvednout cenu“.</p>
                         <h3>Čeho sis mohl(a) všimnout dřív</h3>
                         <ul>
                             <li><b>Výhra, do které ses nepřihlásil(a).</b> Skutečné soutěže tě nevylosují, když ses nezúčastnil(a).</li>
@@ -50,7 +52,7 @@ export default function LinkPage ()
                             <li>Když si nejsi jistý/á, ukaž zprávu rodiči nebo učiteli.</li>
                             <li>Pokud jsi omylem klikl(a), změň hesla a řekni to dospělému.</li>
                         </ul>
-                        <button className="lnk-btn" onClick={goBack}>← Zpět na zprávy</button>
+                        <button className="lnk-btn" onClick={goBack}>← Zpět k počítači</button>
                     </section>
                 </div>
             </div>
