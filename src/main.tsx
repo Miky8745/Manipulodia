@@ -8,6 +8,7 @@ import PostavaPage from './pages/PostavaPage.tsx';
 import WelcomePage from './pages/WelcomePage.tsx';
 import ZaciPage from './pages/ZaciPage.tsx';
 import NavodPage from './pages/NavodPage.tsx';
+import KonecPage from './pages/KonecPage.tsx';
 import UcitelPrehledPage from './pages/UcitelPrehledPage.tsx';
 import DialogPage from './pages/DialogPage.tsx';
 import InstagramPage from './pages/InstagramPage.tsx';
@@ -63,6 +64,10 @@ else if (path === '/instagram')
 else if (path === '/dialog')
 {
     root.render(<DialogPage />);
+}
+else if (path === '/konec')
+{
+    root.render(<KonecPage />);
 }
 else if (path === '/navod')
 {

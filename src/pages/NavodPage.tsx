@@ -306,7 +306,7 @@ function NavodPage ()
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Postavou pohybuješ pomocí kláves W A S D, nebo pomocí joysticku.</p>
-                                    <p className="nv-hint nv-task">Zajdi za postavou.</p>
+                                    <p className="nv-hint nv-task">Zajdi za postavou v pravém dolním rohu.</p>
                                 </>
                             )}
                             {(dosahl || vyzkouseno) && <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>}
@@ -320,7 +320,7 @@ function NavodPage ()
                             </div>
                         </div>
                         {vyzkouseno && (
-                            <button type="button" className="button ucitel-start" disabled={hryWait > 0} onClick={doHry}>
+                            <button type="button" className={`button ucitel-start ${hryWait === 0 ? "nv-ready" : ""}`} disabled={hryWait > 0} onClick={doHry}>
                                 Do hry{hryWait > 0 ? ` (${hryWait})` : ''}
                             </button>
                         )}

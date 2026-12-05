@@ -1,6 +1,7 @@
 import { Scene } from 'phaser';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
+import treeBackgroundUrl from '/src/sprites/environments/house_on_tree.png';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
 import hackMainUrl from '/src/sprites/story/hack/hack-main.png';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
@@ -19,7 +20,8 @@ import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
-import { unreadSmsCount, isHacked, currentNick } from '../smsBridge';
+import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL } from './playdemo/momChat';
+import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -28,6 +30,7 @@ const TARGET_CHARACTER_HEIGHT = 56;
 const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
+const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
 const TRANSITION_MS = 350;
 
 type Facing = 'down' | 'up' | 'left';
@@ -62,6 +65,11 @@ export class PlayDemo extends Scene
     private house1Borders: BorderBox[] = [];
     private classBorders: BorderBox[] = [];
     private classExit: BorderBox[] = [];
+    // The tree house reuses the "inside a room" state like the classroom: its own picture, borders, entry (the ladder) and exit.
+    private inTree = false;
+    private treeEntry!: BorderBox;
+    private treeBorders: BorderBox[] = [];
+    private treeExit: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     // Standing next to the bed opens the Snapchat mini task (button + Enter).
     private bedZones: BorderBox[] = [];
@@ -74,6 +82,7 @@ export class PlayDemo extends Scene
     private story!: StorySequence;
     private cat!: CatInteraction;
     private npcs!: NpcManager;
+    private mom!: MomChat;
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -91,6 +100,8 @@ export class PlayDemo extends Scene
         this.load.image('background', backgroundUrl);
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
+        this.load.image('tree-background', treeBackgroundUrl);
+        this.load.image(MOM_TEXTURE, MOM_TEXTURE_URL);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
@@ -115,6 +126,9 @@ export class PlayDemo extends Scene
         this.house1Borders = sceneBorders.house1;
         this.classBorders = sceneBorders.classIndoor;
         this.classExit = sceneBorders.classExit;
+        this.treeEntry = sceneBorders.treeEntry;
+        this.treeBorders = sceneBorders.treeIndoor;
+        this.treeExit = sceneBorders.treeExit;
         this.spaceEntres = sceneBorders.spaceEntres;
         this.bedZones = sceneBorders.bedZones;
         this.bedArea = sceneBorders.bedArea;
@@ -139,7 +153,7 @@ export class PlayDemo extends Scene
         this.cat = new CatInteraction({
             scene: this,
             isInRoom: () => this.inRoom,
-            isInClass: () => this.inClass,
+            isInClass: () => this.inClass || this.inTree,
             getPlayer: () => this.player,
             boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y),
             toScreenCoords: (x, y) => this.toScreenCoords(x, y)
@@ -177,6 +191,19 @@ export class PlayDemo extends Scene
             characterLabel: () => this.characterLabel(),
             characterId: () => this.character,
             setCatButtonVisible: visible => this.cat.setVisible(visible)
+        });
+        this.mom = new MomChat({
+            bus: EventBus,
+            playerGender: () => playerGender(),
+            scene: this,
+            getPlayer: () => this.player,
+            toScreenCoords: (x, y) => this.toScreenCoords(x, y),
+            characterLabel: () => this.characterLabel(),
+            characterId: () => this.character,
+            resetPlayerToIdle: () => {
+                this.player.anims.stop();
+                this.player.setTexture(this.character, this.idleFrame());
+            }
         });
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
@@ -228,7 +255,7 @@ export class PlayDemo extends Scene
 
         const onLeaveRoomRequest = () =>
         {
-            if (this.inRoom && !this.inClass && !this.transitioning) this.leaveRoom();
+            if (this.inRoom && !this.inClass && !this.inTree && !this.transitioning) this.leaveRoom();
         };
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
@@ -284,10 +311,11 @@ export class PlayDemo extends Scene
         this.emitBedZone(this.atBed && this.inRoom && !this.inOnlineWorld);
     }
 
-    // Outside: 1x, in the house: 3x, in the classroom: 2x.
+    // Outside: 1x, in the house: 3x, in the tree house: 3x, in the classroom: 2x.
     private characterScaleMultiplier ()
     {
         if (this.inClass) return CLASS_CHARACTER_SCALE_MULTIPLIER;
+        if (this.inTree) return TREE_CHARACTER_SCALE_MULTIPLIER;
         return this.inRoom ? ROOM_CHARACTER_SCALE_MULTIPLIER : 1;
     }
 
@@ -417,6 +445,7 @@ export class PlayDemo extends Scene
     private enterRoom () { this.transition(() => this.applyEnterRoom()); }
     private leaveRoom () { this.transition(() => this.applyLeaveRoom()); }
     private enterClass () { this.transition(() => this.applyEnterClass()); }
+    private enterTree () { this.transition(() => this.applyEnterTree()); }
     private enterOnlineWorld () { this.transitionToInternet(() => this.applyEnterOnlineWorld(), true); }
     private leaveOnlineWorld () { this.transitionToInternet(() => this.applyLeaveOnlineWorld(), false); }
 
@@ -431,6 +460,23 @@ export class PlayDemo extends Scene
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
         // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
+        EventBus.emit('room-state', false);
+    }
+
+    private applyEnterTree ()
+    {
+        this.inTree = true;
+        this.inRoom = true;
+        this.background.setTexture('tree-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        this.borders = this.treeBorders;
+        // Start on the rug in the middle of the floor (feet there), well away from the ladder exit.
+        const start = this.toScreenCoords(780, 640);
+        this.player.setPosition(start.x, start.y - FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER);
+        this.applyCharacterScale();
+        this.mom.show();
+        // No "Opustit dům" button here: the way out is down the ladder.
         EventBus.emit('room-state', false);
     }
 
@@ -449,7 +495,10 @@ export class PlayDemo extends Scene
     private applyLeaveRoom ()
     {
         const exitBox = this.inClass ? this.classEntry : this.roomTrigger;
+        const fromTree = this.inTree;
+        this.mom.hide();
         this.inClass = false;
+        this.inTree = false;
         this.inRoom = false;
         this.background.setTexture('background');
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
@@ -462,6 +511,12 @@ export class PlayDemo extends Scene
             exitBox.y + exitBox.height + 20
         );
         this.player.setPosition(exitPoint.x, exitPoint.y);
+        if (fromTree)
+        {
+            // Back at the foot of the ladder, in the free strip between the tree and the sandbox.
+            const foot = this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
+            this.player.setPosition(foot.x, foot.y - FOOT_OFFSET);
+        }
 
         this.applyCharacterScale();
         EventBus.emit('room-state', false);
@@ -647,7 +702,7 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active)
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active)
         {
             if (this.walkingSound.isPlaying) this.walkingSound.stop();
             return;
@@ -729,6 +784,21 @@ export class PlayDemo extends Scene
         {
             this.enterClass();
         }
+        else if (!this.inRoom && this.treeEntry && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        {
+            this.enterTree();
+        }
+
+        if (this.inTree)
+        {
+            this.mom.update();
+            const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            if (this.treeExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
+            {
+                this.leaveRoom();
+                return;
+            }
+        }
 
         if (this.inClass)
         {
@@ -740,7 +810,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        if (this.inRoom && !this.inClass)
+        if (this.inRoom && !this.inClass && !this.inTree)
         {
             const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
@@ -750,7 +820,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        if (this.inRoom && !this.inClass && !this.inOnlineWorld)
+        if (this.inRoom && !this.inClass && !this.inTree && !this.inOnlineWorld)
         {
             const atBed = this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atBed !== this.atBed)
