@@ -4,9 +4,10 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { withBase } from '../lib/basePath';
+import { GAMEMODE_KEY } from '../ai/sections';
 
 // The chosen mode; story-only features (narrator intro, task banner...) check it. Free play stays without them.
-export const GAMEMODE_KEY = 'manipulodia-gamemode';
+export { GAMEMODE_KEY };
 type Mode = 'pribehovka' | 'volna';
 
 const MODES: [Mode, string][] = [

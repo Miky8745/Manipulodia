@@ -26,10 +26,11 @@ import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/mom
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
 import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { IntroStory, preloadIntroStory } from './playdemo/introStory';
+import { SECTIONS, GAMEMODE_KEY } from '../../ai/sections';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
-import { miniDone } from './progressBridge';
+import { miniDone, isTaskDone } from './progressBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -67,6 +68,10 @@ export class PlayDemo extends Scene
     private outroActive = false;
     private lastLocation = '';
     private lastMiniGame = false;
+    // The red "!" over the place of the current story task (story mode only).
+    private taskMarker?: Phaser.GameObjects.Text;
+    private rampaZones: BorderBox[] = [];
+    private classFlowerZones: BorderBox[] = [];
     private facing: Facing = 'down';
     private character: Character = initialCharacter();
 
@@ -286,6 +291,8 @@ export class PlayDemo extends Scene
         this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
         this.introStory = new IntroStory(this);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
+        this.rampaZones = sceneBorders.rampa;
+        this.classFlowerZones = sceneBorders.classFlower;
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
@@ -937,6 +944,39 @@ export class PlayDemo extends Scene
         EventBus.emit('bed-zone', visible);
     }
 
+    // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
+    private taskMarkerTarget (): BorderBox | undefined
+    {
+        const current = SECTIONS.find(s => !s.ids.every(isTaskDone));
+        if (!current) return undefined;
+        const outside = !this.inRoom && !this.area;
+        const inHouse = this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld;
+        switch (current.id)
+        {
+            case 'labyrint': return this.area === 'maze' ? MAZE_BENCH : outside ? this.mazeEntry : undefined;
+            case 'park': return outside ? this.rampaZones[0] : undefined;
+            case 'trida': return this.inClass ? this.classFlowerZones[0] : outside ? this.classEntry : undefined;
+            case 'snap': return inHouse ? this.bedZones[0] : outside ? this.roomTrigger : undefined;
+            case 'instagram': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
+            default: return undefined;
+        }
+    }
+
+    private updateTaskMarker (hidden: boolean)
+    {
+        let on = false;
+        try { on = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
+        const target = on && !hidden && !this.outroActive && !this.transitioning && !this.introStory.active ? this.taskMarkerTarget() : undefined;
+        if (!target) { this.taskMarker?.setVisible(false); return; }
+        if (!this.taskMarker)
+        {
+            this.taskMarker = this.add.text(0, 0, '!', { fontFamily: '"Press Start 2P", monospace', fontSize: '44px', color: '#ff3b3b', stroke: '#000000', strokeThickness: 8 })
+                .setOrigin(0.5, 1).setDepth(500);
+        }
+        const p = this.toScreenCoords(target.x + target.width / 2, target.y);
+        this.taskMarker.setPosition(p.x, p.y - 8 - Math.abs(Math.sin(this.time.now / 260)) * 14).setVisible(true);
+    }
+
     private toScreenCoords (x: number, y: number)
     {
         return {
@@ -958,6 +998,7 @@ export class PlayDemo extends Scene
         // A mini-game / story scene is running: the task banner hides until it is over.
         const miniGame = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active;
         if (miniGame !== this.lastMiniGame) { this.lastMiniGame = miniGame; EventBus.emit('minigame-active', miniGame); }
+        this.updateTaskMarker(miniGame);
 
         if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.introStory.active || this.outroActive)
         {

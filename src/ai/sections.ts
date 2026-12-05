@@ -1,5 +1,8 @@
 import type { TaskId } from './progress';
 
+// The chosen game mode (set by the Gamemode page): 'pribehovka' | 'volna'. Story-only features check it.
+export const GAMEMODE_KEY = 'manipulodia-gamemode';
+
 // Story sections in the order of the story. `loc` = where the task happens in the game scene (see PlayDemo's 'location' event);
 // a section without `loc` gets no start / end pop-up.
 export type GameLocation = 'maze' | 'outside' | 'class' | 'room' | 'other';
