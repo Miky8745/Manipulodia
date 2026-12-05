@@ -17,7 +17,7 @@ export function OnlineWorldButton ()
 
     return (
         <button className="online-world-leave-button" onClick={() => EventBus.emit('leave-online-world-request')}>
-            Zpět do domu
+            Vypnout PC
         </button>
     );
 }
