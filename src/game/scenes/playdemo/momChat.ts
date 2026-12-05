@@ -7,10 +7,14 @@ import momIconUrl from '/src/sprites/characters/mamka-ikona.png';
 export const MOM_TEXTURE = 'mamka-sedi';
 export const MOM_TEXTURE_URL = momSittingUrl;
 
-// Where she sits, in pixels of the tree house picture (on the cream cushion), and how big she is on screen.
-const MOM_IMAGE_X = 430;
-const MOM_FEET_IMAGE_Y = 548;
-const MOM_DISPLAY_HEIGHT = 56 * 3 * 0.72; // the standing avatar is 56 * 3 px tall in the tree house; she sits
+// Two frames (eyes open / blinking), drawn pre-scaled 3x so they show at 1:1.
+export const MOM_FRAME = 138;
+
+// Where she sits, in pixels of the tree house picture (on the cream cushion).
+const MOM_IMAGE_X = 428;
+const MOM_FEET_IMAGE_Y = 530;
+// Where the mug is, relative to the sprite's bottom centre (for the steam).
+const MUG_OFFSET = { x: 0, y: -56 };
 const TALK_DISTANCE = 290;
 const SPEAKER = 'Mamka Elišky';
 
@@ -37,7 +41,9 @@ export interface MomChatHost
 
 export class MomChat
 {
-    private sprite?: Phaser.GameObjects.Image;
+    private sprite?: Phaser.GameObjects.Sprite;
+    private extras: Phaser.GameObjects.GameObject[] = [];
+    private timers: Phaser.Time.TimerEvent[] = [];
     // 0 = not started, 1 = waiting for the answer to line 1, 2 = waiting for the answer to line 2, 3 = farewell shown, 4 = done
     private step = 0;
     private open = false;
@@ -55,13 +61,35 @@ export class MomChat
     {
         if (this.sprite) return;
         const pos = this.host.toScreenCoords(MOM_IMAGE_X, MOM_FEET_IMAGE_Y);
-        this.sprite = this.host.scene.add.image(pos.x, pos.y, MOM_TEXTURE).setOrigin(0.5, 1).setDepth(5);
-        const ratio = this.sprite.width / this.sprite.height;
-        this.sprite.setDisplaySize(MOM_DISPLAY_HEIGHT * ratio, MOM_DISPLAY_HEIGHT);
+        const scene = this.host.scene;
+        const depth = pos.y / 1000;
+        this.sprite = scene.add.sprite(pos.x, pos.y, MOM_TEXTURE, 0).setOrigin(0.5, 1).setDepth(depth);
+
+        // She blinks every few seconds.
+        const blink = () => {
+            if (!this.sprite) return;
+            this.sprite.setFrame(1);
+            this.timers.push(scene.time.delayedCall(150, () => this.sprite?.setFrame(0)));
+            this.timers.push(scene.time.delayedCall(2200 + Math.random() * 3200, blink));
+        };
+        this.timers.push(scene.time.delayedCall(1500, blink));
+
+        // Steam rising from the mug: three little puffs that drift up and fade, one after another.
+        for (let i = 0; i < 3; i++)
+        {
+            const puff = scene.add.rectangle(pos.x + MUG_OFFSET.x + (i - 1) * 6, pos.y + MUG_OFFSET.y, 6, 6, 0xffffff, 0.7).setDepth(depth + 0.0005);
+            scene.tweens.add({ targets: puff, y: puff.y - 34, alpha: 0, duration: 1800, delay: i * 600, repeat: -1, ease: 'Sine.easeOut',
+                onRepeat: () => { puff.x = pos.x + MUG_OFFSET.x + (Math.random() - 0.5) * 14; } });
+            this.extras.push(puff);
+        }
     }
 
     hide ()
     {
+        this.timers.forEach(t => t.remove());
+        this.timers = [];
+        this.extras.forEach(e => { this.host.scene.tweens.killTweensOf(e); e.destroy(); });
+        this.extras = [];
         this.sprite?.destroy();
         this.sprite = undefined;
         if (this.open) this.close();
@@ -73,7 +101,7 @@ export class MomChat
         if (!this.sprite || this.open || this.step !== 0) return;
         const player = this.host.getPlayer();
         const dx = player.x - this.sprite.x;
-        const dy = player.y - (this.sprite.y - this.sprite.displayHeight / 2);
+        const dy = player.y - (this.sprite.y - this.sprite.height / 2);
         if (Math.hypot(dx, dy) < TALK_DISTANCE) this.start();
     }
 
