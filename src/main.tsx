@@ -12,6 +12,7 @@ import DialogPage from './DialogPage.tsx';
 import InstagramPage from './InstagramPage.tsx';
 import AppPage from './apps/AppPage.tsx';
 import SnapchatPage from './SnapchatPage.tsx';
+import LinkPage from './LinkPage.tsx';
 import { APP_IDS, type AppId } from './apps/appIds.ts';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
@@ -25,6 +26,10 @@ if (window.location.pathname === '/play')
 else if (APP_IDS.includes(window.location.pathname.slice(1) as AppId))
 {
     root.render(<AppPage app={window.location.pathname.slice(1) as AppId} />);
+}
+else if (window.location.pathname === '/odkaz')
+{
+    root.render(<LinkPage />);
 }
 else if (window.location.pathname === '/snapchat')
 {

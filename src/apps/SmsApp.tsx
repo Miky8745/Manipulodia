@@ -4,6 +4,7 @@ import { replyBySms, smsPersona } from '../instagram/dm';
 import { playerCharacter } from './player';
 import { PersonAvatar } from './PersonAvatar';
 import { useTypeToFocus } from './useTypeToFocus';
+import { linkify } from './linkify';
 import './sms.css';
 
 const clock = (t: number) => new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
@@ -80,7 +81,7 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
                     <div><b>{thread.name}</b><small>{pending ? 'píše…' : 'SMS'}</small></div>
                 </div>
                 <div className="sms-thread">
-                    {thread.msgs.map(m => <div key={m.id} className={`sms-bubble ${m.from === 'me' ? 'me' : 'them'}`}>{m.text}<time>{clock(m.time)}</time></div>)}
+                    {thread.msgs.map(m => <div key={m.id} className={`sms-bubble ${m.from === 'me' ? 'me' : 'them'}`}>{linkify(m.text, thread.name)}<time>{clock(m.time)}</time></div>)}
                     {pending && <div className="sms-bubble them"><span className="sms-typing">píše…</span></div>}
                     {error && <div className="sms-error">{error}</div>}
                     {!persona && <div className="sms-noreply">Na tohoto odesílatele nelze odpovědět.</div>}
