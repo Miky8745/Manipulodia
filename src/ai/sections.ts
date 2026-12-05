@@ -13,6 +13,5 @@ export const SECTIONS: Section[] = [
     { id: 'park', ids: ['park'], loc: 'outside', title: 'Park', task: 'Zajdi na lavičku v parku' },
     { id: 'trida', ids: ['trida'], loc: 'class', title: 'Třída', task: 'Zajdi do školní třídy k Pepovi' },
     { id: 'snap', ids: ['snap-eliska', 'snap-marek'], loc: 'room', title: 'Snapchat', task: 'Zkontroluj Snapchat u postele v pokoji' },
-    { id: 'odkaz', ids: ['odkaz'], title: 'SMS', task: 'Zkontroluj nové SMS v mobilu' },
-    { id: 'instagram', ids: ['ig-eliska', 'ig-soutez', 'ig-marek'], loc: 'room', title: 'Instagram', task: 'Zkontroluj Instagram na počítači v pokoji' }
+    { id: 'internet', ids: ['odkaz', 'ig-eliska', 'ig-soutez', 'ig-marek'], loc: 'room', title: 'Internet', task: 'Zkus internet na počítači v pokoji' }
 ];

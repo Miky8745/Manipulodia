@@ -953,8 +953,8 @@ export class PlayDemo extends Scene
         return story && !!SECTIONS.find(s => s.id === id)?.ids.every(isTaskDone);
     }
 
-    // The computer serves both the Instagram section and the SMS one: locked once both are finished.
-    private pcLocked () { return this.sectionLocked('instagram') && this.sectionLocked('odkaz'); }
+    // The computer is the last section (internet: the SMS link and Instagram): locked once it is finished.
+    private pcLocked () { return this.sectionLocked('internet'); }
 
     // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
     private taskMarkerTarget (): BorderBox | undefined
@@ -969,8 +969,7 @@ export class PlayDemo extends Scene
             case 'park': return outside ? this.rampaZones[0] : undefined;
             case 'trida': return this.inClass ? this.classFlowerZones[0] : outside ? this.classEntry : undefined;
             case 'snap': return inHouse ? this.bedZones[0] : outside ? this.roomTrigger : undefined;
-            case 'odkaz':
-            case 'instagram': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
+            case 'internet': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
             default: return undefined;
         }
     }
