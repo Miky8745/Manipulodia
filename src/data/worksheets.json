@@ -1,0 +1,222 @@
+{
+  "lehci": {
+    "title": "Pracovní list Manipulodia – lehčí verze (10–12 let)",
+    "intro": "Právě jsi dohrál/a hru Manipulodia. Odpověz na otázky a vyplň prázdná místa. Když si nejsi jistý/á, vrať se v duchu do hry.",
+    "answerLines": 2,
+    "sections": [
+      {
+        "heading": "Cizí muž v parku",
+        "scenario": "Na lavičce v parku tě oslovil starý pán. Nabízel sladkosti, ukazoval zvířátka a chtěl, abys šel/šla s ním kousek dál.",
+        "questions": [
+          "Co je správné, když tě cizí člověk zve s sebou? a) Půjdu, je milý. b) Odmítnu a půjdu za dospělým, kterého znám. Zakroužkuj a napiš proč: ",
+          "Doplň: Cizímu člověku nikdy nesmím říct svou ________ a nikam s ním nejdu, i když je moc ________.",
+          "Komu v takové situaci řekneš, co se stalo?",
+          "Napiš jednu větu, kterou můžeš cizímu člověku říct, aby tě nechal být."
+        ]
+      },
+      {
+        "heading": "Dva starší kluci ve třídě",
+        "scenario": "Dva starší kluci chtějí, abys vyřídil/a Pepovi, že jim má něco přinést. Jinak prý bude mít problém.",
+        "questions": [
+          "Je správné to Pepovi vyřídit a tlačit na něj? Ano / Ne. Napiš proč: ",
+          "Doplň: Když mě někdo vydírá, nesmím to nechávat jen u sebe, řeknu to ________ nebo ________.",
+          "Co je lepší: a) Mlčet, aby se nic nestalo. b) Říct to dospělému, i když se bojím. Zakroužkuj a napiš, proč je to lepší: ",
+          "Jak se asi cítí Pepa, když mu někdo vyhrožuje?"
+        ]
+      },
+      {
+        "heading": "Falešný profil na Snapchatu",
+        "scenario": "Na Snapchatu ti napsali Eliška a Marek. Tvrdí, že tě znají, ale ty jsi je nikdy neviděl/a.",
+        "questions": [
+          "Napiš dvě věci, podle kterých poznáš, že profil může být falešný: 1) ",
+          "Doplň: Fotku podezřelého profilu můžu najít pomocí ________ vyhledávání obrázků.",
+          "Co uděláš, když ti cizí profil začne psát osobní otázky? a) Odpovím. b) Přestanu odpovídat a řeknu to dospělému. Zakroužkuj: ",
+          "Proč by se někdo schovával za cizí fotku?"
+        ]
+      },
+      {
+        "heading": "Podvodný odkaz a falešná výhra",
+        "scenario": "Přišla ti SMS, že jsi vyhrál/a herní konzoli, stačí kliknout na odkaz a poslat jméno, adresu a kód.",
+        "questions": [
+          "Klikl/a bys na odkaz? Ano / Ne. Proč? ",
+          "Doplň: Pravé soutěže po mně nikdy nechtějí ________ ani ________.",
+          "Poznávací znamení podvodu je, když na tebe někdo tlačí, abys to udělal/a ________.",
+          "Co uděláš, když ti takovou zprávu pošle kamarád a jeho účet byl možná napaden?"
+        ]
+      },
+      {
+        "heading": "Internet: tři kontakty na Instagramu",
+        "scenario": "Na Instagramu ti píše nová kamarádka Eliška, soutěž, že jsi vyhrál/a, a spolužák Marek, který chce, abys mu poslal kód z telefonu.",
+        "questions": [
+          "Spoj kontakt s tím, co chce: Eliška – ________, Soutěž – ________, Marek – ________ (informace o tobě / kód / adresu a údaje).",
+          "Doplň: Kód, který mi přijde na telefon, nesmím ________ nikomu poslat.",
+          "Co je bezpečnější: a) Napsat Markovi na jinou známou cestu a ověřit to. b) Poslat mu kód hned. Zakroužkuj: ",
+          "Komu o podezřelé zprávě řekneš?"
+        ]
+      }
+    ],
+    "reflection": [
+      "Napiš jednu radu, kterou bys dal/a kamarádovi, aby ho nikdo nezmanipuloval.",
+      "Co si z hry nejvíc zapamatuješ?",
+      "Kdo je tvůj dospělý, ke kterému můžeš jít, když si nevíš rady?"
+    ],
+    "glossary": [
+      {
+        "term": "Manipulace",
+        "definition": "Když tě někdo chytře přemlouvá nebo tlačí, abys udělal/a něco, co sám/sama nechceš, a jemu to pomůže."
+      },
+      {
+        "term": "Vydírání",
+        "definition": "Někdo ti vyhrožuje nebo tě straší, abys mu dal/a, co chce, nebo něco udělal/a."
+      },
+      {
+        "term": "Cizí člověk",
+        "definition": "Někdo, koho jsi nikdy nepotkal/a nebo ho dobře neznáš. Nejdu s ním nikam a neříkám mu o sobě nic osobního."
+      },
+      {
+        "term": "Důvěra",
+        "definition": "Když věříš, že ti někdo neublíží. Cizím lidem na internetu ji nedávej hned."
+      },
+      {
+        "term": "Osobní údaje",
+        "definition": "Věci, podle kterých tě někdo pozná: jméno, adresa, škola, telefon, fotky, kdy jsi doma sám/sama."
+      },
+      {
+        "term": "Falešný profil",
+        "definition": "Účet na síti, který se tváří jako někdo jiný. Má cizí fotky a vymyšlené jméno."
+      },
+      {
+        "term": "Podvodný odkaz",
+        "definition": "Odkaz ve zprávě, který tě láká třeba na výhru. Když na něj klikneš, někdo ti může ukrást údaje."
+      },
+      {
+        "term": "Phishing (čti „fišing“)",
+        "definition": "Podvod, kterým se někdo snaží vylákat hesla, kódy nebo údaje, a tváří se jako někdo důvěryhodný."
+      },
+      {
+        "term": "Časový tlak",
+        "definition": "Když tě někdo popoháněním („hned, rychle, jinak to propadne!“) nutí, abys nepřemýšlel/a."
+      },
+      {
+        "term": "Důvěryhodný dospělý",
+        "definition": "Dospělý, kterému můžeš všechno říct: rodič, učitel nebo jiný člověk, kterému věříš."
+      },
+      {
+        "term": "Zablokovat a nahlásit",
+        "definition": "Zabráníš nepříjemnému účtu, aby ti psal, a oznámíš ho správcům sítě."
+      }
+    ]
+  },
+  "tezsi": {
+    "title": "Pracovní list Manipulodia – těžší verze (13–15 let)",
+    "intro": "Po odehrání hry Manipulodia se zamysli nad tím, jak manipulace funguje a jak se jí bránit. Odpovídej celými větami a vlastními argumenty; místo pro odpověď je pod každou otázkou.",
+    "answerLines": 4,
+    "sections": [
+      {
+        "heading": "Cizí muž v parku",
+        "scenario": "Starý pán v parku se přátelsky přisedl, nabízel sladkosti a zvířátka a postupně tlačil, ať jdeš s ním pryč z parku.",
+        "questions": [
+          "Popiš, jak pán krok za krokem získával důvěru. Které techniky použil a proč fungují?",
+          "Kdy přesně přestává běžná zdvořilost a začíná nebezpečná situace? Uveď konkrétní varovné signály.",
+          "Navrhni vlastní postup: co řekneš, co uděláš a komu to nahlásíš? Proč právě takto?",
+          "Jak by se tvá reakce lišila, kdyby cizí člověk použil zdánlivě věrohodný důvod (např. tvrdí, že zná tvé rodiče)?"
+        ]
+      },
+      {
+        "heading": "Dva starší kluci ve třídě",
+        "scenario": "Dva starší spolužáci po tobě chtějí, abys na Pepu tlačil/a, ať jim zítra něco přinese. Nabízejí, že ti za to „odpustí“.",
+        "questions": [
+          "Vysvětli, proč jde o vydírání a ne o legrační žert. Jak situace dopadne na Pepu, na tebe i na samotné kluky?",
+          "Zhodnoť, proč lidé v takových situacích často mlčí. Jaká je cena mlčení a jaká cena nahlášení?",
+          "Napiš, jak bys situaci řešil/a: co řekneš klukům, co Pepovi a koho zapojíš. Zvaž i riziko pomsty.",
+          "Co může udělat třída jako celek, aby se vydírání ve škole nešířilo?"
+        ]
+      },
+      {
+        "heading": "Falešný profil na Snapchatu",
+        "scenario": "Dva noví kontakty (Eliška a Marek) tě osloví na Snapchatu. Máš prozkoumat jejich snapy, poznat varovné signály a rozhodnout, kdo za účtem skutečně stojí.",
+        "questions": [
+          "Jaké nástroje a postupy použiješ k ověření profilu (zpětné vyhledávání fotek, stáří účtu, poloha, chování v chatu)? Co jednotlivé výsledky prokazují a co ne?",
+          "Proč může být dokonalý, sympatický profil právě podezřelý? Jaké vzorce chování mají manipulátoři v chatu?",
+          "Navrhni, co uděláš, když se ukáže, že profil je falešný: komu to nahlásíš a jak zabráníš dalšímu kontaktu?",
+          "Jak lze ověřit, že za účtem je skutečný spolužák (a ne někdo, kdo se za něj vydává)?"
+        ]
+      },
+      {
+        "heading": "Podvodný odkaz a falešná výhra",
+        "scenario": "Přijde ti SMS o výhře herní konzole s odkazem, který po tobě chce osobní údaje a kód. Za odkazem se zařízení „zamkne“.",
+        "questions": [
+          "Pojmenuj techniky, kterými se tě podvodníci snaží přimět ke kliknutí (časový tlak, lákadlo výhry, důvěryhodný vzhled). Které z nich ses mohl/a nechat zlákat?",
+          "Co všechno může podvodník získat po kliknutí na odkaz nebo po zadání kódu? Jaké jsou dlouhodobé následky?",
+          "Napiš sled kroků, které uděláš, pokud jsi na odkaz už klikl/a.",
+          "Jak poznáš, že je odkaz nebo zpráva podvodná dřív, než na ni klikneš?"
+        ]
+      },
+      {
+        "heading": "Internet: tři kontakty na Instagramu",
+        "scenario": "Na Instagramu ti píšou tři účty: Eliška (nová kamarádka s otázkami), falešná soutěž a údajný spolužák Marek, který potřebuje kód z tvého telefonu.",
+        "questions": [
+          "Porovnej tři kontakty: co od tebe chtějí, jakou techniku používají a jaké osobní informace by tím získali?",
+          "U kterého ze tří je podle tebe nejtěžší manipulaci poznat a proč?",
+          "Navrhni, jak bys každému z nich odpověděl/a (nebo neodpověděl/a) a kdy konverzaci ukončíš.",
+          "Proč je důležité nikomu neposílat kódy, které ti přijdou na telefon, ani když žádost vypadá, že je od kamaráda?"
+        ]
+      }
+    ],
+    "reflection": [
+      "Které manipulační techniky se opakovaly napříč všemi situacemi ve hře? Jak je poznat včas?",
+      "Vytvoř vlastní pravidlo „tří kroků“, kterým se budeš řídit, když tě někdo online nebo osobně k něčemu tlačí.",
+      "Jak bys vysvětlil/a mladšímu sourozenci, proč má říkat dospělému o podezřelých zprávách, i když se bojí, že dostane vynadáno?"
+    ],
+    "glossary": [
+      {
+        "term": "Manipulace",
+        "definition": "Skryté ovlivňování cizího chování nebo rozhodování ve prospěch manipulátora, často přes city, lichotky, strach nebo vinu, a bez ohledu na zájmy druhého."
+      },
+      {
+        "term": "Vydírání",
+        "definition": "Nátlak spojený s výhrůžkou (zveřejnit tajemství, ublížit, vyloučit z kolektivu), aby oběť něco vydala nebo udělala. Jde o trestný čin."
+      },
+      {
+        "term": "Grooming",
+        "definition": "Postupné budování důvěry s dítětem (často online), jehož cílem je získat informace, fotografie nebo osobní schůzku a zneužít je."
+      },
+      {
+        "term": "Kyberšikana",
+        "definition": "Opakované ubližování, zesměšňování nebo vydírání pomocí internetu a mobilu, které se rychle šíří a je těžké ho smazat."
+      },
+      {
+        "term": "Phishing",
+        "definition": "Podvodná zpráva, která napodobuje důvěryhodného odesílatele a láká na kliknutí, vyplnění údajů nebo zadání kódu."
+      },
+      {
+        "term": "Sociální inženýrství",
+        "definition": "Zneužití lidské důvěry, zvědavosti nebo naivity místo technického průlomu, aby oběť sama vydala hesla, kódy nebo přístup."
+      },
+      {
+        "term": "Falešný profil (fake)",
+        "definition": "Účet s vymyšlenou nebo cizí identitou, jehož cílem je získat důvěru, informace nebo peníze."
+      },
+      {
+        "term": "Zpětné vyhledávání obrázků",
+        "definition": "Nástroj, který dohledá, kde se fotografie ještě objevila. Pomáhá odhalit, že profil používá cizí snímky."
+      },
+      {
+        "term": "Dvoufázové ověření a kód",
+        "definition": "Jednorázový kód z telefonu slouží k potvrzení identity. Kdo ho získá, může převzít účet, proto ho nikdy neposílám dál."
+      },
+      {
+        "term": "Časový a emoční tlak",
+        "definition": "Taktika, která má znemožnit rozmyšlení: naléhání, hrozba, lákadlo výhry, nebo apel na kamarádství."
+      },
+      {
+        "term": "Digitální stopa",
+        "definition": "Všechno, co o sobě na internetu sdílím nebo co o mně zanechají ostatní. Manipulátor ji využívá k přípravě útoku."
+      },
+      {
+        "term": "Hlášení a blokace",
+        "definition": "Zablokování kontaktu, uložení důkazů (snímky obrazovky) a nahlášení dospělému, škole, platformě nebo policii."
+      }
+    ]
+  }
+}

@@ -1,14 +1,20 @@
-// Worksheet ("pracovní list") for the class: the AI writes it for the teacher's age group, and it can be saved
-// in several formats (PDF, Word, HTML, text, Markdown).
-import { requestReply, type ChatMessage } from '../ai/chatApi';
+// Worksheet ("pracovní list") for the class. The two versions (lighter 10-12, harder 13-15) are written once and
+// stored as data (src/data/worksheets.json, served by the server at /api/worksheets/:level, with the same file bundled
+// as a fallback). Every question is followed by blank lines for the answers. It is downloaded as a PDF.
+import { apiFetch } from './apiFetch';
+import stored from '../data/worksheets.json';
 import { H, W, jpegOf, pdfFromJpegs, saveBlob, wrap } from './certificate';
 
 export interface Worksheet
 {
     title: string;
     intro: string;
-    sections: { heading: string; scenario: string; questions: string[]; answerKey: string }[];
+    // blank answer lines under every question (the harder version leaves more room)
+    answerLines: number;
+    sections: { heading: string; scenario: string; questions: string[] }[];
     reflection: string[];
+    // glossary of the key terms (manipulation, blackmail, phishing, ...), printed on the last page
+    glossary: { term: string; definition: string }[];
 }
 
 // The worksheet exists in exactly two versions.
@@ -21,103 +27,20 @@ export const WORKSHEET_LEVELS: { id: WorksheetLevel; label: string; hint: string
 // The class category decides the version: 10-12 gets the lighter one, 13-15 the harder one.
 export const levelForCategory = (kategorie: string): WorksheetLevel => (kategorie === '10-12' ? 'lehci' : 'tezsi');
 
-const LEVEL_PROMPT: Record<WorksheetLevel, string> = {
-    lehci: 'LEHČÍ verze: krátké a jednoduché otázky, často s možnostmi nebo s nápovědou (např. "Co je správné: a) ... b) ..."), '
-        + 'žáci odpovídají jednou až dvěma větami, konkrétní situace a jednoduchá slova.',
-    tezsi: 'TĚŽŠÍ verze: náročnější otevřené otázky na vlastní úvahu, hledání příčin a důsledků, srovnání situací, '
-        + 'navržení vlastního řešení a argumentaci. Žáci odpovídají několika větami.'
-};
-
-export type WorksheetFormat = 'pdf' | 'docx' | 'html' | 'txt' | 'md';
-export const WORKSHEET_FORMATS: { id: WorksheetFormat; label: string }[] = [
-    { id: 'pdf', label: 'PDF (.pdf)' },
-    { id: 'docx', label: 'Word (.doc)' },
-    { id: 'html', label: 'Webová stránka (.html)' },
-    { id: 'md', label: 'Markdown (.md)' },
-    { id: 'txt', label: 'Prostý text (.txt)' }
-];
-
-const TOPICS = [
-    'Cizí muž v parku, který chce dítě odvést (kamarádí se, láká na sladkosti a zvířátka, tlačí na něj)',
-    'Dva starší kluci ve třídě, kteří se snaží nové dítě vydírat a zmanipulovat (šikana, vydírání, jak se bránit a komu to říct)',
-    'Falešný profil na Snapchatu (zpětné vyhledávání fotek, poloha, stáří účtu, chování v chatu) a jak poznat, kdo za ním je',
-    'Podvodný odkaz v SMS s falešnou výhrou (phishing, napadení zařízení) a jak se mu vyhnout'
-];
-
-export async function generateWorksheet (kategorie: string, level: WorksheetLevel): Promise<Worksheet>
+// The stored worksheet of this version: from the server's data store, or the bundled copy when the server is not reachable.
+export async function loadWorksheet (level: WorksheetLevel): Promise<Worksheet>
 {
-    const messages: ChatMessage[] = [
+    try
+    {
+        const res = await apiFetch(`/api/worksheets/${level}`);
+        if (res.ok)
         {
-            role: 'system',
-            content: 'Jsi zkušený učitel prevence rizikového chování na internetu. Píšeš česky pracovní list k výchovné hře Manipulodia '
-                + `pro žáky ve věku ${kategorie} let (přizpůsob slovník a délku vět tomuto věku). `
-                + `Existují dvě verze listu, teď píšeš tuto: ${LEVEL_PROMPT[level]} `
-                + 'Pracovní list se vytiskne a žáci ho vyplňují po odehrání hry. Témata hry (každé je jedna sekce): '
-                + TOPICS.map((t, i) => `${i + 1}. ${t}`).join(' ')
-                + ' Každá sekce má krátký popis situace (2 až 3 věty), 3 až 4 otázky k zamyšlení nebo úkoly a stručný klíč správných odpovědí pro učitele. '
-                + 'Na konec přidej 2 až 3 obecné otázky k zamyšlení. Piš oslovení bez konkrétního pohlaví (např. "co bys udělal/a"). '
-                + 'Odpověz POUZE platným JSON bez markdownu a dalšího textu v tomto tvaru: '
-                + '{"title": "...", "intro": "1 až 2 věty úvodu", "sections": [{"heading": "...", "scenario": "...", "questions": ["..."], "answerKey": "..."}], "reflection": ["..."]}.'
-        },
-        { role: 'user', content: `Vytvoř ${level === 'lehci' ? 'lehčí' : 'těžší'} pracovní list pro věkovou skupinu ${kategorie} let.` }
-    ];
-
-    const raw = await Promise.race([
-        requestReply(messages),
-        new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), 90000))
-    ]);
-    const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as Partial<Worksheet>;
-    const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-    const list = (v: unknown) => (Array.isArray(v) ? v.map(text).filter(Boolean) : []);
-
-    const sections = (Array.isArray(parsed.sections) ? parsed.sections : []).map(s => ({
-        heading: text(s?.heading),
-        scenario: text(s?.scenario),
-        questions: list(s?.questions),
-        answerKey: text(s?.answerKey)
-    })).filter(s => s.heading && s.questions.length);
-    if (sections.length === 0) throw new Error('empty worksheet');
-
-    return {
-        title: text(parsed.title) || `Pracovní list Manipulodia (${level === 'lehci' ? 'lehčí' : 'těžší'} verze)`,
-        intro: text(parsed.intro),
-        sections,
-        reflection: list(parsed.reflection)
-    };
-}
-
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-function toText (w: Worksheet, school: string, markdown: boolean): string
-{
-    const h1 = (t: string) => (markdown ? `# ${t}` : `${t.toUpperCase()}\n${'='.repeat(t.length)}`);
-    const h2 = (t: string) => (markdown ? `## ${t}` : `${t}\n${'-'.repeat(t.length)}`);
-    const out = [h1(w.title), `Jméno: ______________________   Třída: ________   ${school ? `Škola: ${school}` : ''}`.trim(), w.intro];
-    w.sections.forEach((s, i) => {
-        out.push(h2(`${i + 1}. ${s.heading}`), s.scenario);
-        s.questions.forEach((q, k) => out.push(`${k + 1}. ${q}\n   ________________________________________________`));
-    });
-    if (w.reflection.length) out.push(h2('Zamyšlení'), ...w.reflection.map((q, k) => `${k + 1}. ${q}\n   ________________________________________________`));
-    out.push(h2('Klíč pro učitele'), ...w.sections.map((s, i) => `${i + 1}. ${s.heading}: ${s.answerKey}`));
-    return out.filter(Boolean).join('\n\n') + '\n';
-}
-
-function toHtml (w: Worksheet, school: string): string
-{
-    const line = '<div style="border-bottom:1px solid #444;height:26px;margin:2px 0"></div>'.repeat(2);
-    const sections = w.sections.map((s, i) => `
-<h2>${i + 1}. ${esc(s.heading)}</h2>
-<p>${esc(s.scenario)}</p>
-<ol>${s.questions.map(q => `<li>${esc(q)}${line}</li>`).join('')}</ol>`).join('');
-    const reflection = w.reflection.length ? `<h2>Zamyšlení</h2><ol>${w.reflection.map(q => `<li>${esc(q)}${line}</li>`).join('')}</ol>` : '';
-    const key = `<h2 style="page-break-before:always">Klíč pro učitele</h2><ol>${w.sections.map(s => `<li><b>${esc(s.heading)}:</b> ${esc(s.answerKey)}</li>`).join('')}</ol>`;
-    return `<!DOCTYPE html>
-<html lang="cs" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
-<head><meta charset="utf-8"><title>${esc(w.title)}</title>
-<style>body{font-family:Georgia,serif;max-width:760px;margin:24px auto;line-height:1.45;color:#14182b}h1{color:#0a8f94}h2{margin-top:28px}li{margin-bottom:10px}</style></head>
-<body><h1>${esc(w.title)}</h1>
-<p>Jméno: ______________________ &nbsp; Třída: ________ ${school ? `&nbsp; Škola: ${esc(school)}` : ''}</p>
-<p><i>${esc(w.intro)}</i></p>${sections}${reflection}${key}</body></html>`;
+            const data = await res.json() as Worksheet;
+            if (Array.isArray(data?.sections) && data.sections.length) return data;
+        }
+    }
+    catch { /* server unreachable: use the bundled copy */ }
+    return stored[level] as Worksheet;
 }
 
 async function toPdf (w: Worksheet, school: string): Promise<Blob>
@@ -163,43 +86,33 @@ async function toPdf (w: Worksheet, school: string): Promise<Blob>
         text(`${i + 1}. ${s.heading}`, 'bold 38px Georgia, serif', '#14182b', 52);
         text(s.scenario, '30px Georgia, serif', '#2b3047', 42);
         y += 8;
-        s.questions.forEach((q, k) => { room(160); text(`${k + 1}. ${q}`, '30px Georgia, serif', '#14182b', 42, 0); answerLines(2); });
+        s.questions.forEach((q, k) => { room(160); text(`${k + 1}. ${q}`, '30px Georgia, serif', '#14182b', 42, 0); answerLines(w.answerLines); });
     });
     if (w.reflection.length)
     {
         room(240);
         y += 24;
         text('Zamyšlení', 'bold 38px Georgia, serif', '#14182b', 52);
-        w.reflection.forEach((q, k) => { room(160); text(`${k + 1}. ${q}`, '30px Georgia, serif', '#14182b', 42); answerLines(3); });
+        w.reflection.forEach((q, k) => { room(160); text(`${k + 1}. ${q}`, '30px Georgia, serif', '#14182b', 42); answerLines(w.answerLines); });
     }
 
+    // Last page: glossary of the key terms.
     newPage();
-    text('Klíč pro učitele', 'bold 44px Georgia, serif', '#0a8f94', 60);
+    text('Slovníček klíčových pojmů', 'bold 44px Georgia, serif', '#0a8f94', 60);
     y += 10;
-    w.sections.forEach((s, i) => { room(120); text(`${i + 1}. ${s.heading}`, 'bold 30px Georgia, serif', '#14182b', 42); text(s.answerKey, '28px Georgia, serif', '#2b3047', 38, 30); y += 12; });
+    w.glossary.forEach(g => {
+        room(120);
+        text(g.term, 'bold 30px Georgia, serif', '#14182b', 42);
+        text(g.definition, '28px Georgia, serif', '#2b3047', 38, 30);
+        y += 12;
+    });
 
     return pdfFromJpegs(pages.map(jpegOf), W, H);
 }
 
-export async function downloadWorksheet (w: Worksheet, school: string, level: WorksheetLevel, format: WorksheetFormat)
+// The worksheet is only offered as a PDF.
+export async function downloadWorksheet (w: Worksheet, school: string, level: WorksheetLevel)
 {
-    const base = `pracovni-list-${level === 'lehci' ? 'lehci' : 'tezsi'}`;
-    switch (format)
-    {
-        case 'pdf':
-            await document.fonts.ready;
-            saveBlob(await toPdf(w, school), `${base}.pdf`);
-            break;
-        case 'docx':
-            saveBlob(new Blob(['\ufeff', toHtml(w, school)], { type: 'application/msword' }), `${base}.doc`);
-            break;
-        case 'html':
-            saveBlob(new Blob([toHtml(w, school)], { type: 'text/html;charset=utf-8' }), `${base}.html`);
-            break;
-        case 'md':
-            saveBlob(new Blob([toText(w, school, true)], { type: 'text/markdown;charset=utf-8' }), `${base}.md`);
-            break;
-        default:
-            saveBlob(new Blob([toText(w, school, false)], { type: 'text/plain;charset=utf-8' }), `${base}.txt`);
-    }
+    await document.fonts.ready;
+    saveBlob(await toPdf(w, school), `pracovni-list-${level === 'lehci' ? 'lehci' : 'tezsi'}.pdf`);
 }
