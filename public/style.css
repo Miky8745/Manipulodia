@@ -1578,6 +1578,25 @@ html.scroll-locked, html.scroll-locked body {
 .nv-head .ucitel-title { margin: 0; }
 .nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
 
+/* On a portrait phone the 80vw/80vh box with a 60/40 side-by-side split left both
+   the map and the instructions too narrow to use, with desktop-sized (36px/26px)
+   text overflowing the panel. Stack map-over-controls instead and shrink the
+   type to fit; landscape phones/tablets keep the side-by-side layout, which
+   already has the width for it. */
+@media (pointer: coarse) and (orientation: portrait) {
+    .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
+    .nv-split { flex-direction: column; gap: 8px; }
+    .nv-map { flex: 1 1 auto; min-height: 0; }
+    .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
+    .nv-head .ucitel-title { font-size: 15px; }
+    .nv-hint { margin-top: 4px; font-size: 16px; line-height: 1.2; }
+    .nv-legend h2 { font-size: 18px; }
+    .nv-legend ul, .nv-legend li { font-size: 14px; }
+    .nv-pad-btn { min-width: 44px; padding: 8px; }
+    .ucitel-panel .nv-click-btn { font-size: 18px; padding: 6px 10px; bottom: 8px; }
+    .nv-edit-label { font-size: 11px; }
+}
+
 
 /* Teacher overview: one look for every button, input and select (same height, font, border, shadow) */
 .prehled .button,
