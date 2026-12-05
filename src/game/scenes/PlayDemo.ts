@@ -282,7 +282,7 @@ export class PlayDemo extends Scene
             }
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
-        this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y));
+        this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y), () => this.characterLabel(), () => this.character);
         this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
         this.introStory = new IntroStory(this);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
@@ -305,14 +305,14 @@ export class PlayDemo extends Scene
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
-            this.input.keyboard!.on(`keydown-${key}`, () => { this.hayStory.close(); this.mazeStory.advance(); this.introStory.advance(); this.story.advance(); });
+            this.input.keyboard!.on(`keydown-${key}`, () => { this.hayStory.advance(); this.mazeStory.advance(); this.introStory.advance(); this.story.advance(); });
         }
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
         this.input.keyboard!.on('keydown-ENTER', () => { if (!this.story.active && !this.introStory.active) EventBus.emit('hud-enter'); });
 
         // The on-screen "Pokračovat" button of the maze dialogs emits hud-enter as well.
-        const onMazeContinue = () => { this.mazeStory.advance(); this.introStory.advance(); };
+        const onMazeContinue = () => { this.hayStory.advance(); this.mazeStory.advance(); this.introStory.advance(); };
         EventBus.on('hud-enter', onMazeContinue);
         this.events.once('shutdown', () => EventBus.off('hud-enter', onMazeContinue));
 
