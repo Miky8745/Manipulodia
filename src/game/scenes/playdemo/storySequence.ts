@@ -253,6 +253,7 @@ export class StorySequence
         {
             EventBus.emit('story-dialog-state', {
                 open: true,
+                raised: mode === 'class',
                 speaker: dialog.speaker,
                 text: dialog.text,
                 character: this.host.characterId()
@@ -318,7 +319,7 @@ export class StorySequence
         EventBus.emit('story-dialog-state', { open: false });
 
         if (step === 1) this.classTimer = this.host.scene.time.delayedCall(750, () => this.showClassFrame(2));
-        else this.startClassChat();
+        else this.classTimer = this.host.scene.time.delayedCall(750, () => this.startClassChat());
     }
 
     // class3 stays on screen while the player talks to the two boys (the AI plays both).
