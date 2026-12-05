@@ -44,10 +44,10 @@ function PlayPage()
     }, []);
 
     // Enter presses the button currently on screen. The contextual ones (computer, cat) go before the permanent "leave" ones;
-    // a notice at the top owns Enter while it is shown, and the story dialog has its own Enter.
+    // the story dialog has its own Enter; a notice at the top opens only by clicking it.
     useEffect(() => {
         const onHudEnter = () => {
-            if (document.querySelector('.notice, .story-dialog-box')) return;
+            if (document.querySelector('.story-dialog-box')) return;
             const button = ['.computer-button', '.bed-button', '.cat-button', '.online-world-leave-button', '.leave-room-button']
                 .map(selector => document.querySelector<HTMLButtonElement>(selector))
                 .find(el => el !== null && !el.disabled);
