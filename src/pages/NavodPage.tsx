@@ -341,7 +341,7 @@ function NavodPage ()
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Postavou pohybuješ na počítači pomocí kláves W A S D nebo šipek.</p>
-                                    <p className="nv-hint nv-task">Bez klávesnice pomocí joysticku.</p>
+                                    <p className="nv-hint nv-task">Na mobilu pomocí joysticku.</p>
                                     <p className="nv-hint nv-task">Zajdi za postavou v pravo.</p>
                                 </>
                             )}
