@@ -293,6 +293,7 @@ export class PlayDemo extends Scene
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
+        this.story.parkLocked = () => this.sectionLocked('park');
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
@@ -944,6 +945,17 @@ export class PlayDemo extends Scene
         EventBus.emit('bed-zone', visible);
     }
 
+    // Story mode: a finished section can't be entered again.
+    private sectionLocked (id: string)
+    {
+        let story = false;
+        try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
+        return story && !!SECTIONS.find(s => s.id === id)?.ids.every(isTaskDone);
+    }
+
+    // The computer serves both the Instagram section and the SMS one: locked once both are finished.
+    private pcLocked () { return this.sectionLocked('instagram') && this.sectionLocked('odkaz'); }
+
     // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
     private taskMarkerTarget (): BorderBox | undefined
     {
@@ -957,6 +969,7 @@ export class PlayDemo extends Scene
             case 'park': return outside ? this.rampaZones[0] : undefined;
             case 'trida': return this.inClass ? this.classFlowerZones[0] : outside ? this.classEntry : undefined;
             case 'snap': return inHouse ? this.bedZones[0] : outside ? this.roomTrigger : undefined;
+            case 'odkaz':
             case 'instagram': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
             default: return undefined;
         }
@@ -1115,7 +1128,7 @@ export class PlayDemo extends Scene
         {
             this.enterRoom();
         }
-        else if (!this.inRoom && this.classEntry && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        else if (!this.inRoom && this.classEntry && !this.sectionLocked('trida') && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
         {
             this.enterClass();
         }
@@ -1131,7 +1144,7 @@ export class PlayDemo extends Scene
             EventBus.emit('pen-zone', atPenEntry);
         }
         // The maze works the same way: "Vstoupit do bludiště" while the player touches the entry area.
-        const atMazeEntry = !this.inRoom && !this.transitioning && !!this.mazeEntry
+        const atMazeEntry = !this.inRoom && !this.transitioning && !!this.mazeEntry && !this.sectionLocked('labyrint')
             && this.boxContainsScreenPoint(this.mazeEntry, this.player.x, this.player.y + FOOT_OFFSET);
         if (atMazeEntry !== this.atMazeEntry)
         {
@@ -1193,7 +1206,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom && !this.inClass && !this.inTree && !this.area)
         {
-            const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            const atComputer = !this.pcLocked() && this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
             {
                 this.atComputer = atComputer;
@@ -1203,7 +1216,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld)
         {
-            const atBed = this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            const atBed = !this.sectionLocked('snap') && this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atBed !== this.atBed)
             {
                 this.atBed = atBed;
