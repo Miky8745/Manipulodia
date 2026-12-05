@@ -29,6 +29,7 @@ import { IntroStory, preloadIntroStory } from './playdemo/introStory';
 import { SECTIONS, GAMEMODE_KEY } from '../../ai/sections';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
+import { Babka, BABKA_TEXTURE, BABKA_TEXTURE_URL, BABKA_FRAME_WIDTH, BABKA_FRAME_HEIGHT } from './playdemo/babka';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 import { miniDone, isTaskDone } from './progressBridge';
 
@@ -130,6 +131,7 @@ export class PlayDemo extends Scene
     private mom!: MomChat;
     private treeCats!: TreeCats;
     private penRabbits!: PenRabbits;
+    private babka!: Babka;
     private hayStory!: HayStory;
     private mazeStory!: MazeStory;
     private introStory!: IntroStory;
@@ -162,6 +164,7 @@ export class PlayDemo extends Scene
         this.load.image('pen-background', penBackgroundUrl);
         this.load.image('maze-background', mazeBackgroundUrl);
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
+        this.load.spritesheet(BABKA_TEXTURE, BABKA_TEXTURE_URL, { frameWidth: BABKA_FRAME_WIDTH, frameHeight: BABKA_FRAME_HEIGHT });
         preloadTreeCats(this);
         preloadPenRabbits(this);
         preloadHayStory(this);
@@ -291,6 +294,7 @@ export class PlayDemo extends Scene
         this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
         this.introStory = new IntroStory(this);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
+        this.babka = new Babka(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * AREA_CHARACTER_SCALE_MULTIPLIER);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
         this.story.parkLocked = () => !this.sectionPlayable('park');
@@ -690,7 +694,7 @@ export class PlayDemo extends Scene
         const start = area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * (area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
         this.applyCharacterScale();
-        if (area === 'pen') this.penRabbits.show();
+        if (area === 'pen') { this.penRabbits.show(); this.babka.show(); }
         // Hide the "Vstoupit..." buttons: update() is paused during the intro walk and would never reset them.
         this.atMazeEntry = false;
         this.atPenEntry = false;
@@ -739,6 +743,7 @@ export class PlayDemo extends Scene
         this.mom.hide();
         this.treeCats.hide();
         this.penRabbits.hide();
+        this.babka.hide();
         this.classMikulas?.destroy();
         this.classMikulas = undefined;
         this.player.setDepth(0);
