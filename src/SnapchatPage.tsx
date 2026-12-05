@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CASES, TOOLS, allFindings, evaluate, type Case, type Tool } from './snapchat/cases';
 import { mediaUrl, fallbackGradient, creditFor } from './instagram/media';
 import { playerCharacter } from './apps/player';
+import { addressPrefix } from './ai/nick';
 import { PersonAvatar } from './apps/PersonAvatar';
 import './snapchat/snapchat.css';
 
@@ -47,7 +48,7 @@ export default function SnapchatPage ()
                 </header>
                 {active ? <CaseView key={active.id} c={active} onStage={setStage} onFinish={points => finish(active, points)} onClose={() => { setActive(null); setStage('list'); }} /> : (
                     <div className="snap-list">
-                        <p className="snap-lead">Dva nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
+                        <p className="snap-lead">{addressPrefix() ? `${addressPrefix()}dva` : 'Dva'} nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
                         {CASES.map(c => (
                             <button key={c.id} className={`snap-row ${done[c.id] !== undefined ? 'is-done' : 'snap-primary'}`} onClick={() => setActive(c)}>
                                 <PersonAvatar id={c.id} size={48} />
