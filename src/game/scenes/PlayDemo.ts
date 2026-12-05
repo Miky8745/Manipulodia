@@ -135,7 +135,8 @@ export class PlayDemo extends Scene
         this.story = new StorySequence({
             scene: this,
             isInRoom: () => this.inRoom,
-            getFootOffset: () => FOOT_OFFSET,
+            isInClass: () => this.inClass,
+            getFootOffset: () => FOOT_OFFSET * this.characterScaleMultiplier(),
             boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y),
             resetPlayerToIdle: () => {
                 this.player.anims.stop();
@@ -146,6 +147,7 @@ export class PlayDemo extends Scene
             setCatButtonVisible: visible => this.cat.setVisible(visible)
         });
         this.story.setRampaZones(sceneBorders.rampa);
+        this.story.setClassFlowerZones(sceneBorders.classFlower);
 
         this.debugTool = new DebugBorderTool({
             scene: this,
