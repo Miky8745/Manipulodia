@@ -1,6 +1,11 @@
 // Certificate as a downloadable PDF. The page is drawn on a canvas (so Czech letters work with any system font)
 // and embedded as one JPEG in a minimal single-page A4 PDF, which needs no PDF library.
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-ext-400.css';
+import '@fontsource/dm-sans/latin-700.css';
+import '@fontsource/dm-sans/latin-ext-700.css';
 import type { CertificateReview, SectionResult } from '../ai/review';
+import diplomaTemplateUrl from '../sprites/story/cert/diplom-sablona.jpg';
 
 export const W = 1240; // A4 at 150 dpi
 export const H = 1754;
@@ -100,7 +105,7 @@ function drawCertificate (name: string, kind: DocumentKind, school: string, sect
     return canvas;
 }
 
-export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
+export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number, pageW = 595, pageH = 842): Blob
 {
     const enc = new TextEncoder();
     const parts: Uint8Array[] = [];
@@ -123,12 +128,12 @@ export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number
     jpegs.forEach((jpeg, i) => {
         const page = pageObj(i), image = page + 1, content = page + 2;
         offsets[page] = length;
-        push(`${page} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${image} 0 R >> >> /Contents ${content} 0 R >>\nendobj\n`);
+        push(`${page} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 ${image} 0 R >> >> /Contents ${content} 0 R >>\nendobj\n`);
         offsets[image] = length;
         push(`${image} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
         push(jpeg);
         push('\nendstream\nendobj\n');
-        const draw = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+        const draw = `q ${pageW} 0 0 ${pageH} 0 0 cm /Im0 Do Q`;
         offsets[content] = length;
         push(`${content} 0 obj\n<< /Length ${draw.length} >>\nstream\n${draw}\nendstream\nendobj\n`);
     });
@@ -173,6 +178,58 @@ export async function downloadCertificates (school: string, items: CertificateIn
     await document.fonts.load('40px "Press Start 2P"').catch(() => undefined);
     const pages = items.map(i => jpegOf(drawCertificate(i.name, i.kind, school, i.sections, i.review)));
     saveBlob(pdfFromJpegs(pages, W, H), filename);
+}
+
+// The diploma: the designed template (landscape A4, from the Canva PDF in src/sprites/story/cert) with the student's name
+// written in the blank space and today's date instead of the date that was baked into the template.
+const DIPLOMA_PT_W = 842.25; // template size in PDF points
+const DIPLOMA_PT_H = 595.5;
+const DIPLOMA_INK = '#2b0d28';
+
+function loadImage (url: string): Promise<HTMLImageElement>
+{
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = url;
+    });
+}
+
+function drawDiploma (template: HTMLImageElement, name: string, date: string): HTMLCanvasElement
+{
+    const canvas = document.createElement('canvas');
+    canvas.width = template.naturalWidth;
+    canvas.height = template.naturalHeight;
+    const ctx = canvas.getContext('2d')!;
+    const k = canvas.width / DIPLOMA_PT_W; // pixels per PDF point
+    ctx.drawImage(template, 0, 0);
+
+    // Cover the date that is part of the template, then write the current one in its place.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(300 * k, 378 * k, 245 * k, 24 * k);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = DIPLOMA_INK;
+    ctx.font = `400 ${17 * k}px "DM Sans", sans-serif`;
+    ctx.fillText(`vystaveno dne ${date}`, (DIPLOMA_PT_W / 2) * k, 397 * k);
+
+    // The name: as large as fits between the heading and the line.
+    let size = 64;
+    ctx.font = `700 ${size * k}px "DM Sans", sans-serif`;
+    while (size > 24 && ctx.measureText(name).width > 620 * k) { size -= 2; ctx.font = `700 ${size * k}px "DM Sans", sans-serif`; }
+    ctx.fillText(name, (DIPLOMA_PT_W / 2) * k, 275 * k);
+    return canvas;
+}
+
+// One PDF, one diploma page per name.
+export async function downloadDiplomas (names: string[], filename: string)
+{
+    await Promise.all(['400 17px "DM Sans"', '700 64px "DM Sans"'].map(f => document.fonts.load(f, 'ČŘŠŽáéíóúůýě').catch(() => undefined)));
+    const template = await loadImage(diplomaTemplateUrl);
+    const d = new Date();
+    const date = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}. ${d.getFullYear()}`;
+    const pages = names.map(n => jpegOf(drawDiploma(template, n, date)));
+    saveBlob(pdfFromJpegs(pages, template.naturalWidth, template.naturalHeight, DIPLOMA_PT_W, DIPLOMA_PT_H), filename);
 }
 
 export const certificateFilename = (name: string, kind: DocumentKind) => `${kind === 'certifikat' ? 'certifikat' : 'shrnuti'}-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
