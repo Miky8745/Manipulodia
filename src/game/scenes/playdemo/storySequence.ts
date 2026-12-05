@@ -386,7 +386,11 @@ export class StorySequence
         let exit: ExitScoreArgs | undefined;
         try
         {
-            ({ reply, exit } = await this.fetchValidReply(this.classConversation, CLASS_EXIT_TOOL));
+            // A hung or cold-starting backend must never leave the input locked: give up after 25 s and show the fallback line.
+            ({ reply, exit } = await Promise.race([
+                this.fetchValidReply(this.classConversation, CLASS_EXIT_TOOL),
+                new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), 25000))
+            ]));
         }
         catch { /* keep the fallback line */ }
 
