@@ -27,7 +27,7 @@
 .app-sms .sms-row-text span.unread { color: #ffffff; }
 .app-sms .sms-row-text time, .app-sms .sms-noreply, .app-sms .sms-empty { color: #c7c7cc; }
 .app-sms .sms-avatar { color: #ffffff; }
-.app-sms .app-back { color: #6cb2ff; }
+.app-sms .app-back { color: #fff; }
 
 /* Conversation: header with the contact on top, messages in the middle, reply field at the bottom. */
 .app-sms .app-body { display: flex; flex-direction: column; }
