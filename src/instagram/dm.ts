@@ -160,9 +160,37 @@ const NUDGE: Record<Medium, string> = {
 const PROACTIVE_ATTEMPTS = 3;
 export const MEDIA: Medium[] = ['ig', 'wa', 'sms'];
 
+// "Velká soutěž CZ" is not on WhatsApp: it is hidden there and never writes first there.
+export const NOT_ON_WHATSAPP = ['soutez'];
+
+// Eliška and Marek are not in the player's WhatsApp until they write that they wrote there (see moveToWhatsApp /
+// writeFirstWhatsAppMessage): only then the contact appears and may write on its own.
+export const WHATSAPP_AFTER_MENTION = ['eliska', 'marek'];
+const WA_UNLOCKED_KEY = 'wa-unlocked-v1';
+
+function unlockedOnWhatsApp (): string[]
+{
+    try { return JSON.parse(localStorage.getItem(WA_UNLOCKED_KEY) ?? '[]') as string[]; }
+    catch { return []; }
+}
+
+export function isOnWhatsApp (id: string): boolean
+{
+    if (NOT_ON_WHATSAPP.includes(id)) return false;
+    return !WHATSAPP_AFTER_MENTION.includes(id) || unlockedOnWhatsApp().includes(id);
+}
+
+function unlockWhatsApp (id: string)
+{
+    const unlocked = unlockedOnWhatsApp();
+    if (unlocked.includes(id)) return;
+    try { localStorage.setItem(WA_UNLOCKED_KEY, JSON.stringify([...unlocked, id])); } catch { /* storage blocked */ }
+}
+
 // A persona may write first unless the player has not yet read its last message.
 export function canNudge (user: DmUser, player: Gender, medium: Medium): boolean
 {
+    if (medium === 'wa' && !isOnWhatsApp(user.id)) return false;
     if (medium === 'sms') return !loadSms().some(m => m.sender === user.name && !m.read);
     return !load(player, medium)[user.id].unread;
 }
@@ -249,7 +277,7 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
     const text = hideMarkers(reply).trim();
 
     // The persona says she is writing on WhatsApp but the message was meant as an SMS: it belongs in WhatsApp.
-    if (medium === 'sms' && text && MENTIONS_WA.test(text) && !reply.includes('[SMS:')) medium = 'wa';
+    if (medium === 'sms' && text && MENTIONS_WA.test(text) && !reply.includes('[SMS:')) { medium = 'wa'; unlockWhatsApp(user.id); }
 
     if (medium === 'sms')
     {
@@ -268,6 +296,15 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
     store[user.id] = { msgs: [...store[user.id].msgs, { from: 'them', text }], unread: true };
     try { localStorage.setItem(STORAGE_KEYS[medium], JSON.stringify(store)); } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event(DM_EVENT));
+
+    // An Instagram message that sends the player to WhatsApp: the notice must open the WhatsApp interface
+    // (same contact, first WhatsApp message), not the Instagram chat it was written in.
+    if (medium === 'ig' && MENTIONS_WA.test(text))
+    {
+        void writeFirstWhatsAppMessage(user, player);
+        return;
+    }
+
     notify({ app: medium === 'ig' ? 'instagram' : 'whatsapp', title: user.name, text, thread: user.id });
     deliverSms(user, player, medium, reply, store[user.id].msgs, true);
 }
@@ -316,6 +353,7 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
     const keep = waHasHistory ? msgs : [];
     store[user.id] = { msgs: [...keep, { from: 'them', text: first }], unread: true };
     try { localStorage.setItem(STORAGE_KEYS.wa, JSON.stringify(store)); } catch { /* storage full or blocked */ }
+    unlockWhatsApp(user.id);
     window.dispatchEvent(new Event(DM_EVENT));
     notify({ app: 'whatsapp', title: user.name, text: first, thread: user.id });
 }

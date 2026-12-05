@@ -4,7 +4,7 @@ import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
 import hackMainUrl from '/src/sprites/story/hack/hack-main.png';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
-import { CHARACTERS } from '../../characters';
+import { CHARACTERS } from '../../lib/characters';
 import { EventBus } from '../EventBus';
 import {
     Character,
@@ -13,7 +13,7 @@ import {
     initialCharacter,
     preloadCharacterSheets
 } from './playdemo/characterSheets';
-import { withBase } from '../../basePath';
+import { withBase } from '../../lib/basePath';
 import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
@@ -75,6 +75,12 @@ export class PlayDemo extends Scene
     private cat!: CatInteraction;
     private npcs!: NpcManager;
 
+    private walkingSound!: Phaser.Sound.BaseSound;
+    // Drifts the walking sound's pitch up/down over time instead of a flat loop.
+    private walkingPitch = 1;
+    private walkingPitchTarget = 1;
+    private walkingPitchRetargetAt = 0;
+
     constructor ()
     {
         super('PlayDemo');
@@ -87,6 +93,8 @@ export class PlayDemo extends Scene
         this.load.image('class-background', classBackgroundUrl);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
+        this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
+        this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
     }
@@ -115,6 +123,8 @@ export class PlayDemo extends Scene
 
         this.player = this.add.sprite(width / 2, height / 2, this.character, 0);
         this.applyCharacterScale();
+
+        this.walkingSound = this.sound.add('walking-sfx', { loop: true, volume: 0.5 });
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
         if (sceneBorders.spawn)
@@ -290,6 +300,23 @@ export class PlayDemo extends Scene
     private idleFrame ()
     {
         return this.facing === 'down' ? 0 : this.facing === 'up' ? 4 : 8;
+    }
+
+    // Walking loop with a slowly drifting pitch: every ~0.4-1s pick a new target
+    // playback rate in [0.85, 1.15] and ease towards it, so the pitch wanders
+    // instead of jumping or staying flat.
+    private updateWalkingSound (time: number)
+    {
+        if (!this.walkingSound.isPlaying) this.walkingSound.play();
+
+        if (time >= this.walkingPitchRetargetAt)
+        {
+            this.walkingPitchTarget = 0.85 + Math.random() * 0.3;
+            this.walkingPitchRetargetAt = time + 400 + Math.random() * 600;
+        }
+
+        this.walkingPitch += (this.walkingPitchTarget - this.walkingPitch) * 0.05;
+        (this.walkingSound as Phaser.Sound.WebAudioSound).setRate(this.walkingPitch);
     }
 
     private characterLabel ()
@@ -620,7 +647,11 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active) return;
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active)
+        {
+            if (this.walkingSound.isPlaying) this.walkingSound.stop();
+            return;
+        }
 
         const dt = delta / 1000;
         let dx = 0;
@@ -681,11 +712,13 @@ export class PlayDemo extends Scene
         if (moved)
         {
             this.player.play(`${this.character}-walk-${this.facing}`, true);
+            this.updateWalkingSound(_time);
         }
         else
         {
             this.player.anims.stop();
             this.player.setTexture(this.character, this.idleFrame());
+            if (this.walkingSound.isPlaying) this.walkingSound.stop();
         }
 
         if (!this.inRoom && this.boxContainsScreenPoint(this.roomTrigger, this.player.x, this.player.y + FOOT_OFFSET))

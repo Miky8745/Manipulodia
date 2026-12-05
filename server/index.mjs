@@ -20,14 +20,17 @@ const app = express();
 
 // The GitHub Pages build (static, no backend of its own) calls this server cross-origin
 // as a fallback, so /api/* needs CORS headers - same-origin use (Render serving its own
-// dist/) doesn't send an Origin header and is unaffected.
+// dist/) doesn't send an Origin header and is unaffected. Local frontend-only dev
+// (`npm run dev-nolog` without the local API server) falls back the same way, from
+// whatever port Vite picks, so localhost/127.0.0.1 on any port is allowed too.
 const ALLOWED_ORIGINS = ['https://miky8745.github.io'];
+const isLocalDevOrigin = origin => /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
 app.use('/api', (req, res, next) => {
     const origin = req.headers.origin;
-    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    if (origin && (ALLOWED_ORIGINS.includes(origin) || isLocalDevOrigin(origin))) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, DELETE, OPTIONS');
         res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
     }
     if (req.method === 'OPTIONS') return res.sendStatus(204);
@@ -109,35 +112,72 @@ app.post('/api/chat', async (req, res) => {
 });
 
 // ---- Players & progress (in-memory) ----
-const TOTAL_TASKS = 10;
+const TOTAL_TASKS = 5;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 
-const sameRoom = (p, skola, kategorie) =>
+// Classes: every new game on the teacher side registers a fresh class; students join by its code.
+const classes = new Map(); // id -> { id, skola, kategorie, createdAt }
+const CLASS_ID_RE = /^[A-Z0-9]{4,12}$/;
+
+app.post('/api/classes', (req, res) => {
+    const { id, skola, kategorie } = req.body || {};
+    if (typeof id !== 'string' || !CLASS_ID_RE.test(id)) return res.status(400).json({ error: 'invalid class id' });
+    if (classes.has(id)) return res.status(409).json({ error: 'class already exists' });
+    const cls = {
+        id,
+        skola: typeof skola === 'string' ? skola.trim().slice(0, 100) : '',
+        kategorie: typeof kategorie === 'string' ? kategorie : '',
+        createdAt: Date.now()
+    };
+    classes.set(id, cls);
+    res.status(201).json(cls);
+});
+
+app.get('/api/classes/:id', (req, res) => {
+    const cls = classes.get(String(req.params.id).trim().toUpperCase());
+    if (!cls) return res.status(404).json({ error: 'class not found' });
+    res.json(cls);
+});
+
+const sameRoom = (p, skola, kategorie, trida) =>
+    (!trida || p.trida === trida) &&
     (!skola || p.skola.toLowerCase() === String(skola).trim().toLowerCase()) &&
     (!kategorie || p.kategorie === kategorie);
 
 app.get('/api/players', (req, res) => {
     const { skola, kategorie } = req.query;
+    const trida = typeof req.query.trida === 'string' ? req.query.trida.trim().toUpperCase() : '';
     res.json({
         totalTasks: TOTAL_TASKS,
-        players: [...players.values()].filter((p) => sameRoom(p, skola, kategorie))
+        players: [...players.values()].filter((p) => sameRoom(p, skola, kategorie, trida))
     });
 });
 
 app.post('/api/players', (req, res) => {
-    const { name, skola, kategorie } = req.body || {};
+    const { name, trida } = req.body || {};
     if (typeof name !== 'string' || name.trim() === '') {
         return res.status(400).json({ error: 'name is required' });
+    }
+    const cls = typeof trida === 'string' ? classes.get(trida.trim().toUpperCase()) : null;
+    if (!cls) return res.status(404).json({ error: 'class not found' });
+    // Nicknames are unique within a class (case and surrounding spaces ignored).
+    const wanted = name.trim().slice(0, 50).toLowerCase();
+    if ([...players.values()].some((p) => p.trida === cls.id && p.name.toLowerCase() === wanted)) {
+        return res.status(409).json({ error: 'nickname taken' });
     }
     const now = Date.now();
     const player = {
         id: String(nextPlayerId++),
         name: name.trim().slice(0, 50),
-        skola: typeof skola === 'string' ? skola.trim() : '',
-        kategorie: typeof kategorie === 'string' ? kategorie : '',
+        trida: cls.id,
+        skola: cls.skola,
+        kategorie: cls.kategorie,
         completedTasks: 0,
         score: 0,
+        maxScore: 0,
+        gender: 'm',
+        results: [],
         joinedAt: now,
         lastSeen: now
     };
@@ -145,14 +185,46 @@ app.post('/api/players', (req, res) => {
     res.status(201).json(player);
 });
 
+// Removed players: their client learns it (410) and leaves the class instead of re-registering.
+const kicked = new Set();
+
+app.delete('/api/players/:id', (req, res) => {
+    if (!players.delete(req.params.id)) return res.status(404).json({ error: 'player not found' });
+    kicked.add(req.params.id);
+    res.json({ ok: true });
+});
+
+app.delete('/api/players', (req, res) => {
+    const trida = typeof req.query.trida === 'string' ? req.query.trida.trim().toUpperCase() : '';
+    if (!trida) return res.status(400).json({ error: 'trida is required' });
+    let removed = 0;
+    for (const [id, p] of players) {
+        if (p.trida === trida) { players.delete(id); kicked.add(id); removed++; }
+    }
+    res.json({ removed });
+});
+
 app.patch('/api/players/:id/progress', (req, res) => {
+    if (kicked.has(req.params.id)) return res.status(410).json({ error: 'player was removed' });
     const player = players.get(req.params.id);
     if (!player) return res.status(404).json({ error: 'player not found' });
-    const { completedTasks, score } = req.body || {};
+    const { completedTasks, score, maxScore, gender, results } = req.body || {};
+    if (gender === 'm' || gender === 'f') player.gender = gender;
+    if (Array.isArray(results)) {
+        const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+        player.results = results.slice(0, 10).map((r) => ({
+            id: str(r?.id, 30),
+            title: str(r?.title, 80),
+            points: Number.isFinite(r?.points) ? r.points : 0,
+            max: Number.isFinite(r?.max) ? r.max : 0,
+            note: str(r?.note, 600)
+        }));
+    }
     if (Number.isFinite(completedTasks)) {
         player.completedTasks = Math.max(0, Math.min(TOTAL_TASKS, Math.floor(completedTasks)));
     }
     if (Number.isFinite(score)) player.score = score;
+    if (Number.isFinite(maxScore)) player.maxScore = Math.max(0, maxScore);
     player.lastSeen = Date.now();
     res.json(player);
 });

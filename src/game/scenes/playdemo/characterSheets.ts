@@ -9,14 +9,18 @@ import prusaSheetUrl from '../../../sprites/characters/prusa.png';
 import robotSheetUrl from '../../../sprites/characters/robot.png';
 import stepanSheetUrl from '../../../sprites/characters/stepan.png';
 import tomasSheetUrl from '../../../sprites/characters/tomas.png';
+import juliSheetUrl from '../../../sprites/characters/juli.png';
+import ludaSheetUrl from '../../../sprites/characters/luda.png';
+import nicolSheetUrl from '../../../sprites/characters/nicol.png';
+import nikolaSheetUrl from '../../../sprites/characters/nikola.png';
 
-export type Character = 'tadeas' | 'zena' | 'alzak' | 'lukas' | 'mikulas' | 'ondra' | 'prusa' | 'robot' | 'stepan' | 'tomas';
+export type Character = 'tadeas' | 'zena' | 'alzak' | 'lukas' | 'mikulas' | 'ondra' | 'prusa' | 'robot' | 'stepan' | 'tomas' | 'juli' | 'luda' | 'nicol' | 'nikola';
 
-export const CHARACTER_ORDER: Character[] = ['tadeas', 'zena', 'alzak', 'lukas', 'mikulas', 'ondra', 'prusa', 'robot', 'stepan', 'tomas'];
+export const CHARACTER_ORDER: Character[] = ['tadeas', 'zena', 'alzak', 'lukas', 'mikulas', 'ondra', 'prusa', 'robot', 'stepan', 'tomas', 'juli', 'luda', 'nicol', 'nikola'];
 
 export const FRAME_DIMS: Record<Character, { width: number, height: number }> = {
     tadeas: { width: 456, height: 591 },
-    zena: { width: 256, height: 384 },
+    zena: { width: 128, height: 171 },
     alzak: { width: 128, height: 171 },
     lukas: { width: 128, height: 171 },
     mikulas: { width: 128, height: 171 },
@@ -24,7 +28,11 @@ export const FRAME_DIMS: Record<Character, { width: number, height: number }> = 
     prusa: { width: 128, height: 171 },
     robot: { width: 128, height: 171 },
     stepan: { width: 128, height: 171 },
-    tomas: { width: 128, height: 171 }
+    tomas: { width: 128, height: 171 },
+    juli: { width: 128, height: 171 },
+    luda: { width: 128, height: 171 },
+    nicol: { width: 128, height: 171 },
+    nikola: { width: 128, height: 171 }
 };
 
 // The actual drawn character only fills part of each frame (the rest is
@@ -34,7 +42,7 @@ export const FRAME_DIMS: Record<Character, { width: number, height: number }> = 
 // a frame, used to normalize both to the same on-screen size.
 export const CONTENT_HEIGHT: Record<Character, number> = {
     tadeas: 551,
-    zena: 276,
+    zena: 163,
     alzak: 164,
     lukas: 163,
     mikulas: 156,
@@ -42,7 +50,11 @@ export const CONTENT_HEIGHT: Record<Character, number> = {
     prusa: 151,
     robot: 163,
     stepan: 156,
-    tomas: 153
+    tomas: 153,
+    juli: 163,
+    luda: 163,
+    nicol: 163,
+    nikola: 163
 };
 
 const SHEET_URLS: Record<Character, string> = {
@@ -55,7 +67,11 @@ const SHEET_URLS: Record<Character, string> = {
     prusa: prusaSheetUrl,
     robot: robotSheetUrl,
     stepan: stepanSheetUrl,
-    tomas: tomasSheetUrl
+    tomas: tomasSheetUrl,
+    juli: juliSheetUrl,
+    luda: ludaSheetUrl,
+    nicol: nicolSheetUrl,
+    nikola: nikolaSheetUrl
 };
 
 // Character chosen on the selection page (?postava=...), default tadeas.

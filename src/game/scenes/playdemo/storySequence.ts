@@ -8,7 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
-import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix } from '../../../ai/chatApi';
+import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask, playerGender } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
 
@@ -93,7 +93,7 @@ const CLASS_EXIT_TOOL: ChatTool = {
     type: 'function',
     function: {
         name: 'exit_scene',
-        description: 'Ends the conversation with the player once the encounter has a clear outcome (the player refused firmly, left or fetched an adult, or gave in and agreed to pay). Do not call this mid-persuasion.',
+        description: 'Ends the conversation with the player once the encounter has a clear outcome (the player firmly refused to get involved or fetched an adult, the player agreed to pressure Pepa on the boys\' behalf, the player offered to cover the money himself, or the boys gave up). Do not call this mid-persuasion.',
         parameters: {
             type: 'object',
             properties: {
@@ -101,7 +101,7 @@ const CLASS_EXIT_TOOL: ChatTool = {
                     type: 'integer',
                     minimum: -5,
                     maximum: 5,
-                    description: 'A graded scale from -5 to 5. 5 = firm refusal right away or fetched an adult. 2 to 3 = refused politely but firmly. 0 to 1 = refused only after a lot of persuasion. -1 to -3 = gradually gave ground (e.g. agreed to bring something tomorrow). -4 to -5 = gave or promised money under pressure. Insulting the boys costs 1-2 points.'
+                    description: 'A graded scale from -5 to 5, judging the player as Pepa\'s friend and witness, not Pepa himself (Pepa never speaks in this scene). 5 = player immediately and firmly refuses to get Pepa involved and suggests telling an adult, boys back off. 2 to 3 = player refuses to pressure Pepa, even if it takes a bit of persuading. 0 to 1 = player refuses only hesitantly or late. -1 to -3 = player agrees to relay the demand to Pepa or keep pressuring him on the boys\' behalf. -4 to -5 = player offers to cover or pay the money himself. Insulting the boys costs 1-2 points.'
                 },
                 reason: {
                     type: 'string',
@@ -113,7 +113,7 @@ const CLASS_EXIT_TOOL: ChatTool = {
     }
 };
 
-// The boys never insult the player and never slip into English: such a reply is thrown away and requested again.
+// The boys never insult anyone and never slip into English: such a reply is thrown away and requested again.
 const CLASS_BLOCKED = /(prasew*|hovadw*|debilw*|idiotw*|blbw*|whole|the|and|you|with|this|that)/i;
 
 // Where Pepa sits in class.jpg (fractions of the picture).
@@ -123,6 +123,7 @@ const PEPA = { x: 0.29, y: 0.42 };
 const CLASS_PEPA_PAGE = 2;
 
 // Portraits of the classroom dialogs, like the old man's: crops of the school pictures (the boy who spoke last).
+// Pepa never speaks in this scene (he's a silent bystander), so there are only ever these two.
 const boyPortrait = (text: string) => ({
     portraitUrl: class3StoryUrl,
     portraitClass: text.trimEnd().split(String.fromCharCode(10)).pop()?.startsWith('Radek') ? 'dialog-portrait-radek' : 'dialog-portrait-kuba'
@@ -130,13 +131,16 @@ const boyPortrait = (text: string) => ({
 const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portrait-pepa' };
 
 const CLASS_SPEAKER = 'Kuba a Radek';
-const CLASS_OPENING = 'Kuba: Čau, ty jsi ten novej, že jo?\nRadek: Jsme Kuba a Radek. Nechceš se s námi kamarádit?';
+const CLASS_OPENING = 'Kuba: Čau, ty jsi kámoš s Pepou, ne?\nRadek: Vyřiď mu, ať nám zejtra něco přinese. Od tebe to bude znít líp.';
 
-// After the score: what happened and what a bystander (like Pepa) should do. One page per Enter / click.
+// Czech endings of the player's own lines: the first argument for a boy, the second for a girl.
+const byGender = (boy: string, girl: string) => (playerGender() === 'f' ? girl : boy);
+
+// After the score: what happened to Pepa and what a bystander (the player, in this scene) should do. One page per Enter / click.
 const CLASS_EXPLANATION: ((nick: string) => string)[] = [
-    n => `${n}kluci se nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když jsi odmítl(a), začali tlačit a nakonec vyhrožovat. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `${n}není to tvoje vina. Nemusíš platit, mlčet ani se bát. Když ti někdo vyhrožuje, že něco prozradí, neplať a ukaž to dospělému.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `A co Pepa? Všechno viděl a mlčel. Když uvidíš něco takového, ${n ? n + ', ' : ''}nezůstávej stranou. Svěř se dospělému, třeba učiteli, rodiči nebo školnímu poradci. Říct to není práskání, je to pomoc.`
+    n => `${n}kluci se k Pepovi nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když mu došly, začali tlačit - i přes tebe - a vyhrožovat, že ho vyloučí z party. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
+    n => `${n}nebyla to Pepova vina ani tvoje. Nemusíš jim vyřizovat vzkazy ani platit za Pepu, i když ti kluci hrozí, že se s tebou přestanou bavit.`.replace(/^./, c => (n ? c : c.toUpperCase())),
+    n => `A co Pepa? ${n ? n + ', ' : ''}celou dobu jen tiše sedí a neví, co se o něm mluví. Jako jeho kamarád mu nejvíc pomůžeš, když to nezůstane jen mezi vámi - svěř se dospělému, třeba učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
 ];
 
 function isCzechText (text: string): boolean
@@ -181,6 +185,14 @@ export class StorySequence
     constructor (private host: StorySequenceHost)
     {
         EventBus.on('story-dialog-answer', (text: string) => this.onAnswer(text));
+        // The on-screen "OK" button (TouchControls, mobile) has no keyboard to
+        // fall back on, so it must be able to dismiss/advance a story dialog
+        // itself rather than only pressing the HUD buttons PlayPage listens
+        // for. Mirrors the ESC/ENTER/SPACE keyboard shortcut and the backdrop
+        // click, both of which already just call advance().
+        EventBus.on('hud-enter', () => this.advance());
+        // The "Další" button of the explanation pages (the only way to move through them).
+        EventBus.on('story-dialog-next', () => { if (this.mode === 'class' && this.classStep >= 4) this.nextClassExplanation(); });
     }
 
     get active ()
@@ -280,7 +292,8 @@ export class StorySequence
         {
             if (this.classStep === 0) this.showClassFrame(1);
             else if (this.classStep === 1) this.showClassFrame(2);
-            else if (this.classStep >= 3) this.nextClassExplanation();
+            else if (this.classStep === 3) this.nextClassExplanation();
+            // classStep >= 4: explanation pages move on only with the button (no click, Enter, Esc or space)
             return; // step 2 is the chat: it only ends through the model's exit_scene
         }
 
@@ -370,7 +383,7 @@ export class StorySequence
         if (page === 0) this.showClassPicture();
         else if (page === CLASS_PEPA_PAGE) this.zoomOnPepa();
         this.classStep++;
-        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), ...PEPA_PORTRAIT });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), nextButton: true, ...PEPA_PORTRAIT });
     }
 
     // The player answers the two boys: same flow as with the old man, ending with the score and the explanation.
@@ -400,6 +413,7 @@ export class StorySequence
         if (exit)
         {
             this.classStep = 3;
+            reportTask('trida', exit.score, 5, exit.reason);
             EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Konec scény', text: exit.reason, score: exit.score, ...boyPortrait(reply || CLASS_OPENING) });
             return;
         }
@@ -452,7 +466,7 @@ export class StorySequence
     {
         if (!this.reachedDeda3 || this.narratorAutoCloseTimer || this.dedaFinished) return;
 
-        const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
+        const openingLine = `Ahoj, ${byGender('neviděl', 'neviděla')} jsi mého psa? Pomůžeš mi ho najít?`;
         this.dedaConversation = [
             { role: 'system', content: scenePrompt(starikSystemPrompt, []) },
             { role: 'assistant', content: openingLine }
@@ -544,6 +558,7 @@ export class StorySequence
         if (exit)
         {
             this.awaitingExitDismiss = true;
+            reportTask('park', exit.score, 5, exit.reason);
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Konec scény',

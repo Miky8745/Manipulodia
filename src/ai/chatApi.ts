@@ -1,6 +1,6 @@
 // Single client for the /api/chat backend, shared by the Instagram/WhatsApp personas (dm.ts)
 // and the old man in the park (storySequence.ts).
-import { apiFetch } from '../apiFetch';
+import { apiFetch } from '../lib/apiFetch';
 
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string; }
 
@@ -83,3 +83,5 @@ export async function requestReply (messages: ChatMessage[]): Promise<string>
 
 // Nickname helpers re-exported here, so the game scenes get them through the import they already have.
 export { nickInstruction, scoreAddressInstruction, addressPrefix, playerNick } from './nick';
+export { reportTask } from './progress';
+export { playerGender } from '../lib/session';

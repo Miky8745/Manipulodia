@@ -27,7 +27,7 @@
 .app-sms .sms-row-text span.unread { color: #ffffff; }
 .app-sms .sms-row-text time, .app-sms .sms-noreply, .app-sms .sms-empty { color: #c7c7cc; }
 .app-sms .sms-avatar { color: #ffffff; }
-.app-sms .app-back { color: #6cb2ff; }
+.app-sms .app-back { color: #fff; }
 
 /* Conversation: header with the contact on top, messages in the middle, reply field at the bottom. */
 .app-sms .app-body { display: flex; flex-direction: column; }
@@ -36,7 +36,7 @@
 .sms-chat-head div { display: flex; flex-direction: column; line-height: 1.2; }
 .sms-chat-head small { color: #c7c7cc; }
 .sms-avatar-small { width: 34px; height: 34px; font-size: 12px; }
-.sms-chat .sms-thread { flex: 1; min-height: 0; overflow-y: auto; }
+.sms-chat .sms-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .app-sms .sms-bubble.them { background: #3a3a3f; }
 .app-sms .sms-bubble.me { align-self: flex-end; background: #2c6bed; }
 .sms-typing, .sms-error { color: #c7c7cc; font-size: 13px; }
