@@ -45,7 +45,7 @@ export class Strejda
         }
         const pos = this.toScreen(STREJDA_IMAGE_X, STREJDA_IMAGE_Y);
         const scale = this.targetHeight() / CONTENT_HEIGHT;
-        this.sprite = this.scene.add.sprite(pos.x, pos.y, STREJDA_TEXTURE, 0).setScale(scale).setDepth(pos.y / 1000);
+        this.sprite = this.scene.add.sprite(pos.x, pos.y, STREJDA_TEXTURE, 0).setScale(scale).setDepth(-1); // always behind the player (depth >= 0), above the background (-10)
         this.sprite.play(ANIM_KEY);
     }
 

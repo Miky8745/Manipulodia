@@ -18,7 +18,7 @@ export function PenButton ()
     if (!visible) return null;
 
     return (
-        <div className="computer-button-frame">
+        <div className="computer-button-frame computer-button-frame-low">
             <button className="computer-button pen-button" onClick={() => EventBus.emit('enter-pen-request')}>
                 Vstoupit do ohrady
             </button>

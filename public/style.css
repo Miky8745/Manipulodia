@@ -1994,6 +1994,11 @@ html.scroll-locked, html.scroll-locked body {
 @keyframes task-in { from { opacity: 0; transform: translate(-50%, -12px) scale(0.9); } to { opacity: 1; transform: translateX(-50%); } }
 .section-popup-sub { margin-top: 18px; font-size: 0.4em; letter-spacing: 1px; opacity: 0.85; }
 
+/* Entry buttons of the pen, the maze and the tree house sit 20 px lower than the other HUD buttons. */
+.computer-button-frame.computer-button-frame-low {
+    top: 54px;
+}
+
 /* The ending: the intro picture stays under the narrator's window (z-index 5, below the dialog at 10); the pop-up text comes on top after a short pause. */
 .konec-photo { position: absolute; inset: 0; z-index: 5; background: #000; animation: konec-photo-in 0.8s ease both; pointer-events: none; }
 .konec-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
