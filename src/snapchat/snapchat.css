@@ -57,3 +57,13 @@
 .snap-guide-step p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: #d6d6d6; }
 .snap-guide-panel small { color: #9a9aa0; }
 @keyframes snap-pulse { 0%, 100% { transform: translateY(-50%) translateX(0); } 50% { transform: translateY(-50%) translateX(-5px); } }
+
+/* Everything marked as suspicious is red, so it stands out. */
+.snap-viewer.has-flags { box-shadow: 0 0 0 4px #ff2d2d; }
+.snap-flag-badge { background: #ff2d2d; color: #fff; border-radius: 10px; padding: 2px 8px; margin-right: 6px; }
+.snap-tool.has-flags { border-color: #ff2d2d; }
+.snap-tool.has-flags.on { background: #fffc00; }
+.snap-tool-flags { background: #ff2d2d; color: #fff; border-radius: 10px; padding: 1px 6px; margin-left: 6px; font-size: 11px; }
+.snap-finding.flag { background: #3a1114; border-left: 6px solid #ff2d2d; box-shadow: inset 0 0 0 1px #ff2d2d; }
+.snap-finding.flag p { color: #ffd6d6; font-weight: 600; }
+.snap-finding.flag .snap-flag { background: #ff2d2d; font-weight: 700; }

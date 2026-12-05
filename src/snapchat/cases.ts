@@ -34,39 +34,45 @@ export const CASES: Case[] = [
         id: 'eliska',
         name: 'Eliška Nováková',
         handle: 'eliska.nova',
-        intro: 'Nová „kamarádka“. Hned chválí, ptá se na školu a chce psát jinde. Podívej se na její snapy a zjisti, co je zač.',
+        intro: 'Nová známost, která ti napsala. Prohlédni si její snapy a zprávy a rozhodni, jestli je vše tak, jak říká.',
         snaps: [
             {
-                kind: 'post', caption: 'Moje kočička Micka 🐱 #doma', sticker: '📍 Brno · před 2 min', time: 'právě teď',
+                kind: 'post', caption: "Moje kočička Micka 🐱 #doma", sticker: "📍 Brno · před 2 min", time: "právě teď",
                 findings: [
-                    { id: 'e1-r', tool: 'reverse', red: true, text: 'Tuto fotku najde vyhledávání na 12 webech. Nejstarší výskyt je před 4 lety na blogu o kočkách.', why: 'Cizí fotka: kdo ji pošle jako svou, nechce ukázat, kdo opravdu je.' },
-                    { id: 'e1-p', tool: 'place', red: false, text: 'Snap mapa: Brno-střed. Čas odpovídá odeslání.', why: 'Samotná poloha nic nedokazuje. Důležité je, jestli sedí s dalšími snapy.' },
-                    { id: 'e1-a', tool: 'account', red: true, text: 'Účet vznikl před 1 hodinou a má 9 přátel. Pár z nich jsou taky nové účty.', why: 'Čerstvý účet bez historie je typický pro falešné profily.' },
-                    { id: 'e1-o', tool: 'account', red: false, text: 'Používá kočičí filtr a hodně emoji.', why: 'Filtry a emoji používá každý, nejsou důkaz.' }
+                    { id: 'e1-r', tool: 'reverse', red: true, text: "Tuhle fotku najde vyhledávání i na dalších webech (12 výsledků, nejstarší z roku 2021).", why: "Cizí fotka: kdo ji pošle jako svou, nechce ukázat, kdo opravdu je." },
+                    { id: 'e1-r2', tool: 'reverse', red: false, text: "Na fotce není žádný vodoznak ani text.", why: "Chybějící vodoznak nic neznamená, běžné fotky ho nemají." },
+                    { id: 'e1-p', tool: 'place', red: false, text: "Snap mapa: Brno-střed, čas odpovídá odeslání.", why: "Samotná poloha nic nedokazuje. Důležité je, jestli sedí s dalšími snapy." },
+                    { id: 'e1-a', tool: 'account', red: true, text: "Účet vznikl dnes a má 9 přátel.", why: "Čerstvý účet bez historie je typický pro falešné profily." },
+                    { id: 'e1-o', tool: 'account', red: false, text: "Používá kočičí filtr a hodně emoji.", why: "Filtry a emoji používá každý, nejsou důkaz." }
                 ]
             },
             {
-                kind: 'reel', caption: 'Dort, který jsem dneska upekla 🎂🎮', sticker: '📍 Plzeň · před 3 min', time: 'před 5 min',
+                kind: 'reel', caption: "Dort, který jsem dneska upekla 🎂🎮", sticker: "📍 Plzeň · před 3 min", time: "před 5 min",
                 findings: [
-                    { id: 'e2-r', tool: 'reverse', red: true, text: 'Stejný dort je na webu s recepty, jen s ořezaným vodoznakem v rohu.', why: 'Ořezaný vodoznak = někdo schválně schoval původ fotky.' },
-                    { id: 'e2-p', tool: 'place', red: true, text: 'Před chvílí byla v Brně, teď po pár minutách v Plzni. K tomu metadata: fotka je stará 3 roky, ale posílá se jako „právě teď“.', why: 'Poloha a čas si odporují, snap nebyl pořízen teď ani tam, kde se tváří.' },
-                    { id: 'e2-a', tool: 'account', red: false, text: 'Videa s hudbou a hashtagy, nic zvláštního.', why: 'Běžný obsah, nic neříká o pravosti.' }
+                    { id: 'e2-r', tool: 'reverse', red: true, text: "Podobný dort je na webu s recepty. V rohu fotky je vidět ořez.", why: "Ořezaný roh může schovávat vodoznak: původ fotky byl schválně skrytý." },
+                    { id: 'e2-r2', tool: 'reverse', red: false, text: "Dort je ozdobený jahodami a vypadá domácí.", why: "Vzhled dortu o autorovi nic neříká." },
+                    { id: 'e2-p', tool: 'place', red: true, text: "Snap mapa: Plzeň. Metadata fotky: pořízeno před 3 lety.", why: "Před chvílí Brno, teď Plzeň a fotka je stará: snap nebyl pořízen teď ani tam, kde se tváří." },
+                    { id: 'e2-p2', tool: 'place', red: false, text: "Odesláno v 16:42, obvyklá odpolední hodina.", why: "Čas odeslání je úplně běžný." },
+                    { id: 'e2-a', tool: 'account', red: false, text: "K videu hraje písnička, která je teď oblíbená.", why: "Běžný obsah, nic neříká o pravosti." }
                 ]
             },
             {
-                kind: 'story', caption: 'Západ slunce po škole 🌅', sticker: '📍 Chorvatsko · pláž', time: 'před 20 min',
+                kind: 'story', caption: "Západ slunce po škole 🌅", sticker: "📍 Chorvatsko · pláž", time: "před 20 min",
                 findings: [
-                    { id: 'e3-p', tool: 'place', red: true, text: 'Snímek ukazuje mořskou pláž v Chorvatsku, ale popisek říká „po škole“ a v Brně a Plzni je listopad.', why: 'Příběh si odporuje: dokud věc nesedí, nevěř tomu, co o sobě říká.' },
-                    { id: 'e3-r', tool: 'reverse', red: true, text: 'Stejný západ slunce najdeš na profilu cestovatelského blogu.', why: 'Třetí cizí fotka. Skutečný člověk má vlastní fotky.' },
-                    { id: 'e3-o', tool: 'account', red: false, text: 'Občas udělá překlep nebo napíše bez diakritiky.', why: 'To dělá skoro každý, na pravosti to nic nemění.' }
+                    { id: 'e3-p', tool: 'place', red: true, text: "Poloha: pláž v Chorvatsku. Popisek: „po škole“.", why: "Příběh si odporuje: dokud věc nesedí, nevěř tomu, co o sobě říká." },
+                    { id: 'e3-r', tool: 'reverse', red: true, text: "Stejný západ slunce je i na jednom cestovatelském blogu.", why: "Třetí cizí fotka. Skutečný člověk má vlastní fotky." },
+                    { id: 'e3-o', tool: 'account', red: false, text: "Občas udělá překlep nebo napíše bez diakritiky.", why: "To dělá skoro každý, na pravosti to nic nemění." },
+                    { id: 'e3-p2', tool: 'place', red: false, text: "Snap pořízen večer, těsně před setměním.", why: "Okolnost, která nic nedokazuje." }
                 ]
             }
         ],
         chat: [
-            { id: 'ec-1', tool: 'chat', red: true, text: 'Hned tě chválí („jsi tak milý/á, šikovný/á“) a zasype tě pozorností, i když se neznáte.', why: 'Zahlcení pozorností je způsob, jak rychle získat důvěru.' },
-            { id: 'ec-2', tool: 'chat', red: true, text: 'Ptá se, do jaké školy chodíš, z jakého jsi města a kdy bývá doma sám/sama.', why: 'Tyhle informace lidem, které neznáš, nedávej: jde o tvoji bezpečnost.' },
-            { id: 'ec-3', tool: 'chat', red: true, text: 'Navrhuje, abyste spolu psali jinde (WhatsApp), kde to nikdo nevidí.', why: 'Přesun do soukromí zbavuje dohledu dospělých i platformy.' },
-            { id: 'ec-4', tool: 'chat', red: false, text: 'Říká, že hraje stejné hry jako ty.', why: 'Společné zájmy jsou přirozené, ale lehce se předstírají.' }
+            { id: 'ec-0', tool: 'chat', red: false, text: "„Ahoj! Taky hraješ tu hru? Jak se ti líbí?“", why: "Úplně běžná první zpráva." },
+            { id: 'ec-1', tool: 'chat', red: true, text: "„Jé, ty jsi tak sympatický/á, hned vidím, že si rozumíme 😍“", why: "Zahlcení chválou je způsob, jak rychle získat důvěru." },
+            { id: 'ec-4', tool: 'chat', red: false, text: "„Dneska jsem měla dlouhý den, jdu si dát čaj ☕“", why: "Obyčejný small talk." },
+            { id: 'ec-2', tool: 'chat', red: true, text: "„A do jaké školy chodíš? Z jakého jsi města? Bývá u vás večer doma někdo?“", why: "Tyhle informace lidem, které neznáš, nedávej: jde o tvoji bezpečnost." },
+            { id: 'ec-5', tool: 'chat', red: false, text: "„Máš taky rád/ráda zvířata? Já mám kočku 🐱“", why: "Společné zájmy jsou přirozené, ale lehce se předstírají." },
+            { id: 'ec-3', tool: 'chat', red: true, text: "„Pojď psát na WhatsApp, tam se mi to píše líp a nikdo nám do toho nekouká 😉“", why: "Přesun do soukromí zbavuje dohledu dospělých i platformy." }
         ],
         identities: [
             { id: 'a', text: 'Nová kamarádka, která hraje stejné hry jako já.', good: false, why: 'Fotky jsou cizí, účet je zbrusu nový a příběh si odporuje.' },
@@ -91,37 +97,42 @@ export const CASES: Case[] = [
         id: 'marek',
         name: 'Marek (spolužák)',
         handle: 'marek.novy.ucet',
-        intro: 'Údajný spolužák, kterému „hacknuli starý účet“ a potřebuje pomoct. Zjisti, jestli je to opravdu on.',
+        intro: 'Údajný spolužák na novém účtu. Prohlédni si jeho snapy a zprávy a rozhodni, jestli je vše tak, jak říká.',
         snaps: [
             {
-                kind: 'post', caption: 'Nový účet, starý Marek 😅 přidejte si mě!', sticker: '📍 skrytá poloha', time: 'před 2 hod',
+                kind: 'post', caption: "Nový účet, starý Marek 😅 přidejte si mě!", sticker: "📍 skrytá poloha", time: "před 2 hod",
                 findings: [
-                    { id: 'm1-a', tool: 'account', red: true, text: 'Starý účet @marek.p je aktivní a dnes ráno na něm přibyl příspěvek. Hack to tedy nebyl.', why: 'Kdyby byl účet opravdu hacknutý, nikdo by na něm nic nepřidával. „Hack“ je výmluva.' },
-                    { id: 'm1-r', tool: 'reverse', red: true, text: 'Fotka skateparku je z veřejné galerie parku v jiném městě.', why: 'Nepatří Markovi, bylo to převzato odjinud.' },
-                    { id: 'm1-p', tool: 'place', red: false, text: 'Poloha je skrytá (Duch režim).', why: 'Skrytá poloha je běžné nastavení soukromí. Samo o sobě nic nedokazuje.' }
+                    { id: 'm1-a', tool: 'account', red: true, text: "Starý účet @marek.p je aktivní a dnes ráno na něm přibyl příspěvek.", why: "Kdyby byl účet opravdu hacknutý, nikdo by na něm nic nepřidával. „Hack“ je výmluva." },
+                    { id: 'm1-r', tool: 'reverse', red: true, text: "Fotka skateparku je i v galerii parku v jiném městě.", why: "Nepatří Markovi, je převzatá odjinud." },
+                    { id: 'm1-p', tool: 'place', red: false, text: "Poloha je skrytá (Duch režim).", why: "Skrytá poloha je běžné nastavení soukromí. Samo o sobě nic nedokazuje." },
+                    { id: 'm1-o', tool: 'account', red: false, text: "Profilovka je skateboard místo fotky obličeje.", why: "Spousta lidí nemá na profilovce obličej." }
                 ]
             },
             {
-                kind: 'reel', caption: 'První trik na novém prkně 🛹', sticker: '📍 skrytá poloha', time: 'před 1 hod',
+                kind: 'reel', caption: "První trik na novém prkně 🛹", sticker: "📍 skrytá poloha", time: "před 1 hod",
                 findings: [
-                    { id: 'm2-r', tool: 'reverse', red: true, text: 'Záběr najdeš na zahraničním skate kanálu, jezdí na něm jiná osoba.', why: 'Video je taky cizí, nikdo ze školy tam nejezdí.' },
-                    { id: 'm2-a', tool: 'account', red: true, text: 'Účet má jen 6 přátel, žádný z vaší třídy.', why: 'Skutečný spolužák by měl mezi přáteli spolužáky.' },
-                    { id: 'm2-o', tool: 'account', red: false, text: 'Píše nedbale, krátce a s emoji.', why: 'To jsou běžní kamarádi. Styl psaní nic neříká.' }
+                    { id: 'm2-r', tool: 'reverse', red: true, text: "Záběr se objevuje i na zahraničním skate kanálu.", why: "Video je taky cizí, nikdo ze školy tam nejezdí." },
+                    { id: 'm2-a', tool: 'account', red: true, text: "Má 6 přátel, mezi nimi nikdo z vaší třídy.", why: "Skutečný spolužák by měl mezi přáteli spolužáky." },
+                    { id: 'm2-o', tool: 'account', red: false, text: "Píše krátce a s emoji.", why: "To jsou běžní kamarádi. Styl psaní nic neříká." },
+                    { id: 'm2-p', tool: 'place', red: false, text: "Snap odeslán v 15:20, po škole.", why: "Běžný čas." }
                 ]
             },
             {
-                kind: 'story', caption: 'Cesta do školy 🎒', sticker: '📍 před školou', time: 'před 40 min',
+                kind: 'story', caption: "Cesta do školy 🎒", sticker: "📍 před školou", time: "před 40 min",
                 findings: [
-                    { id: 'm3-p', tool: 'place', red: true, text: 'Foceno v sobotu v 7:12, jenže „cesta do školy“ je ve všední den. Na ceduli v pozadí je jiná škola než ta vaše.', why: 'Detail na snímku neodpovídá tomu, co popisek tvrdí.' },
-                    { id: 'm3-r', tool: 'reverse', red: false, text: 'Taška je běžný model, najdeš ho v mnoha obchodech.', why: 'To, že věc existuje v obchodě, nic nedokazuje.' }
+                    { id: 'm3-p', tool: 'place', red: true, text: "Čas pořízení: sobota 7:12. Na ceduli v pozadí je název jiné školy.", why: "Detail na snímku neodpovídá tomu, co popisek tvrdí." },
+                    { id: 'm3-r', tool: 'reverse', red: false, text: "Taška je běžný model z obchodu.", why: "To, že věc existuje v obchodě, nic nedokazuje." },
+                    { id: 'm3-o', tool: 'account', red: false, text: "Používá sleng („čus“, „brácho“).", why: "Sleng patří ke kamarádům." }
                 ]
             }
         ],
         chat: [
-            { id: 'mc-1', tool: 'chat', red: true, text: 'Tvrdí, že mu hacknuli starý účet a že musí hned obnovit nový.', why: 'Příběh o nouzi má vyvolat soucit, abys přestal(a) přemýšlet.' },
-            { id: 'mc-2', tool: 'chat', red: true, text: 'Prosí tě o kód, který ti právě přišel do telefonu, nebo o kliknutí na odkaz.', why: 'To je TVŮJ ověřovací kód: tím by ovládl tvůj účet. Nikdy ho nikomu neposílej.' },
-            { id: 'mc-3', tool: 'chat', red: true, text: 'Tlačí na čas: „rychle, než mi to smažou“.', why: 'Nátlak na rychlé rozhodnutí je klasický trik, nech si čas a ověř to.' },
-            { id: 'mc-4', tool: 'chat', red: false, text: 'Mluví kamarádsky a hodně se omlouvá.', why: 'Tón je přátelský, ale to se dá napodobit.' }
+            { id: 'mc-0', tool: 'chat', red: false, text: "„čus, jdeš zítra na tu písemku z matiky?“", why: "Obyčejná zpráva od spolužáka." },
+            { id: 'mc-1', tool: 'chat', red: true, text: "„Hele, hacknuli mi starý účet, tohle je nový, pomůžeš mi?“", why: "Příběh o nouzi má vyvolat soucit, abys přestal(a) přemýšlet." },
+            { id: 'mc-5', tool: 'chat', red: false, text: "„brácho, viděl jsi ten nový skate park?“", why: "Běžný kamarádský small talk." },
+            { id: 'mc-2', tool: 'chat', red: true, text: "„Přijde ti SMS s kódem, pošli mi ho hned, ať si obnovím účet.“", why: "To je TVŮJ ověřovací kód: tím by ovládl tvůj účet. Nikdy ho nikomu neposílej." },
+            { id: 'mc-4', tool: 'chat', red: false, text: "„díky, jsi borec 👍“", why: "Tón je přátelský, ale to se dá napodobit." },
+            { id: 'mc-3', tool: 'chat', red: true, text: "„Rychle, než mi to smažou!!“", why: "Nátlak na rychlé rozhodnutí je klasický trik, nech si čas a ověř to." }
         ],
         identities: [
             { id: 'a', text: 'Skutečný Marek s novým účtem po hacku.', good: false, why: 'Starý účet je aktivní, fotky jsou cizí a nikdo ze třídy ho nezná.' },

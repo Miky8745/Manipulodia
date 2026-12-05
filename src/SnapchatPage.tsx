@@ -68,7 +68,7 @@ export default function SnapchatPage ()
 type Stage = 'list' | 'snaps' | 'verdict' | 'result';
 const GUIDE: { stage: Stage; title: string; text: string }[] = [
     { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy (Eliška nebo Marek).' },
-    { stage: 'snaps', title: '2. Prozkoumej snapy', text: 'Projdi všechny snapy. Přes nástroje 🔍 📍 👤 💬 zjistíš, odkud je fotka, kde a kdy vznikla, jaký je účet a co psal(a) v chatu. Varovné věci označ 🚩. Pozor: ne všechno je podezřelé.' },
+    { stage: 'snaps', title: '2. Prozkoumej snapy', text: 'Projdi všechny snapy. Nástroje 🔍 📍 👤 💬 ti o snapu a chatu řeknou víc. Co ti nesedí, označ 🚩 a ukáže se to červeně. Nic není podezřelé samo o sobě, rozhoduj podle souvislostí.' },
     { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš. U reakce můžeš vybrat víc možností.' },
     { stage: 'result', title: '4. Výsledek', text: 'Zjistíš body, co jsi přehlédl(a) a jak manipulace fungovala. Pak můžeš zkusit druhý kontakt.' }
 ];
@@ -157,12 +157,15 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
     const photo = mediaUrl(c.id, snap.kind);
     const list = tool === null ? [] : tool === 'chat' ? c.chat : snap.findings.filter(f => f.tool === tool);
     const allSeen = seen.size === c.snaps.length;
+    // Everything the player marked is shown in red: on the tool buttons, on the snap itself and in the list.
+    const flaggedFor = (t: Tool) => (t === 'chat' ? c.chat : snap.findings.filter(f => f.tool === t)).filter(f => flagged.has(f.id)).length;
+    const flaggedHere = TOOLS.reduce((n, t) => n + flaggedFor(t.id), 0);
 
     return (
         <div className="snap-body">
             <p className="snap-lead">{c.intro}</p>
-            <div className="snap-viewer" style={{ backgroundImage: photo ? `url(${photo})` : fallbackGradient(index) }}>
-                <div className="snap-bar"><span>@{c.handle}</span><span>{index + 1}/{c.snaps.length} · {snap.time}</span></div>
+            <div className={`snap-viewer ${flaggedHere > 0 ? 'has-flags' : ''}`} style={{ backgroundImage: photo ? `url(${photo})` : fallbackGradient(index) }}>
+                <div className="snap-bar"><span>@{c.handle}</span><span>{flaggedHere > 0 && <b className="snap-flag-badge">🚩 {flaggedHere}</b>} {index + 1}/{c.snaps.length} · {snap.time}</span></div>
                 <div className="snap-caption">{snap.caption}</div>
                 <div className="snap-sticker">{snap.sticker}</div>
             </div>
@@ -174,13 +177,13 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
             <div className="snap-tools">
                 {TOOLS.map(t => {
                     const count = t.id === 'chat' ? c.chat.length : snap.findings.filter(f => f.tool === t.id).length;
-                    return <button key={t.id} className={`snap-tool ${tool === t.id ? 'on' : ''}`} disabled={count === 0} onClick={() => setTool(tool === t.id ? null : t.id)}>{t.icon} {t.label}</button>;
+                    return <button key={t.id} className={`snap-tool ${tool === t.id ? 'on' : ''} ${flaggedFor(t.id) > 0 ? 'has-flags' : ''}`} disabled={count === 0} onClick={() => setTool(tool === t.id ? null : t.id)}>{t.icon} {t.label}{flaggedFor(t.id) > 0 && <b className="snap-tool-flags">🚩 {flaggedFor(t.id)}</b>}</button>;
                 })}
             </div>
             {list.map(f => (
                 <div key={f.id} className={`snap-finding ${flagged.has(f.id) ? 'flag' : ''}`}>
                     <p>{f.text}</p>
-                    <button className="snap-flag" onClick={() => setFlagged(s => toggle(s, f.id))}>{flagged.has(f.id) ? '🚩 Označeno jako podezřelé' : '🏳 Označit jako podezřelé'}</button>
+                    <button className="snap-flag" onClick={() => setFlagged(s => toggle(s, f.id))}>{flagged.has(f.id) ? '🚩 Označeno (zrušit)' : '🏳 Označit jako podezřelé'}</button>
                 </div>
             ))}
             <p className="snap-sum">Označeno podezřelých věcí: <b>{flagged.size}</b> z {allFindings(c).length} nalezitelných.</p>
