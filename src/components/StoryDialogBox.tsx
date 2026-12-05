@@ -17,7 +17,11 @@ interface StoryDialogState
     busy?: boolean;
     score?: number;
     raised?: boolean;
+    // Explanation pages: moving on only through the "Další" button, which can be clicked after a short wait.
+    nextButton?: boolean;
 }
+
+const NEXT_DELAY_S = 10;
 
 export function StoryDialogBox ()
 {
@@ -25,6 +29,7 @@ export function StoryDialogBox ()
     const [active, setActive] = useState(false);
     const [answer, setAnswer] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
+    const [waitLeft, setWaitLeft] = useState(0);
     // Coarse pointer doesn't change mid-session, so this is read once rather
     // than tracked as a live media query.
     const [isMobile] = useState(() => window.matchMedia('(pointer: coarse)').matches);
@@ -42,6 +47,14 @@ export function StoryDialogBox ()
         EventBus.on('story-dialog-state', onState);
         return () => { EventBus.off('story-dialog-state', onState); };
     }, []);
+
+    // Every new explanation page starts the countdown again.
+    useEffect(() => {
+        if (!state.open || !state.nextButton) { setWaitLeft(0); return; }
+        setWaitLeft(NEXT_DELAY_S);
+        const id = window.setInterval(() => setWaitLeft(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
+        return () => window.clearInterval(id);
+    }, [state]);
 
     useEffect(() => {
         if (!state.open)
@@ -88,6 +101,17 @@ export function StoryDialogBox ()
             {typeof state.score === 'number' && (
                 <div className={`dialog-score ${state.score >= 0 ? 'dialog-score-positive' : 'dialog-score-negative'}`}>
                     Skóre: {state.score > 0 ? `+${state.score}` : state.score} / 5
+                </div>
+            )}
+            {state.nextButton && (
+                <div className="dialog-next-row">
+                    <button
+                        className="dialog-answer-submit dialog-next-button"
+                        disabled={waitLeft > 0}
+                        onClick={() => EventBus.emit('story-dialog-next')}
+                    >
+                        Další{waitLeft > 0 ? ` (${waitLeft})` : ''}
+                    </button>
                 </div>
             )}
             {state.askOpenAnswer && (

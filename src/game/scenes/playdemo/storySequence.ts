@@ -187,6 +187,8 @@ export class StorySequence
         // for. Mirrors the ESC/ENTER/SPACE keyboard shortcut and the backdrop
         // click, both of which already just call advance().
         EventBus.on('hud-enter', () => this.advance());
+        // The "Další" button of the explanation pages (the only way to move through them).
+        EventBus.on('story-dialog-next', () => { if (this.mode === 'class' && this.classStep >= 4) this.nextClassExplanation(); });
     }
 
     get active ()
@@ -286,7 +288,8 @@ export class StorySequence
         {
             if (this.classStep === 0) this.showClassFrame(1);
             else if (this.classStep === 1) this.showClassFrame(2);
-            else if (this.classStep >= 3) this.nextClassExplanation();
+            else if (this.classStep === 3) this.nextClassExplanation();
+            // classStep >= 4: explanation pages move on only with the button (no click, Enter, Esc or space)
             return; // step 2 is the chat: it only ends through the model's exit_scene
         }
 
@@ -376,7 +379,7 @@ export class StorySequence
         if (page === 0) this.showClassPicture();
         else if (page === CLASS_PEPA_PAGE) this.zoomOnPepa();
         this.classStep++;
-        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), ...PEPA_PORTRAIT });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), nextButton: true, ...PEPA_PORTRAIT });
     }
 
     // The player answers the two boys: same flow as with the old man, ending with the score and the explanation.

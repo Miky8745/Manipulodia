@@ -12,6 +12,7 @@ export const NAVOD_SEEN_KEY = 'manipulodia-navod-v1';
 import navodBordersText from '../bounding_boxes/navod_borders.txt?raw';
 import { parseBorders } from '../game/scenes/playdemo/borders';
 import navodTargetText from '../bounding_boxes/navod_target.txt?raw';
+import { FullscreenButton } from '../components/buttons/FullscreenButton';
 import mainMapUrl from '../sprites/environments/main.jpg';
 
 const MAP_W = 1920;
@@ -185,6 +186,13 @@ function NavodPage ()
 
     // Instruction stages: 1 = move + find the character, 2 = the button has appeared (stays once reached), 3 = clicked.
     const [dosahl, setDosahl] = useState(false);
+    // Stage 0: a note about the fullscreen button; it goes away with "Dále" or as soon as fullscreen is switched on.
+    const [uvod, setUvod] = useState(true);
+    useEffect(() => {
+        const onFs = () => { if (document.fullscreenElement) setUvod(false); };
+        document.addEventListener('fullscreenchange', onFs);
+        return () => document.removeEventListener('fullscreenchange', onFs);
+    }, []);
     useEffect(() => { if (atTarget) setDosahl(true); }, [atTarget]);
 
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
@@ -232,6 +240,7 @@ function NavodPage ()
                                 <div className="nv-box nv-box-drag" style={{ left: Math.min(drag.x0, drag.x1), top: Math.min(drag.y0, drag.y1), width: Math.abs(drag.x1 - drag.x0), height: Math.abs(drag.y1 - drag.y0) }} />
                             )}
                         </div>
+                        <FullscreenButton />
                         {!vyzkouseno && !editing && dosahl && (
                             <button type="button" className="button nv-click-btn" onClick={() => setVyzkouseno(true)}>Kliknout</button>
                         )}
@@ -244,9 +253,15 @@ function NavodPage ()
                             <a className="welcome-back-button nv-back" href={withBase(back)}>← Výběr postavy</a>
                         </div>
                         <div className="nv-legend">
-                            {!dosahl && !vyzkouseno && (
+                            {uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Vyzkoušej si to na mapce vlevo. Postavou pohybuješ klávesami W A S D.</p>
+                                    <p className="nv-hint">Pro lepší zážitek si zapni celou obrazovku tlačítkem v pravém horním rohu mapy.</p>
+                                    <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
+                                </>
+                            )}
+                            {!uvod && !dosahl && !vyzkouseno && (
+                                <>
+                                    <p className="nv-hint">Postavou pohybuješ klávesami W A S D.</p>
                                     <p className="nv-hint nv-task">Zajdi za postavou.</p>
                                 </>
                             )}
