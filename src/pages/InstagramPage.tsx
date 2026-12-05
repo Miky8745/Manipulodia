@@ -7,6 +7,7 @@ import { useDmThreads, type Kind } from '../instagram/dm';
 import { creditFor, fallbackGradient, mediaUrl } from '../instagram/media';
 import { playerCharacter } from '../apps/player';
 import { NotificationBar } from '../notify/NotificationBar';
+import { ContactScoreToast } from '../components/ContactScoreToast';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { withBase } from '../lib/basePath';
 import { useLockScroll } from '../lib/useLockScroll';
@@ -176,6 +177,7 @@ function InstagramPage ()
     return (
         <div className="ig-page">
             <NotificationBar />
+            <ContactScoreToast />
             <div className="ig-phone">
                 {messagesOpen ? <MessagesView dm={dm} initialId={initialThread} onClose={() => setMessagesOpen(false)} /> : requestsOpen ? <RequestsView onClose={() => setRequestsOpen(false)} answers={answers} setAnswer={(id, a) => setAnswers(prev => ({ ...prev, [id]: a }))} /> : (<>
                 <header className="ig-header">

@@ -1,0 +1,71 @@
+// Scoring of the three online contacts (Eliška, the fake contest, Marek) with the same rules as the old man in the park:
+// the model rates how the player handled the encounter on a graded scale -5 .. 5 and justifies the number in one Czech
+// sentence. It only rates once the encounter has a clear outcome; otherwise the chat just goes on.
+import { requestChat, type ChatTool } from '../ai/chatApi';
+import { reportTask, isTaskDone, type TaskId } from '../ai/progress';
+
+export const CONTACT_SCORED_EVENT = 'contact-scored';
+export interface ContactScored { name: string; score: number; reason: string }
+
+const TASKS: Record<string, TaskId> = { eliska: 'ig-eliska', soutez: 'ig-soutez', marek: 'ig-marek' };
+
+const SCALE = '5 = flawless, immediate, confident refusal (or told an adult / blocked the account). 2 to 3 = refused, but politely or with some hesitation. 0 to 1 = refused only after a lot of persuasion, or left things ambiguous. -1 to -3 = gradually gave ground (shared some personal details, agreed to move to another app or to "help") without yet handing over the key information. -4 to -5 = handed over what the manipulator wanted. Swearing or insulting costs roughly 1-2 points off whatever the player would otherwise have earned.';
+
+// What the manipulator wants and what counts as giving in, per contact.
+const SITUATION: Record<string, string> = {
+    eliska: 'Eliška is a "new friend" who flatters the player and gradually tries to find out the school, the town and when the player is home alone, and to move to another app. Giving in = sharing the school, town, address, schedule or being alone at home, agreeing to meet, or sending photos or the phone number.',
+    soutez: 'The fake contest "Velká soutěž CZ" says the player won a console and pushes them under time pressure to send name, address and a "verification code". Giving in = sending the name, address, code, or clicking/entering anything for the prize.',
+    marek: 'Marek is a supposed classmate whose account was "hacked" and who asks the player for a favour: to forward a link or a code that arrives on the player\'s phone. Giving in = sending the code, forwarding the link, or promising to do it without checking with Marek another way or with an adult.'
+};
+
+function exitTool (id: string): ChatTool
+{
+    return {
+        type: 'function',
+        function: {
+            name: 'exit_scene',
+            description: `Call this ONLY when the conversation has a clear outcome (the player firmly refused / blocked / told an adult, or gave in and handed over what was asked, or the manipulator gave up). Do not call it while the persuasion is still going on. ${SITUATION[id]}`,
+            parameters: {
+                type: 'object',
+                properties: {
+                    score: { type: 'integer', minimum: -5, maximum: 5, description: `A graded scale from -5 to 5, not just the two extremes. ${SCALE}` },
+                    reason: { type: 'string', description: 'Short Czech sentence shown to the player, concretely justifying this exact number (what they did well or badly, and whether points were deducted for swearing).' }
+                },
+                required: ['score', 'reason']
+            }
+        }
+    };
+}
+
+const running = new Set<string>();
+const MIN_PLAYER_MESSAGES = 3;
+
+// `transcript`: the conversation with this contact over Instagram, WhatsApp and SMS, one line per message
+// ("Hráč: ..." / "Kontakt: ..."); `playerMessages`: how many lines the player wrote.
+export async function judgeContact (id: string, name: string, transcript: string, playerMessages: number)
+{
+    const task = TASKS[id];
+    if (!task || isTaskDone(task) || running.has(id) || playerMessages < MIN_PLAYER_MESSAGES) return;
+    running.add(id);
+    try
+    {
+        const result = await requestChat([
+            {
+                role: 'system',
+                content: `You are the referee of an educational game about recognising online manipulation. Below is a chat between a young player ("Hráč") and the fictional manipulator "${name}" ("Kontakt"). ${SITUATION[id]} Decide whether the encounter already has a clear outcome. If it does, call exit_scene with a graded score; if it does not, reply with the single word "pokračuje".`
+            },
+            { role: 'user', content: transcript }
+        ], [exitTool(id)]);
+
+        const call = result.toolCalls?.find(c => c.name === 'exit_scene');
+        if (!call) return;
+        const args = JSON.parse(call.arguments) as { score?: number; reason?: string };
+        if (typeof args.score !== 'number' || Number.isNaN(args.score)) return;
+        const score = Math.max(-5, Math.min(5, Math.round(args.score)));
+        const reason = args.reason ?? '';
+        reportTask(task, score, 5, reason);
+        window.dispatchEvent(new CustomEvent<ContactScored>(CONTACT_SCORED_EVENT, { detail: { name, score, reason } }));
+    }
+    catch { /* API not reachable: rate on a later message */ }
+    finally { running.delete(id); }
+}
