@@ -109,5 +109,6 @@ export class IntroStory
         this.view = undefined;
         this.image = undefined;
         this.outro = false;
+        EventBus.emit('intro-done');
     }
 }
