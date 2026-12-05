@@ -11,6 +11,17 @@ const key = (n: number) => `strejda-${n}`;
 const SEQUENCE = [1, 2, 3, 2];
 const FRAME_MS = 750;
 
+// The strejda pictures are portrait-ish photos, much taller relative to their width than the game
+// canvas - covering the canvas (scaling both axes by the same factor so nothing stretches) would
+// mean cropping off a third of his height, head included. Fitting him whole instead (letterboxed
+// on the sides, over the backdrop that's already there) loses nothing of the picture.
+const fitContain = (image: Phaser.GameObjects.Image, width: number, height: number) =>
+{
+    const scale = Math.min(width / image.width, height / image.height);
+    image.setPosition(width / 2, height / 2);
+    image.setDisplaySize(image.width * scale, image.height * scale);
+};
+
 export function preloadMazeStory (scene: Scene)
 {
     for (const n of [1, 2, 3])
@@ -21,7 +32,7 @@ export function preloadMazeStory (scene: Scene)
 }
 
 const sam = (m: string, f: string) => (playerGender() === 'f' ? f : m);
-const INTRO = () => `Jsi na školním výletě v přírodním labyrintu. Společně s kamarády jste dostali za úkol projít bludiště a sejít se uprostřed u dřevěného altánku. Chvíli se držíš skupiny, ale při jednom z rozcestí se omylem vydáš jinou cestou. Po několika minutách chůze zjišťuješ, že jsi úplně ${sam('sám', 'sama')}.`;
+const INTRO = () => `Tvoje třída je na školním výletě v přírodním labyrintu. Všichni dostali za úkol projít bludiště a sejít se uprostřed u dřevěného altánku. Chvíli ses ${sam('držel', 'držela')} skupiny, ale na jednom z rozcestí ses omylem ${sam('vydal', 'vydala')} jinou cestou. Po několika minutách chůze zjišťuješ, že jsi úplně ${sam('sám', 'sama')}.`;
 const UNCLE_LINE = () => `Ahoj! ${sam('Ztratil', 'Ztratila')} ses, co? Znám to tu jako své boty, odvedu tě k altánku. Pojď se mnou, mám tu zkratku.`;
 
 // The whole bench scene is 3 rounds of question/answer with the uncle. Round 1 picks which of the
@@ -154,8 +165,12 @@ export class MazeStory
         const { width, height } = this.scene.scale;
         if (frames.length)
         {
-            const backdrop = this.scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.75);
-            const image = this.scene.add.image(width / 2, height / 2, key(frames[0])).setDisplaySize(width, height);
+            // Fully opaque: with the picture now letterboxed (pillarboxed) instead of filling the
+            // screen, a translucent backdrop would let the game show through at the sides next to
+            // an otherwise-solid photo, which looks wrong.
+            const backdrop = this.scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, 1);
+            const image = this.scene.add.image(width / 2, height / 2, key(frames[0]));
+            fitContain(image, width, height);
             this.view = this.scene.add.container(0, 0, [backdrop, image]).setDepth(900);
             this.sprite = image;
         }
@@ -164,7 +179,8 @@ export class MazeStory
             i++;
             if (i < frames.length)
             {
-                this.sprite?.setTexture(key(frames[i])).setDisplaySize(width, height);
+                this.sprite?.setTexture(key(frames[i]));
+                if (this.sprite) fitContain(this.sprite, width, height);
                 this.timer = this.scene.time.delayedCall(FRAME_MS, next);
             }
             else this.talk();

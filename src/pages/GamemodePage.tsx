@@ -3,6 +3,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
+import { withBase } from '../lib/basePath';
 
 type Mode = 'pribehovka' | 'volna';
 
@@ -11,13 +12,21 @@ const MODES: [Mode, string][] = [
     ['volna', 'Volná hra']
 ];
 
-// Window after the manual: the player picks the game mode. "Do hry" is enabled once one is chosen (it does nothing yet).
+// Window after the manual: the player picks the game mode. "Do hry" is enabled once one is chosen and starts the game; only the story mode shows the narrator intro.
 function GamemodePage ()
 {
     const [mode, setMode] = useState<Mode | null>(null);
 
     const doHry = () => {
-        // Not implemented yet.
+        // The narrator's intro (picture + welcome) belongs to the story mode only.
+        try
+        {
+            if (mode === 'pribehovka') localStorage.setItem('manipulodia-chalet-pending', '1');
+            else localStorage.removeItem('manipulodia-chalet-pending');
+        }
+        catch { /* storage blocked */ }
+        // postava / prezdivka come from the manual's query string.
+        window.location.href = withBase('/play' + window.location.search);
     };
 
     return (
