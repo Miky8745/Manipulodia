@@ -1,10 +1,11 @@
 import { Scene } from 'phaser';
 import { EventBus } from '../../EventBus';
 
-// Put the picture of the chalet into src/sprites/story/uvod/ as chalet.jpg (png / jpeg work too). Missing picture = text only.
-const urls = import.meta.glob('/src/sprites/story/uvod/chalet*.{jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+// The intro picture (the chalet): src/sprites/story/uvod/uvod-foto.jpg. Missing picture = text only.
+const urls = import.meta.glob('/src/sprites/story/uvod/uvod-foto.{jpg,jpeg,png}', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const CHALET_URL = Object.values(urls)[0];
-const KEY = 'chalet';
+const KEY = 'uvod-foto';
+const NARRATOR_DELAY_MS = 1000;
 
 // Set by the short manual when the player finishes it; the intro below then opens once when the game starts.
 export const CHALET_PENDING_KEY = 'manipulodia-chalet-pending';
@@ -24,6 +25,7 @@ export class IntroStory
 {
     private view?: Phaser.GameObjects.Container;
     private page = -1;
+    private shown = false;
 
     constructor (private scene: Scene) {}
 
@@ -41,21 +43,25 @@ export class IntroStory
             const image = this.scene.add.image(width / 2, height / 2, KEY).setDisplaySize(width, height);
             this.view = this.scene.add.container(0, 0, [backdrop, image]).setDepth(900);
         }
-        this.show(0);
+        // The picture opens first; the narrator joins after a one second pause.
+        this.page = 0;
+        this.scene.time.delayedCall(NARRATOR_DELAY_MS, () => { if (this.page === 0) this.show(0); });
     }
 
     private show (page: number)
     {
         this.page = page;
+        this.shown = true;
         EventBus.emit('story-dialog-state', { open: true, speaker: 'Vypravěč', text: PAGES[page], narrator: 1 });
     }
 
     // Enter / Esc / Space / the "Pokračovat" button: next page, after the last one the picture closes.
     advance ()
     {
-        if (!this.active) return;
+        if (!this.active || !this.shown) return;
         if (this.page + 1 < PAGES.length) { this.show(this.page + 1); return; }
         this.page = -1;
+        this.shown = false;
         this.view?.destroy();
         this.view = undefined;
         EventBus.emit('story-dialog-state', { open: false });
