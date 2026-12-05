@@ -1570,3 +1570,39 @@ body {
 .nv-legend ul { margin: 0; padding-left: 20px; font-size: 22px; line-height: 1.25; }
 .nv-legend li { margin-bottom: 4px; }
 .nv-warn { color: #ff7b7b; }
+
+/* Teacher overview: one look for every button, input and select (same height, font, border, shadow) */
+.prehled .button,
+.prehled .ucitel-input {
+    box-sizing: border-box;
+    height: 46px;
+    margin: 0;
+    padding: 0 16px;
+    font-family: var(--px-font-body);
+    font-size: 22px;
+    line-height: 1;
+    border: 3px solid var(--px-line);
+    border-radius: 0;
+    background-color: #000;
+    color: #f2f2f2;
+}
+.prehled .button {
+    width: auto;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #000, 4px 4px 0 1px var(--px-line);
+    transition: none;
+}
+.prehled .button:hover:not(:disabled) {
+    border-color: var(--px-accent);
+    color: var(--px-accent);
+    box-shadow: 4px 4px 0 #000, 4px 4px 0 1px var(--px-accent);
+}
+.prehled .button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+.prehled .button:disabled { cursor: not-allowed; opacity: 0.4; box-shadow: none; }
+.prehled .prehled-tools { gap: 14px; }
+.prehled .prehled-search, .prehled .prehled-sort { height: 46px; }
+.prehled .prehled-table td:last-child { white-space: nowrap; }
+.prehled .prehled-remove + .prehled-remove { margin-left: 12px; }
+.prehled .prehled-remove, .prehled .trida-max-btn { margin: 0; padding: 0 16px; font-size: 22px; }
+.prehled .trida-max-btn { margin-top: 8px; }
