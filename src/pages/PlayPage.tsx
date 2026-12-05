@@ -8,6 +8,8 @@ import { OnlineWorldButton } from '../components/buttons/OnlineWorldButton';
 import { StoryDialogBox } from '../components/StoryDialogBox';
 import { PetCatButton } from '../components/buttons/PetCatButton';
 import { TreeHouseButton } from '../components/buttons/TreeHouseButton';
+import { PenButton } from '../components/buttons/PenButton';
+import { MazeButton } from '../components/buttons/MazeButton';
 import { NotificationBar } from '../notify/NotificationBar';
 import { GameCompleteModal } from '../components/GameCompleteModal';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
@@ -106,6 +108,8 @@ function PlayPage()
                 <StoryDialogBox />
                 <PetCatButton />
                 <TreeHouseButton />
+                <PenButton />
+                <MazeButton />
                 <FullscreenButton />
                 <NotificationBar />
                 <GameCompleteModal />

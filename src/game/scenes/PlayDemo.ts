@@ -24,6 +24,7 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
+import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 
@@ -61,6 +62,8 @@ export class PlayDemo extends Scene
     private transitioning = false;
     private atComputer = false;
     private atTreeEntry = false;
+    private atPenEntry = false;
+    private atMazeEntry = false;
     // Mikuláš, a static NPC standing in front of the blackboard in the classroom, facing the camera.
     private classMikulas?: Phaser.GameObjects.Sprite;
     private inOnlineWorld = false;
@@ -80,7 +83,9 @@ export class PlayDemo extends Scene
     private treeExit: BorderBox[] = [];
     // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
     private area: 'pen' | 'maze' | null = null;
-    private penEntry!: BorderBox;
+    private penEntries: BorderBox[] = [];
+    // The pen entry area the player is standing in / last used (the way back out leads below it).
+    private penDoor?: BorderBox;
     private penBorders: BorderBox[] = [];
     private penExit: BorderBox[] = [];
     private mazeEntry!: BorderBox;
@@ -101,6 +106,7 @@ export class PlayDemo extends Scene
     private mom!: MomChat;
     private treeCats!: TreeCats;
     private penRabbits!: PenRabbits;
+    private hayStory!: HayStory;
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -130,6 +136,7 @@ export class PlayDemo extends Scene
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         preloadTreeCats(this);
         preloadPenRabbits(this);
+        preloadHayStory(this);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
@@ -158,7 +165,7 @@ export class PlayDemo extends Scene
         this.treeEntry = sceneBorders.treeEntry;
         this.treeBorders = sceneBorders.treeIndoor;
         this.treeExit = sceneBorders.treeExit;
-        this.penEntry = sceneBorders.penEntry;
+        this.penEntries = sceneBorders.penEntries;
         this.penBorders = sceneBorders.penIndoor;
         this.penExit = sceneBorders.penExit;
         this.mazeEntry = sceneBorders.mazeEntry;
@@ -244,6 +251,7 @@ export class PlayDemo extends Scene
             }
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
+        this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y));
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
@@ -261,7 +269,7 @@ export class PlayDemo extends Scene
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
-            this.input.keyboard!.on(`keydown-${key}`, () => this.story.advance());
+            this.input.keyboard!.on(`keydown-${key}`, () => { this.hayStory.close(); this.story.advance(); });
         }
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
@@ -317,6 +325,22 @@ export class PlayDemo extends Scene
 
         EventBus.on('enter-tree-request', onEnterTreeRequest);
         this.events.once('shutdown', () => EventBus.off('enter-tree-request', onEnterTreeRequest));
+
+        const onEnterPenRequest = () =>
+        {
+            if (this.atPenEntry && !this.inRoom && !this.transitioning) this.enterArea('pen');
+        };
+
+        EventBus.on('enter-pen-request', onEnterPenRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-pen-request', onEnterPenRequest));
+
+        const onEnterMazeRequest = () =>
+        {
+            if (this.atMazeEntry && !this.inRoom && !this.transitioning) this.enterArea('maze');
+        };
+
+        EventBus.on('enter-maze-request', onEnterMazeRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-maze-request', onEnterMazeRequest));
 
         const onLeaveOnlineWorldRequest = () =>
         {
@@ -629,7 +653,7 @@ export class PlayDemo extends Scene
 
         if (fromArea)
         {
-            const door = fromArea === 'pen' ? this.penEntry : this.mazeEntry;
+            const door = fromArea === 'pen' ? (this.penDoor ?? this.penEntries[0]) : this.mazeEntry;
             const out = this.toScreenCoords(door.x + door.width / 2, door.y + door.height + (fromArea === 'pen' ? 12 : 20));
             this.player.setPosition(out.x, out.y - FOOT_OFFSET);
         }
@@ -818,7 +842,7 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active)
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active)
         {
             if (this.walkingSound.isPlaying) this.walkingSound.stop();
             return;
@@ -901,15 +925,23 @@ export class PlayDemo extends Scene
             this.enterClass();
         }
 
-        if (!this.inRoom && !this.transitioning && this.penEntry && this.boxContainsScreenPoint(this.penEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        // The pen is entered with the "Vstoupit do ohrady" button, shown while the player touches the entry area.
+        const penHit = this.inRoom || this.transitioning ? undefined
+            : this.penEntries.find(box => this.boxContainsScreenPoint(box, this.player.x, this.player.y + FOOT_OFFSET));
+        if (penHit) this.penDoor = penHit;
+        const atPenEntry = !!penHit;
+        if (atPenEntry !== this.atPenEntry)
         {
-            this.enterArea('pen');
-            return;
+            this.atPenEntry = atPenEntry;
+            EventBus.emit('pen-zone', atPenEntry);
         }
-        if (!this.inRoom && !this.transitioning && this.mazeEntry && this.boxContainsScreenPoint(this.mazeEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        // The maze works the same way: "Vstoupit do bludiště" while the player touches the entry area.
+        const atMazeEntry = !this.inRoom && !this.transitioning && !!this.mazeEntry
+            && this.boxContainsScreenPoint(this.mazeEntry, this.player.x, this.player.y + FOOT_OFFSET);
+        if (atMazeEntry !== this.atMazeEntry)
         {
-            this.enterArea('maze');
-            return;
+            this.atMazeEntry = atMazeEntry;
+            EventBus.emit('maze-zone', atMazeEntry);
         }
 
         if (this.area)
@@ -977,6 +1009,7 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
+        this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
 }

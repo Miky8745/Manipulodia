@@ -55,7 +55,8 @@ export interface SceneBorders
     treeEntry: BorderBox;
     treeIndoor: BorderBox[];
     treeExit: BorderBox[];
-    penEntry: BorderBox;
+    // Every line of pen_entry.txt is an entry area; the pen can be entered from any of them.
+    penEntries: BorderBox[];
     penIndoor: BorderBox[];
     penExit: BorderBox[];
     mazeEntry: BorderBox;
@@ -85,7 +86,7 @@ export function loadSceneBorders (): SceneBorders
         treeEntry: parseBorders(treeEntryText)[0],
         treeIndoor: parseBorders(treeIndoorText),
         treeExit: parseBorders(treeExitText),
-        penEntry: parseBorders(penEntryText)[0],
+        penEntries: parseBorders(penEntryText),
         penIndoor: parseBorders(penIndoorText),
         penExit: parseBorders(penExitText),
         mazeEntry: parseBorders(mazeEntryText)[0],
