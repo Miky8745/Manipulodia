@@ -27,6 +27,8 @@ interface StoryDialogState
     okLabel?: string;
     // 1 - 4: the intro window of a section, with this narrator picture standing left of it
     narrator?: number;
+    // Multiple choice: buttons under the text; a click emits story-dialog-choice with the index.
+    choices?: string[];
 }
 
 const NEXT_DELAY_S = 10;
@@ -117,11 +119,18 @@ export function StoryDialogBox ()
                 </div>
             )}
             {/* Every window without any other button gets "Pokračovat", which does what Enter does (next window). */}
-            {!state.askOpenAnswer && !state.nextButton && !state.okLabel && (
+            {!state.askOpenAnswer && !state.nextButton && !state.okLabel && !state.choices && (
                 <div className="dialog-next-row">
                     <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('hud-enter')}>
                         Pokračovat
                     </button>
+                </div>
+            )}
+            {state.choices && (
+                <div className="dialog-choices">
+                    {state.choices.map((text, i) => (
+                        <button key={i} className="dialog-choice-button" onClick={() => EventBus.emit('story-dialog-choice', i)}>{text}</button>
+                    ))}
                 </div>
             )}
             {state.okLabel && (
