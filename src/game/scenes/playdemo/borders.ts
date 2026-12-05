@@ -15,6 +15,8 @@ import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 import treeEntryText from '/src/bounding_boxes/tree_entry.txt?raw';
 import treeIndoorText from '/src/bounding_boxes/tree_indoor.txt?raw';
 import treeExitText from '/src/bounding_boxes/tree_exit.txt?raw';
+// NB: the file is called pan_spawn.txt
+import penSpawnText from '/src/bounding_boxes/pan_spawn.txt?raw';
 import treeSpawnText from '/src/bounding_boxes/tree_spawn.txt?raw';
 import treeTalkText from '/src/bounding_boxes/tree_rozhovortrigger.txt?raw';
 import penEntryText from '/src/bounding_boxes/pen_entry.txt?raw';
@@ -63,6 +65,8 @@ export interface SceneBorders
     treeTalk: BorderBox[];
     // Where the player appears after leaving the tree house.
     treeSpawn: BorderBox;
+    // Where the player appears after leaving the pen.
+    penSpawn: BorderBox;
     // Every line of pen_entry.txt is an entry area; the pen can be entered from any of them.
     penEntries: BorderBox[];
     penIndoor: BorderBox[];
@@ -98,6 +102,7 @@ export function loadSceneBorders (): SceneBorders
         treeExit: parseBorders(treeExitText),
         treeTalk: parseBorders(treeTalkText),
         treeSpawn: parseBorders(treeSpawnText)[0],
+        penSpawn: parseBorders(penSpawnText)[0],
         penEntries: parseBorders(penEntryText),
         penIndoor: parseBorders(penIndoorText),
         penExit: parseBorders(penExitText),
