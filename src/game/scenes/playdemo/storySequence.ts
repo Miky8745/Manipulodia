@@ -3,6 +3,7 @@ import playgroundBenchUrl from '../../../sprites/story/park/playground-bench.jpg
 import deda1Url from '../../../sprites/story/park/deda1.jpg';
 import deda2Url from '../../../sprites/story/park/deda2.jpg';
 import deda3Url from '../../../sprites/story/park/deda3.jpg';
+import classStoryUrl from '/src/sprites/story/school/class.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
 import { requestChat, type ChatMessage, type ChatTool } from '../../../ai/chatApi';
@@ -14,12 +15,14 @@ export function preloadStoryImages (scene: Scene)
     scene.load.image('deda1', deda1Url);
     scene.load.image('deda2', deda2Url);
     scene.load.image('deda3', deda3Url);
+    scene.load.image('class-story', classStoryUrl);
 }
 
 export interface StorySequenceHost
 {
     scene: Scene;
     isInRoom (): boolean;
+    isInClass (): boolean;
     getFootOffset (): number;
     boxContainsScreenPoint (box: BorderBox, x: number, y: number): boolean;
     resetPlayerToIdle (): void;
@@ -93,6 +96,10 @@ export class StorySequence
 {
     private rampaZones: BorderBox[] = [];
     private atRampa = false;
+    // Touching the plant in the bottom right corner of the classroom shows the school picture with the intro dialog.
+    private classFlowerZones: BorderBox[] = [];
+    private atClassFlower = false;
+    private mode: 'park' | 'class' = 'park';
     private storyImage?: Phaser.GameObjects.Container;
     private storyImageSprite?: Phaser.GameObjects.Image;
     private dedaStarted = false;
@@ -118,6 +125,11 @@ export class StorySequence
         this.rampaZones = zones;
     }
 
+    setClassFlowerZones (zones: BorderBox[])
+    {
+        this.classFlowerZones = zones;
+    }
+
     update (playerX: number, playerY: number)
     {
         const atRampa = !this.host.isInRoom()
@@ -131,11 +143,24 @@ export class StorySequence
             });
         }
         this.atRampa = atRampa;
+
+        const atClassFlower = this.host.isInClass()
+            && this.classFlowerZones.some(zone => this.host.boxContainsScreenPoint(zone, playerX, playerY + this.host.getFootOffset()));
+
+        if (atClassFlower && !this.atClassFlower)
+        {
+            this.open('class-story', {
+                speaker: this.host.characterLabel(),
+                text: 'Chci si sníst svačinu, moji kamarádi už šli domů. Se mnou v místnosti už je jen Pepa.'
+            }, 'class');
+        }
+        this.atClassFlower = atClassFlower;
     }
 
-    private open (key: string, dialog?: { speaker: string, text: string })
+    private open (key: string, dialog?: { speaker: string, text: string }, mode: 'park' | 'class' = 'park')
     {
         if (this.storyImage) return;
+        this.mode = mode;
 
         const scene = this.host.scene;
         const { width, height } = scene.scale;
@@ -179,6 +204,13 @@ export class StorySequence
     advance ()
     {
         if (!this.storyImage) return;
+
+        // The classroom picture only holds the intro dialog for now: dismissing it goes back to the game.
+        if (this.mode === 'class')
+        {
+            this.close();
+            return;
+        }
 
         if (this.awaitingExitDismiss)
         {
@@ -286,6 +318,7 @@ export class StorySequence
         this.dedaStarted = false;
         this.dedaFinished = false;
         this.dedaConversation = [];
+        this.mode = 'park';
         this.awaitingExitDismiss = false;
 
         if (!this.storyImage) return;
