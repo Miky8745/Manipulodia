@@ -9,6 +9,9 @@ import { withBase } from '../lib/basePath';
 
 export const NAVOD_SEEN_KEY = 'manipulodia-navod-v1';
 
+import navodBordersText from '../bounding_boxes/navod_borders.txt?raw';
+import { parseBorders } from '../game/scenes/playdemo/borders';
+import navodTargetText from '../bounding_boxes/navod_target.txt?raw';
 import mainMapUrl from '../sprites/environments/main.jpg';
 
 const MAP_W = 1920;
@@ -18,6 +21,12 @@ const START = { x: 773 + 21, y: 567 };
 // Character height on screen (the same as in the game). Map is shown un-scaled (1:1).
 const CHAR_H = Math.round(56 * 1.8);
 const SPEED = 3;
+
+const toBoxes = (text: string): Box[] => parseBorders(text).map(b => ({ x: b.x, y: b.y, w: b.width, h: b.height }));
+const LOADED_BOXES: Box[] = toBoxes(navodBordersText);
+const LOADED_TARGET: Box[] = toBoxes(navodTargetText);
+
+interface Box { x: number, y: number, w: number, h: number }
 
 const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -41,10 +50,27 @@ function NavodPage ()
     const [pos, setPos] = useState(START);   // feet position in map coordinates
     const keys = useRef(new Set<string>());
     const posRef = useRef(pos);
+    const boxesRef = useRef<Box[]>(LOADED_BOXES);
     const viewSize = useRef(view);
     viewSize.current = view;
     // Same sprite logic as in the game: rows down / up / left (right = left mirrored), 8 fps walk cycle.
     const [anim, setAnim] = useState({ facing: 'down' as 'down' | 'up' | 'left', flip: false, moving: false });
+    // Box editor (same as in the game): B toggles, drag = new box, right click = delete, Z = undo, X = export txt.
+    // Luďa waits for a girl, Nicol for a boy; they stand in the bottom corner of the target area.
+    const npc = CHARACTERS.find(c => c.id === (postava.gender === 'f' ? 'luda' : 'nicol')) ?? CHARACTERS[0];
+    const npcW = Math.round(CHAR_H * npc.aspect);
+    const t0 = LOADED_TARGET[0];
+    const npcSpot = t0 ? { x: t0.x + t0.w - npcW / 2, y: t0.y + t0.h } : null;
+    const [vyzkouseno, setVyzkouseno] = useState(false);
+    const [editing, setEditing] = useState(false);
+    const [boxes, setBoxes] = useState<Box[]>(LOADED_BOXES);
+    boxesRef.current = boxes;
+    // Second, separate layer: the area (navod_target.txt) that reveals the "Kliknout" button. T switches the edited layer.
+    const [targets, setTargets] = useState<Box[]>(LOADED_TARGET);
+    const [layer, setLayer] = useState<'borders' | 'target'>('borders');
+    const active = layer === 'borders' ? boxes : targets;
+    const setActive = layer === 'borders' ? setBoxes : setTargets;
+    const [drag, setDrag] = useState<{ x0: number, y0: number, x1: number, y1: number } | null>(null);
     const back = `/${rememberedRole() ?? 'zaci'}/postava`;
 
     useEffect(() => {
@@ -77,10 +103,12 @@ function NavodPage ()
                 setAnim(a => (a.facing === facing && a.flip === flip && a.moving ? a : { facing, flip, moving: true }));
                 const len = Math.hypot(dx, dy);
                 const p = posRef.current;
-                const next = {
-                    x: clampTo(p.x + (dx / len) * SPEED, cx0() + CHAR_W / 2, cx0() + viewSize.current.w - CHAR_W / 2),
-                    y: clampTo(p.y + (dy / len) * SPEED, cy0() + CHAR_H, cy0() + viewSize.current.h)
-                };
+                // The feet point (like in the game) must not enter any bounding box; axes are tried separately so the player slides along walls.
+                const blocked = (x: number, y: number) => boxesRef.current.some(bx => x >= bx.x && x <= bx.x + bx.w && y >= bx.y && y <= bx.y + bx.h);
+                const nx = clampTo(p.x + (dx / len) * SPEED, cx0() + CHAR_W / 2, cx0() + viewSize.current.w - CHAR_W / 2);
+                const ny = clampTo(p.y + (dy / len) * SPEED, cy0() + CHAR_H, cy0() + viewSize.current.h);
+                const next = { x: blocked(nx, p.y) ? p.x : nx, y: p.y };
+                next.y = blocked(next.x, ny) ? p.y : ny;
                 posRef.current = next;
                 setPos(next);
             }
@@ -96,6 +124,49 @@ function NavodPage ()
         };
     }, []);
 
+    useEffect(() => {
+        const onKey = (e: KeyboardEvent) => {
+            const key = e.key.toLowerCase();
+            if (key === 'b') { setEditing(v => !v); setDrag(null); }
+            else if (editing && key === 't') { setLayer(l => (l === 'borders' ? 'target' : 'borders')); setDrag(null); }
+            else if (editing && key === 'z') setActive(bs => bs.slice(0, -1));
+            else if (editing && key === 'x')
+            {
+                const text = active.map(bx => `${bx.x},${bx.y},${bx.w},${bx.h}`).join('\n');
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(new Blob([text], { type: 'text/plain' }));
+                link.download = layer === 'borders' ? 'navod_borders.txt' : 'navod_target.txt';
+                link.click();
+                URL.revokeObjectURL(link.href);
+            }
+        };
+        window.addEventListener('keydown', onKey);
+        return () => window.removeEventListener('keydown', onKey);
+    }, [editing, active, layer]);
+
+    const mapPoint = (e: React.MouseEvent) => {
+        const el = viewRef.current!;
+        const r = el.getBoundingClientRect();
+        return { x: Math.round(e.clientX - r.left - el.clientLeft + cx0()), y: Math.round(e.clientY - r.top - el.clientTop + cy0()) };
+    };
+    const onDown = (e: React.MouseEvent) => {
+        if (!editing) return;
+        const pt = mapPoint(e);
+        if (e.button === 2)
+        {
+            setActive(bs => { for (let i = bs.length - 1; i >= 0; i--) { const bx = bs[i]; if (pt.x >= bx.x && pt.x <= bx.x + bx.w && pt.y >= bx.y && pt.y <= bx.y + bx.h) return bs.filter((_, j) => j !== i); } return bs; });
+            return;
+        }
+        setDrag({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y });
+    };
+    const onMove = (e: React.MouseEvent) => { if (editing && drag) { const pt = mapPoint(e); setDrag({ ...drag, x1: pt.x, y1: pt.y }); } };
+    const onUp = () => {
+        if (!editing || !drag) return;
+        const bx = { x: Math.min(drag.x0, drag.x1), y: Math.min(drag.y0, drag.y1), w: Math.abs(drag.x1 - drag.x0), h: Math.abs(drag.y1 - drag.y0) };
+        if (bx.w >= 4 && bx.h >= 4) setActive(bs => [...bs, bx]);
+        setDrag(null);
+    };
+
     const hold = (key: string, on: boolean) => { if (on) keys.current.add(key); else keys.current.delete(key); };
 
     const doHry = () => {
@@ -109,6 +180,9 @@ function NavodPage ()
     const camX = Math.max(0, Math.min(Math.max(0, MAP_W - view.w), START.x - view.w / 2));
     const camY = Math.max(0, Math.min(Math.max(0, MAP_H - view.h), START.y - view.h / 2));
 
+    // The feet are inside the target area. Without any target defined the button is always there, so the guide can't dead-end.
+    const atTarget = targets.length === 0 || targets.some(bx => pos.x >= bx.x && pos.x <= bx.x + bx.w && pos.y >= bx.y && pos.y <= bx.y + bx.h);
+
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
     const col = anim.moving ? Math.floor(performance.now() / 125) % 4 : 0;
 
@@ -116,21 +190,48 @@ function NavodPage ()
         <div id="app" className="ucitel-bg nv-bg">
             <div className="ucitel-panel nv-window">
                 <div className="nv-split">
-                    <div className="nv-map" ref={viewRef}>
+                    <div
+                        className={`nv-map ${editing ? 'nv-map-edit' : ''}`}
+                        ref={viewRef}
+                        onMouseDown={onDown}
+                        onMouseMove={onMove}
+                        onMouseUp={onUp}
+                        onMouseLeave={onUp}
+                        onContextMenu={e => { if (editing) e.preventDefault(); }}
+                    >
                         <div
                             className="nv-map-img"
                             style={{ width: MAP_W, height: MAP_H, backgroundImage: `url(${mainMapUrl})`, transform: `translate(${-camX}px, ${-camY}px)` }}
                         >
+                            {npcSpot && (
+                                <div
+                                    className="nv-player"
+                                    style={{
+                                        left: npcSpot.x - Math.round(CHAR_H * npc.aspect) / 2, top: npcSpot.y - CHAR_H, width: Math.round(CHAR_H * npc.aspect), height: CHAR_H,
+                                        backgroundImage: `url(${npc.sheetUrl})`, zIndex: npcSpot.y < pos.y ? 0 : 2
+                                    }}
+                                />
+                            )}
                             <div
                                 className="nv-player"
                                 style={{
                                     left: pos.x - charW / 2, top: pos.y - CHAR_H, width: charW, height: CHAR_H,
                                     backgroundImage: `url(${postava.sheetUrl})`,
                                     backgroundPosition: `${(col / 3) * 100}% ${(row / 3) * 100}%`,
+                                    zIndex: 1,
                                     transform: anim.flip ? 'scaleX(-1)' : undefined
                                 }}
                             />
+                            {editing && boxes.map((bx, i) => <div key={i} className={`nv-box ${layer === 'borders' ? '' : 'nv-box-dim'}`} style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }} />)}
+                            {editing && targets.map((bx, i) => <div key={`t${i}`} className={`nv-box nv-box-target ${layer === 'target' ? '' : 'nv-box-dim'}`} style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }} />)}
+                            {editing && drag && (
+                                <div className="nv-box nv-box-drag" style={{ left: Math.min(drag.x0, drag.x1), top: Math.min(drag.y0, drag.y1), width: Math.abs(drag.x1 - drag.x0), height: Math.abs(drag.y1 - drag.y0) }} />
+                            )}
                         </div>
+                        {!vyzkouseno && !editing && atTarget && (
+                            <button type="button" className="button nv-click-btn" onClick={() => setVyzkouseno(true)}>Kliknout</button>
+                        )}
+                        {editing && <div className="nv-edit-label">EDITOR ({layer === 'borders' ? 'kolize' : 'cíl'}) — tažením nový box, pravé tlačítko smaže, Z zpět, X export, T přepnout vrstvu, B konec</div>}
                     </div>
 
                     <div className="nv-side">
@@ -139,15 +240,10 @@ function NavodPage ()
                             <a className="welcome-back-button nv-back" href={withBase(back)}>← Výběr postavy</a>
                         </div>
                         <div className="nv-legend">
-                            <h2>Pohyb postavy</h2>
-                            <ul>
-                                <li><b>W</b> – nahoru</li>
-                                <li><b>A</b> – doleva</li>
-                                <li><b>S</b> – dolů</li>
-                                <li><b>D</b> – doprava</li>
-                            </ul>
                             <p className="nv-hint">Vyzkoušej si to na mapce vlevo. Postavou pohybuješ klávesami W A S D.</p>
                             <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>
+                            <p className="nv-hint nv-task">Zajdi za postavou.</p>
+                            <p className="nv-hint">Do budov vstoupíš příchodem ke dveřím.</p>
                         </div>
 
                         <div className="nv-pad">
@@ -165,8 +261,7 @@ function NavodPage ()
                                 </button>
                             ))}
                         </div>
-
-                        <button type="button" className="button ucitel-start" onClick={doHry}>Do hry</button>
+                        {vyzkouseno && <button type="button" className="button ucitel-start" onClick={doHry}>Do hry</button>}
                     </div>
                 </div>
             </div>

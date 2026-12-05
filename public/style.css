@@ -1611,3 +1611,16 @@ body {
 .prehled-menu-list .button { width: 100%; text-align: left; }
 .prehled-menu-hint { display: block; margin-top: 4px; font-size: 16px; color: #b8bdd6; }
 .prehled .prehled-menu-list .button { height: auto; min-height: 46px; padding: 8px 16px; white-space: normal; }
+
+.nv-map-edit { cursor: crosshair; user-select: none; }
+.nv-box { position: absolute; border: 2px solid #00ff88; background: rgba(0, 255, 136, 0.15); pointer-events: none; }
+.nv-box-drag { border-color: #ff4444; background: none; }
+.nv-edit-label { position: absolute; left: 8px; top: 8px; padding: 4px 6px; font: 14px monospace; color: #00ff88; background: rgba(0, 0, 0, 0.67); pointer-events: none; }
+.nv-side .nv-try { margin-top: 12px; }
+.nv-box-target { border-color: #4da6ff; background: rgba(77, 166, 255, 0.2); }
+.nv-box-dim { opacity: 0.35; }
+/* Centered without transform (the .ucitel-panel .button:active rule replaces transform and made the button jump away from the cursor) */
+.ucitel-panel .nv-click-btn { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; padding: 4px 6px; font-size: 14px; z-index: 5; background-color: #e53935; border-color: #ff8a80; color: #fff; }
+.ucitel-panel .nv-click-btn:hover { background-color: #ff5247; border-color: #fff; color: #fff; }
+.ucitel-panel .nv-click-btn:active { transform: none; box-shadow: 2px 2px 0 #000; }
+.nv-task { color: #0ec3c9; }

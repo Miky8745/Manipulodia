@@ -18,9 +18,22 @@ export function normalizeTrida (value: string): string
     return value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
 
+// In dev, the teacher's own browser is often at localhost even though the
+// server also listens on the LAN (vite config sets host: true) - a QR code
+// pointing at localhost is useless to a phone scanning it, so prefer the
+// LAN address vite/config.dev.mjs computed. Outside dev (GitHub Pages,
+// Render, ...) window.location.origin is already the real public URL.
+function joinOrigin (): string
+{
+    const { hostname, origin } = window.location;
+    const isLocal = hostname === 'localhost' || hostname === '127.0.0.1';
+    if (import.meta.env.DEV && isLocal && import.meta.env.VITE_LAN_ORIGIN) return import.meta.env.VITE_LAN_ORIGIN;
+    return origin;
+}
+
 export function joinUrl (trida: string): string
 {
-    return `${window.location.origin}${withBase('/zaci')}?trida=${encodeURIComponent(trida)}`;
+    return `${joinOrigin()}${withBase('/zaci')}?trida=${encodeURIComponent(trida)}`;
 }
 
 export function qrDataUrl (text: string): string
