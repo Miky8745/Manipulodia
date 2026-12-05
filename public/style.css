@@ -1706,10 +1706,7 @@ html.scroll-locked, html.scroll-locked body {
    Visual restyle only: all dialogs (story, chat, mum, tree house, classroom, /dialog page) share .dialog-box.
    Palette: night #141a3a / #1d2552, text #f4f1ff, accent violet #8b6cff, coral #ff7a8a, mint #5be3b5, gold #ffd36e. */
 .dialog-box {
-    background:
-        radial-gradient(120% 140% at 0% 0%, rgba(139, 108, 255, 0.28) 0%, transparent 55%),
-        radial-gradient(120% 140% at 100% 100%, rgba(255, 122, 138, 0.2) 0%, transparent 55%),
-        linear-gradient(160deg, rgba(29, 37, 82, 0.94) 0%, rgba(20, 26, 58, 0.94) 100%);
+    background: #1b2250;
     backdrop-filter: blur(10px) saturate(1.4);
     -webkit-backdrop-filter: blur(10px) saturate(1.4);
     border: 1px solid rgba(255, 255, 255, 0.22);
@@ -1717,7 +1714,7 @@ html.scroll-locked, html.scroll-locked body {
     color: #f4f1ff;
     image-rendering: auto;
     padding-top: 32px;
-    box-shadow: 0 24px 50px rgba(8, 10, 30, 0.55), 0 0 0 6px rgba(139, 108, 255, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    box-shadow: none;
 }
 /* no accent line and no tail: the old corner decorations are switched off */
 .dialog-box::before,
@@ -1727,31 +1724,21 @@ html.scroll-locked, html.scroll-locked body {
     border: none;
     border-radius: 20px;
     background-color: #2a3270;
-    box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9), 0 0 0 6px #8b6cff, 0 10px 24px rgba(8, 10, 30, 0.55), 0 0 26px rgba(139, 108, 255, 0.55);
+    border: 3px solid #8b6cff;
+    box-shadow: none;
 }
 
 .dialog-namebar {
     top: -17px;
-    background: linear-gradient(90deg, #8b6cff 0%, #ff7a8a 100%);
+    background: #8b6cff;
     color: #fff;
     border: none;
     border-radius: 999px;
-    padding: 6px 20px 7px 34px;
+    padding: 6px 20px 7px;
     font-weight: bold;
     letter-spacing: 1.2px;
-    text-shadow: 0 1px 2px rgba(40, 20, 90, 0.5);
-    box-shadow: 0 8px 18px rgba(139, 108, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
-}
-/* online-status dot on the name tag */
-.dialog-namebar::before {
-    content: "";
-    position: absolute;
-    left: 14px; top: 50%;
-    width: 9px; height: 9px;
-    margin-top: -4.5px;
-    border-radius: 50%;
-    background: #5be3b5;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.85), 0 0 8px #5be3b5;
+    text-shadow: none;
+    box-shadow: none;
 }
 
 .dialog-text {
@@ -1779,13 +1766,13 @@ html.scroll-locked, html.scroll-locked body {
     color: #fff;
     border: 1px solid rgba(255, 255, 255, 0.3);
     border-radius: 999px;
-    box-shadow: inset 0 2px 8px rgba(8, 10, 30, 0.35);
+    box-shadow: none;
     padding: 10px 18px;
 }
 .dialog-answer-input:focus {
     outline: none;
     border-color: #8b6cff;
-    box-shadow: 0 0 0 3px rgba(139, 108, 255, 0.45), inset 0 2px 8px rgba(8, 10, 30, 0.35);
+    box-shadow: none;
 }
 .dialog-answer-input::placeholder { color: rgba(244, 241, 255, 0.45); }
 
@@ -1793,22 +1780,22 @@ html.scroll-locked, html.scroll-locked body {
 .dialog-choice-button,
 .dialog-restart-button,
 .virtual-key-enter {
-    background: linear-gradient(90deg, #8b6cff 0%, #ff7a8a 100%);
+    background: #8b6cff;
     color: #fff;
     border: none;
     border-radius: 999px;
-    text-shadow: 0 1px 2px rgba(40, 20, 90, 0.5);
-    box-shadow: 0 8px 18px rgba(139, 108, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    text-shadow: none;
+    box-shadow: none;
     transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease;
 }
 .dialog-answer-submit:hover,
 .dialog-choice-button:hover,
 .dialog-restart-button:hover,
-.virtual-key-enter:hover { background: linear-gradient(90deg, #9d82ff 0%, #ff8e9c 100%); filter: brightness(1.06); }
+.virtual-key-enter:hover { background: #9d82ff; filter: brightness(1.06); }
 .dialog-answer-submit:active,
 .dialog-choice-button:active,
 .dialog-restart-button:active,
-.virtual-key-enter:active { background: linear-gradient(90deg, #7a5af0 0%, #f0647a 100%); transform: translateY(2px) scale(0.98); box-shadow: 0 3px 8px rgba(139, 108, 255, 0.4); }
+.virtual-key-enter:active { background: #7a5af0; transform: translateY(2px) scale(0.98); box-shadow: none; }
 .dialog-choice-button { text-align: left; border-radius: 18px; }
 .dialog-choice-button:hover { transform: translateX(4px); }
 .dialog-answer-submit:disabled { filter: grayscale(0.7); opacity: 0.6; }
@@ -1818,7 +1805,7 @@ html.scroll-locked, html.scroll-locked body {
     color: #f4f1ff;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 10px;
-    box-shadow: 0 3px 0 rgba(8, 10, 30, 0.5);
+    box-shadow: none;
 }
 .virtual-key:active { background: rgba(139, 108, 255, 0.5); transform: translateY(2px); box-shadow: none; }
 .virtual-key-active { background: rgba(139, 108, 255, 0.55); border-color: #b6a2ff; }
@@ -1830,19 +1817,27 @@ html.scroll-locked, html.scroll-locked body {
 /* Game-complete window in the same style. */
 .konec-modal-backdrop { background: rgba(8, 10, 30, 0.65); backdrop-filter: blur(4px); }
 .konec-modal {
-    background: linear-gradient(160deg, #1d2552 0%, #141a3a 100%);
+    background: #1b2250;
     color: #f4f1ff;
     border: 1px solid rgba(255, 255, 255, 0.25);
     border-radius: 28px;
-    box-shadow: 0 24px 50px rgba(8, 10, 30, 0.6), 0 0 0 6px rgba(139, 108, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    box-shadow: none;
 }
-.konec-modal h2 { color: #ffd36e; text-shadow: 0 0 14px rgba(255, 211, 110, 0.5); }
+.konec-modal h2 { color: #ffd36e; text-shadow: none; }
 .konec-modal-btn {
     color: #fff;
-    background: linear-gradient(90deg, #8b6cff 0%, #ff7a8a 100%);
+    background: #8b6cff;
     border: none;
     border-radius: 999px;
-    box-shadow: 0 8px 18px rgba(139, 108, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+    box-shadow: none;
 }
 .konec-modal-btn:active { transform: translateY(2px); }
 .konec-modal-secondary { color: #f4f1ff; background: rgba(255, 255, 255, 0.1); border: 1px solid rgba(255, 255, 255, 0.3); box-shadow: none; }
+
+/* The player portrait shows only the face (head cut from the idle frame of the 4x4 sheet), not the whole body. */
+.dialog-portrait-sprite {
+    height: 112px;
+    background-size: 672% auto;
+    background-position: 5.9% 0.3%;
+    background-repeat: no-repeat;
+}
