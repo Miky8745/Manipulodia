@@ -14,7 +14,13 @@ export function startViewportHeightTracking ()
     const root = document.documentElement;
     const set = () =>
     {
-        const height = window.visualViewport?.height ?? window.innerHeight;
+        // visualViewport.height alone is measured from the visual viewport's own top, which drifts
+        // down by visualViewport.offsetTop whenever the browser collapses its address bar (e.g. right
+        // before the keyboard opens). Document-flow elements like <body> are still anchored to the
+        // layout viewport's top, so sizing them to height alone left a gap - exactly offsetTop tall -
+        // between the app content and the keyboard, showing body's dark background through it.
+        const viewport = window.visualViewport;
+        const height = viewport ? viewport.height + viewport.offsetTop : window.innerHeight;
         root.style.setProperty(VAR_NAME, `${height}px`);
     };
 
