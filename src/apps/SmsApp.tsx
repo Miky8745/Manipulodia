@@ -1,16 +1,25 @@
-import { useEffect, useState } from 'react';
-import { SMS_EVENT, loadSms, markSenderRead, type Sms } from '../instagram/sms';
+import { useEffect, useRef, useState } from 'react';
+import { SMS_EVENT, addOutgoingSms, addSms, loadSms, markSenderRead, type Sms } from '../instagram/sms';
+import { replyBySms, smsPersona } from '../instagram/dm';
+import { playerCharacter } from './player';
+import { PersonAvatar } from './PersonAvatar';
+import { useTypeToFocus } from './useTypeToFocus';
 import './sms.css';
 
 const clock = (t: number) => new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
 const initials = (name: string) => name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
 
-// SMS app of the in-game PC. Messages only arrive here, from the same name the account has on
-// Instagram / WhatsApp / TikTok; replying is not possible, like with automated senders.
+// SMS app of the in-game PC. Texts come from the same name the account has on Instagram / WhatsApp / TikTok,
+// and the player can answer: the AI persona behind that name (e.g. Eliška) writes back as a text.
 export function SmsApp ({ initialSender = null }: { initialSender?: string | null })
 {
     const [list, setList] = useState<Sms[]>(loadSms);
     const [sender, setSender] = useState<string | null>(initialSender);
+    const [input, setInput] = useState('');
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const bottomRef = useRef<HTMLDivElement | null>(null);
+    const inputRef = useRef<HTMLInputElement | null>(null);
 
     useEffect(() => { if (initialSender) markSenderRead(initialSender); }, [initialSender]);
 
@@ -29,16 +38,60 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
         .sort((a, b) => b.last.time - a.last.time);
 
     const thread = senders.find(s => s.name === sender);
-    const openThread = (name: string) => { setSender(name); markSenderRead(name); };
+    const persona = thread ? smsPersona(thread.name) : null;
+    const openThread = (name: string) => { setSender(name); setError(null); markSenderRead(name); };
+    useTypeToFocus(inputRef, thread !== undefined && persona !== null, pending);
+
+    // A text that arrives while the thread is open counts as read.
+    const unreadHere = thread?.unread ?? 0;
+    useEffect(() => { if (thread && unreadHere > 0) markSenderRead(thread.name); }, [thread, unreadHere]);
+    useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [thread?.msgs.length, pending]);
+
+    const submit = async () =>
+    {
+        const text = input.trim();
+        if (!thread || !persona || !text || pending) return;
+        setInput('');
+        setError(null);
+        addOutgoingSms(thread.name, text);
+        setPending(true);
+
+        try
+        {
+            const history = loadSms().filter(m => m.sender === thread.name);
+            const reply = await replyBySms(persona, playerCharacter().gender, history);
+            addSms(thread.name, reply, true);
+            markSenderRead(thread.name);
+        }
+        catch (err)
+        {
+            setError(`Zpráva se nedoručila: ${err instanceof Error ? err.message : String(err)}`);
+        }
+        finally { setPending(false); }
+    };
 
     if (thread)
     {
         return (
-            <div className="sms-thread">
-                <button className="app-back" onClick={() => setSender(null)}>← Všechny zprávy</button>
-                <h3 className="sms-title">{thread.name}</h3>
-                {thread.msgs.map(m => <div key={m.id} className="sms-bubble">{m.text}<time>{clock(m.time)}</time></div>)}
-                <div className="sms-noreply">Na tohoto odesílatele nelze odpovědět.</div>
+            <div className="sms-chat">
+                <div className="sms-chat-head">
+                    <button className="app-back" onClick={() => setSender(null)}>←</button>
+                    {persona ? <PersonAvatar id={persona.id} size={34} /> : <div className="sms-avatar sms-avatar-small">{initials(thread.name)}</div>}
+                    <div><b>{thread.name}</b><small>{pending ? 'píše…' : 'SMS'}</small></div>
+                </div>
+                <div className="sms-thread">
+                    {thread.msgs.map(m => <div key={m.id} className={`sms-bubble ${m.from === 'me' ? 'me' : 'them'}`}>{m.text}<time>{clock(m.time)}</time></div>)}
+                    {pending && <div className="sms-bubble them"><span className="sms-typing">píše…</span></div>}
+                    {error && <div className="sms-error">{error}</div>}
+                    {!persona && <div className="sms-noreply">Na tohoto odesílatele nelze odpovědět.</div>}
+                    <div ref={bottomRef} />
+                </div>
+                {persona && (
+                    <div className="sms-input">
+                        <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Napiš SMS" disabled={pending} />
+                        <button onClick={() => void submit()} disabled={pending || !input.trim()} aria-label="Odeslat">➤</button>
+                    </div>
+                )}
             </div>
         );
     }
@@ -52,7 +105,7 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
                     <div className="sms-avatar">{initials(s.name)}</div>
                     <div className="sms-row-text">
                         <div><b>{s.name}</b><time>{clock(s.last.time)}</time></div>
-                        <span className={s.unread ? 'unread' : ''}>{s.last.text}</span>
+                        <span className={s.unread ? 'unread' : ''}>{s.last.from === 'me' ? '✓ ' : ''}{s.last.text}</span>
                     </div>
                     {s.unread > 0 && <i className="sms-dot" />}
                 </button>

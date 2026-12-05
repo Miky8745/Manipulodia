@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import users from './dm-users.json';
-import { addSms, loadSms } from './sms';
+import { addSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
 import { requestReply, type ChatMessage } from '../ai/chatApi';
 
@@ -107,7 +107,7 @@ function crossChannelContext (user: DmUser, medium: Medium): string
         catch { /* ignore broken storage */ }
     }
 
-    const sms = loadSms().filter(m => m.sender === user.name).slice(-3);
+    const sms = loadSms().filter(m => m.sender === user.name && m.from !== 'me').slice(-3);
     if (sms.length > 0) parts.push(`SMS, které jsi uživateli poslal(a): ${sms.map(m => m.text).join(' | ')}`);
     if (user.tiktok.length > 0) parts.push(`Na TikToku máš účet @${user.handle}, naposledy jsi zveřejnil(a) video: ${user.tiktok[0].caption}`);
 
@@ -140,7 +140,9 @@ export function canNudge (user: DmUser, player: Gender, medium: Medium): boolean
 
 export async function generateProactive (user: DmUser, player: Gender, medium: Medium): Promise<string | null>
 {
-    const history = medium === 'sms' ? [] : load(player, medium)[user.id].msgs;
+    const history: Msg[] = medium === 'sms'
+        ? loadSms().filter(m => m.sender === user.name).map(m => ({ from: m.from === 'me' ? 'me' as const : 'them' as const, text: m.text }))
+        : load(player, medium)[user.id].msgs;
     const messages: ApiMessage[] = [
         { role: 'system', content: buildSystem(user, player, medium) },
         ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
@@ -175,6 +177,26 @@ async function missingSmsText (user: DmUser, player: Gender, medium: Medium, con
         if (text) return text;
     }
     return null;
+}
+
+// The player answered an SMS: the persona (found by the sender name) writes the next text of that SMS thread.
+export const smsPersona = (sender: string) => DM_USERS.find(u => u.name === sender) ?? null;
+
+export async function replyBySms (user: DmUser, player: Gender, thread: Sms[]): Promise<string>
+{
+    const messages: ApiMessage[] = [
+        { role: 'system', content: buildSystem(user, player, 'sms') },
+        ...thread.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text }))
+    ];
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++)
+    {
+        const candidate = await requestReply(messages);
+        if (!isCleanReply(candidate)) continue;
+        const text = hideMarkers(candidate).trim();
+        if (text) return text;
+    }
+    throw new Error(`${user.name} nebyl schopen odpovědět.`);
 }
 
 // Delivers the SMS the AI promised: from its [SMS: ...] markers, or, if it only said so in the chat,

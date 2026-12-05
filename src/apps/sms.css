@@ -14,7 +14,7 @@
 .sms-noreply { text-align: center; color: #8e8e93; font-size: 12px; padding: 18px 0; }
 
 .app-sms { background: #000; color: #f2f2f7; }
-.app-sms .app-header { background: #1c1c1e; border-color: #38383a; }
+.app-sms .app-header { background: #1c1c1e; border-color: #38383a; color: #fff; }
 .app-sms .app-body { background: #000; }
 .sms-title { margin: 4px 16px 8px; }
 
@@ -28,3 +28,20 @@
 .app-sms .sms-row-text time, .app-sms .sms-noreply, .app-sms .sms-empty { color: #c7c7cc; }
 .app-sms .sms-avatar { color: #ffffff; }
 .app-sms .app-back { color: #6cb2ff; }
+
+/* Conversation: header with the contact on top, messages in the middle, reply field at the bottom. */
+.app-sms .app-body { display: flex; flex-direction: column; }
+.sms-chat { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.sms-chat-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; background: #1c1c1e; border-bottom: 1px solid #38383a; flex: none; }
+.sms-chat-head div { display: flex; flex-direction: column; line-height: 1.2; }
+.sms-chat-head small { color: #c7c7cc; }
+.sms-avatar-small { width: 34px; height: 34px; font-size: 12px; }
+.sms-chat .sms-thread { flex: 1; min-height: 0; overflow-y: auto; }
+.app-sms .sms-bubble.them { background: #3a3a3f; }
+.app-sms .sms-bubble.me { align-self: flex-end; background: #2c6bed; }
+.sms-typing, .sms-error { color: #c7c7cc; font-size: 13px; }
+.sms-error { color: #ff8a80; text-align: center; }
+.sms-input { display: flex; gap: 8px; padding: 8px 10px; background: #1c1c1e; flex: none; }
+.sms-input input { flex: 1; border: 0; border-radius: 20px; padding: 9px 14px; font-size: 14px; outline: none; background: #2c2c2e; color: #fff; }
+.sms-input button { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #2c6bed; color: #fff; cursor: pointer; font-size: 16px; }
+.sms-input button:disabled { opacity: .45; cursor: default; }
