@@ -102,7 +102,7 @@ export function StoryDialogBox ()
             <div className="dialog-text">{state.text ?? ''}</div>
             {typeof state.score === 'number' && (
                 <div className={`dialog-score ${state.score >= 0 ? 'dialog-score-positive' : 'dialog-score-negative'}`}>
-                    Skóre: {state.score > 0 ? `+${state.score}` : state.score} / 5
+                    Skóre: {state.score > 0 ? `+${state.score}` : state.score}
                 </div>
             )}
             {/* Every window without any other button gets "Pokračovat", which does what Enter does (next window). */}

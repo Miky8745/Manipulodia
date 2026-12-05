@@ -29,6 +29,7 @@ import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
+import { miniDone } from './progressBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -121,6 +122,8 @@ export class PlayDemo extends Scene
     private penRabbits!: PenRabbits;
     private hayStory!: HayStory;
     private mazeStory!: MazeStory;
+    // Pixels the player still walks by itself after entering the maze; the intro window opens when it reaches 0.
+    private introWalkLeft = 0;
     private sectionFlow = new SectionFlow(data => EventBus.emit(SECTION_NOTICE_EVENT, data));
     private rampaZones: BorderBox[] = [];
 
@@ -301,6 +304,11 @@ export class PlayDemo extends Scene
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
         this.input.keyboard!.on('keydown-ENTER', () => { if (!this.story.active) EventBus.emit('hud-enter'); });
+
+        // The on-screen "Pokračovat" button of the maze dialogs emits hud-enter as well.
+        const onMazeContinue = () => this.mazeStory.advance();
+        EventBus.on('hud-enter', onMazeContinue);
+        this.events.once('shutdown', () => EventBus.off('hud-enter', onMazeContinue));
 
         const onTouchMove = (vector: { x: number, y: number }) => { this.touchVector = vector; };
         EventBus.on('touch-move', onTouchMove);
@@ -662,7 +670,12 @@ export class PlayDemo extends Scene
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * (area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
         this.applyCharacterScale();
         if (area === 'pen') this.penRabbits.show();
-        if (area === 'maze') this.mazeStory.intro();
+        // Hide the "Vstoupit..." buttons: update() is paused during the intro walk and would never reset them.
+        this.atMazeEntry = false;
+        this.atPenEntry = false;
+        EventBus.emit('maze-zone', false);
+        EventBus.emit('pen-zone', false);
+        if (area === 'maze' && !miniDone('lavicka')) this.introWalkLeft = 160;
         EventBus.emit('room-state', false);
     }
 
@@ -936,6 +949,31 @@ export class PlayDemo extends Scene
         const dt = delta / 1000;
         let dx = 0;
         let dy = 0;
+
+        if (this.introWalkLeft > 0)
+        {
+            const step = Math.min(SPEED * dt, this.introWalkLeft);
+            const nextY = this.player.y - step;
+            if (this.canStandAt(this.player.x, nextY))
+            {
+                this.player.y = nextY;
+                this.introWalkLeft -= step;
+                this.facing = 'up';
+                this.player.setFlipX(false);
+                this.player.play(`${this.character}-walk-up`, true);
+                this.updateWalkingSound(_time);
+            }
+            else this.introWalkLeft = 0;
+            if (this.introWalkLeft <= 0)
+            {
+                this.introWalkLeft = 0;
+                this.player.anims.stop();
+                this.player.setTexture(this.character, this.idleFrame());
+                if (this.walkingSound.isPlaying) this.walkingSound.stop();
+                this.mazeStory.intro();
+            }
+            return;
+        }
 
         // W A S D has priority: the arrow keys count only while none of W A S D is held.
         const wasd = this.keys.A.isDown || this.keys.D.isDown || this.keys.W.isDown || this.keys.S.isDown;

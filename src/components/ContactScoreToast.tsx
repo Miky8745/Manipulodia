@@ -23,7 +23,7 @@ export function ContactScoreToast ()
         <div key={scored.id} className="contact-toast" onClick={() => setScored(null)}>
             <div className="contact-toast-label">✔ Hotovo: {scored.name}</div>
             <div className={`contact-toast-score ${scored.score >= 0 ? 'contact-toast-positive' : 'contact-toast-negative'}`}>
-                Skóre: {scored.score > 0 ? `+${scored.score}` : scored.score} / 5
+                Skóre: {scored.score > 0 ? `+${scored.score}` : scored.score}
             </div>
             {scored.reason && <div className="contact-toast-reason">{scored.reason}</div>}
         </div>

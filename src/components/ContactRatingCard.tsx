@@ -9,7 +9,7 @@ export function ContactRatingCard ({ id, ended }: { id: string; ended: boolean }
         <div className="contact-rating">
             <div className="contact-rating-label">Hodnocení konverzace</div>
             <div className={`contact-rating-score ${rating.score >= 0 ? 'contact-toast-positive' : 'contact-toast-negative'}`}>
-                Skóre: {rating.score > 0 ? `+${rating.score}` : rating.score} / 5
+                Skóre: {rating.score > 0 ? `+${rating.score}` : rating.score}
             </div>
             {rating.reason && <div className="contact-rating-reason">{rating.reason}</div>}
             {ended && <div className="contact-rating-end">Konverzace skončila.</div>}
