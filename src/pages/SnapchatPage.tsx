@@ -3,6 +3,7 @@ import { CASES, TOOLS, allFindings, evaluate, type Case, type Tool } from '../sn
 import { mediaUrl, fallbackGradient, creditFor } from '../instagram/media';
 import { playerCharacter } from '../apps/player';
 import { addressPrefix } from '../ai/nick';
+import { playerGender } from '../lib/session';
 import { PersonAvatar } from '../apps/PersonAvatar';
 import { withBase } from '../lib/basePath';
 import { reportTask } from '../ai/progress';
@@ -71,11 +72,14 @@ export default function SnapchatPage ()
 // Slide-out bar on the right edge of the screen: the arrow tab sits on the edge and pulls the bar out (and back in).
 // The step the player is on is highlighted.
 type Stage = 'list' | 'snaps' | 'verdict' | 'result';
+// "přehlédl" for a boy, "přehlédla" for a girl.
+const missed = () => (playerGender() === 'f' ? 'přehlédla' : 'přehlédl');
+
 const GUIDE: { stage: Stage; title: string; text: string }[] = [
     { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy (Eliška nebo Marek).' },
     { stage: 'snaps', title: '2. Prozkoumej snapy', text: 'Projdi všechny snapy. Nástroje 🔍 📍 👤 💬 ti o snapu a chatu řeknou víc. Co ti nesedí, označ 🚩 a ukáže se to červeně. Nic není podezřelé samo o sobě, rozhoduj podle souvislostí.' },
     { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš. U reakce můžeš vybrat víc možností.' },
-    { stage: 'result', title: '4. Výsledek', text: 'Zjistíš body, co jsi přehlédl(a) a jak manipulace fungovala. Pak můžeš zkusit druhý kontakt.' }
+    { stage: 'result', title: '4. Výsledek', text: `Zjistíš body, co jsi ${missed()} a jak manipulace fungovala. Pak můžeš zkusit druhý kontakt.` }
 ];
 
 function GuideDrawer ({ stage }: { stage: Stage })
@@ -132,7 +136,7 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
                 </div>
                 <p className="snap-sum">Varovné signály: nalezeno <b>{r.flagsRight}</b>{r.flagsMissed.length > 0 && <>, přehlédnuto <b>{r.flagsMissed.length}</b></>}{r.flagsWrong > 0 && <>, zbytečně označeno <b>{r.flagsWrong}</b></>}.</p>
                 {r.flagsMissed.length > 0 && (
-                    <div className="snap-card"><b>Co jsi přehlédl(a)</b>{r.flagsMissed.map(f => <p key={f.id}>🚩 {f.text}<small>{f.why}</small></p>)}</div>
+                    <div className="snap-card"><b>Co jsi {missed()}</b>{r.flagsMissed.map(f => <p key={f.id}>🚩 {f.text}<small>{f.why}</small></p>)}</div>
                 )}
                 <div className="snap-card"><b>Jak manipulace fungovala</b>{c.tactics.map(t => <p key={t.title}><strong>{t.title}:</strong> {t.text}</p>)}</div>
                 <div className="snap-card"><b>Tvoje reakce</b>{c.actions.filter(a => actions.has(a.id) || a.good).map(a => (

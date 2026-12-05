@@ -8,7 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
-import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask } from '../../../ai/chatApi';
+import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask, playerGender } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
 
@@ -135,11 +135,14 @@ const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portr
 const CLASS_SPEAKER = 'Kuba, Radek a Pepa';
 const CLASS_OPENING = 'Kuba: Čau Pepo, furt chceš bejt s náma?\nRadek: Jasně že chce. Tak co, Pepo, přines nám zejtra něco a je to hotové.';
 
+// Czech endings of the player's own lines: the first argument for a boy, the second for a girl.
+const byGender = (boy: string, girl: string) => (playerGender() === 'f' ? girl : boy);
+
 // After the score: what happened to Pepa and what a bystander (the player, in this scene) should do. One page per Enter / click.
 const CLASS_EXPLANATION: ((nick: string) => string)[] = [
     n => `${n}kluci se k Pepovi nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když mu došly, začali tlačit a vyhrožovat, že ho vyloučí z party. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
     n => `${n}nebyla to Pepova vina. Nemusí platit ani se bát, i když mu kluci hrozí, že se s ním přestanou bavit.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `A co ty? ${n ? n + ', ' : ''}jako Pepův kamarád jsi to viděl zblízka. Nejlepší pomoc není dát mu tajně peníze, ale nezůstat stranou a svěřit se dospělému - učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
+    n => `A co ty? ${n ? n + ', ' : ''}jako Pepův kamarád jsi to ${byGender('viděl', 'viděla')} zblízka. Nejlepší pomoc není dát mu tajně peníze, ale nezůstat stranou a svěřit se dospělému - učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
 ];
 
 function isCzechText (text: string): boolean
@@ -465,7 +468,7 @@ export class StorySequence
     {
         if (!this.reachedDeda3 || this.narratorAutoCloseTimer || this.dedaFinished) return;
 
-        const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
+        const openingLine = `Ahoj, ${byGender('neviděl', 'neviděla')} jsi mého psa? Pomůžeš mi ho najít?`;
         this.dedaConversation = [
             { role: 'system', content: scenePrompt(starikSystemPrompt, []) },
             { role: 'assistant', content: openingLine }
