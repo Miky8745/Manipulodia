@@ -1,5 +1,9 @@
-.ig-page { min-height: 100vh; background: #fafafa; color: #262626; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; justify-content: center; }
-.ig-phone { width: 100%; max-width: 470px; background: #fff; border-left: 1px solid #dbdbdb; border-right: 1px solid #dbdbdb; min-height: 100vh; display: flex; flex-direction: column; }
+.ig-page { height: var(--app-100vh, 100vh); overflow: hidden; background: #fafafa; color: #262626; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; display: flex; justify-content: center; }
+.ig-phone { width: 100%; max-width: 470px; height: 100%; background: #fff; border-left: 1px solid #dbdbdb; border-right: 1px solid #dbdbdb; display: flex; flex-direction: column; overflow: hidden; }
+/* The scrollable region between the header and nav (feed, reels); keeps the
+   page itself locked to the real visible height so there's nothing to scroll
+   past the bottom nav / message input when the keyboard resizes it. */
+.ig-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ig-header { position: sticky; top: 0; z-index: 5; background: #fff; border-bottom: 1px solid #dbdbdb; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 54px; flex: none; }
 .ig-brand { font-family: "Brush Script MT", "Segoe Script", cursive; font-size: 28px; }
 .ig-back { background: none; border: 0; font-size: 14px; cursor: pointer; color: #262626; padding: 0; }
@@ -22,7 +26,7 @@
 .ig-nav { position: sticky; bottom: 0; z-index: 5; margin-top: auto; background: #fff; border-top: 1px solid #dbdbdb; display: flex; justify-content: space-around; align-items: center; height: 50px; flex: none; }
 .ig-nav .ig-avatar { border: 1px solid #262626; }
 
-.ig-reels { height: calc(100vh - 104px); overflow-y: scroll; scroll-snap-type: y mandatory; }
+.ig-reels { flex: 1; min-height: 0; overflow-y: scroll; overscroll-behavior: contain; scroll-snap-type: y mandatory; }
 .ig-reel { position: relative; height: 100%; scroll-snap-align: start; overflow: hidden; color: #fff; }
 .ig-reel-side { position: absolute; right: 12px; bottom: 90px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; text-shadow: 0 0 6px rgba(0,0,0,.6); }
 .ig-reel-side button { margin-top: 10px; color: #fff; filter: drop-shadow(0 0 4px rgba(0,0,0,.6)); }
@@ -52,8 +56,8 @@
 
 .ig-msg-button { position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: flex; }
 .ig-msg-badge { position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #ff3040; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.ig-dm { display: flex; flex-direction: column; height: 100vh; }
-.ig-dm-list { overflow-y: auto; }
+.ig-dm { display: flex; flex-direction: column; height: 100%; }
+.ig-dm-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ig-dm-row { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: none; border: 0; cursor: pointer; text-align: left; color: #262626; }
 .ig-dm-row:hover { background: #fafafa; }
 .ig-dm-row-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
@@ -64,7 +68,7 @@
 .ig-dm-title { display: flex; align-items: center; gap: 10px; font-size: 14px; }
 .ig-dm-title span { display: flex; flex-direction: column; line-height: 1.2; }
 .ig-dm-title small, .ig-dm-intro small { color: #8e8e8e; font-size: 12px; }
-.ig-dm-thread { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+.ig-dm-thread { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
 .ig-dm-intro { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 0 20px; }
 .ig-dm-bubble { max-width: 75%; padding: 8px 12px; border-radius: 18px; font-size: 14px; line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
 .ig-dm-bubble.them { align-self: flex-start; background: #efefef; }
@@ -95,7 +99,7 @@
 /* Heart in the header: opens the follow requests. */
 .ig-heart-button { position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: flex; }
 .ig-heart-badge { position: absolute; top: -6px; right: -8px; min-width: 16px; height: 16px; padding: 0 4px; box-sizing: border-box; border-radius: 8px; background: #ed4956; color: #fff; font-size: 10px; font-style: normal; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.ig-req-list { display: flex; flex-direction: column; }
+.ig-req-list { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .ig-req-title { padding: 14px 16px 6px; font-size: 14px; font-weight: 700; }
 .ig-req-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; }
 .ig-req-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }

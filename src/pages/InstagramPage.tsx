@@ -9,6 +9,7 @@ import { playerCharacter } from '../apps/player';
 import { NotificationBar } from '../notify/NotificationBar';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { withBase } from '../lib/basePath';
+import { useLockScroll } from '../lib/useLockScroll';
 import './InstagramPage.css';
 
 const fallback = fallbackGradient;
@@ -170,6 +171,7 @@ function InstagramPage ()
     // ?thread=... (from a notice) opens that conversation straight away.
     const initialThread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, 'ig');
+    useLockScroll();
 
     return (
         <div className="ig-page">
@@ -192,7 +194,7 @@ function InstagramPage ()
                 </header>
 
                 {tab === 'home' ? (
-                    <>
+                    <div className="ig-scroll">
                         <div className="ig-stories">
                             {ENTRIES.map((e, i) => (
                                 <button className="ig-story" key={e.id} onClick={() => setStory(i)}>
@@ -202,7 +204,7 @@ function InstagramPage ()
                             ))}
                         </div>
                         {ENTRIES.map((e, i) => <PostCard key={e.id} entry={e} index={i} />)}
-                    </>
+                    </div>
                 ) : (
                     <div className="ig-reels">
                         {ENTRIES.map((e, i) => <ReelCard key={e.id} entry={e} index={i} />)}

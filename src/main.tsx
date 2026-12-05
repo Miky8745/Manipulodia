@@ -20,9 +20,11 @@ import { APP_IDS, type AppId } from './apps/appIds.ts';
 import { storeNickFromUrl } from './lib/session.ts';
 import { routePath, withBase } from './lib/basePath.ts';
 import { startHeartbeat } from './ai/progress.ts';
+import { startViewportHeightTracking } from './lib/viewportHeight.ts';
 
 storeNickFromUrl();
 startHeartbeat();
+startViewportHeightTracking();
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 const path = routePath();
 
