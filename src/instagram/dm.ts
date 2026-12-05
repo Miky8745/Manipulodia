@@ -419,12 +419,13 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
 // Eliška's task on Instagram is rated: she now lures the player over to WhatsApp (a message in the chat, then the first
 // WhatsApp message with a notice that opens that thread; see deliverProactive / writeFirstWhatsAppMessage).
 const LURE_FALLBACK = 'Píše se mi tady strašně špatně 😅 napiš mi radši na WhatsApp, tam mám víc klidu a můžeme si v pohodě popovídat!';
-// After a reply (Instagram, WhatsApp or SMS): the referee rates the conversation once it has a clear outcome (judge.ts).
-// Eliška's rating is followed by her luring the player to WhatsApp.
-export function rateContact (user: DmUser, player: Gender, current?: { channel: Channel; msgs: Msg[] })
+// After a reply (Instagram, WhatsApp or SMS): the referee rates the conversation once it has a clear
+// outcome (judge.ts). Marek and Eliška are reported by the player instead (report.ts / ContactReportButton),
+// which is also what starts Eliška's WhatsApp lure now - judgeContact is a no-op for both of them.
+export function rateContact (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
 {
     const t = contactTranscript(user, current);
-    void judgeContact(user.id, user.name, t.text, t.player, user.id === 'eliska' ? () => { void lureToWhatsApp(user, player); } : undefined);
+    void judgeContact(user.id, user.name, t.text, t.player);
 }
 
 export async function lureToWhatsApp (user: DmUser, player: Gender)
@@ -530,7 +531,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                 }
 
                 // Rate how the player handles this contact once the encounter has a clear outcome (see judge.ts).
-                rateContact(user, player, { channel, msgs: [...history, { from: 'them', text: visible }] });
+                rateContact(user, { channel, msgs: [...history, { from: 'them', text: visible }] });
             }
         }
         catch (err)

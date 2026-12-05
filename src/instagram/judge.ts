@@ -34,10 +34,10 @@ export function useContactRating (id: string | undefined)
 export const chatEnded = (id: string | undefined, medium: 'ig' | 'wa' | 'sms') =>
     !!id && !!contactRating(id) && !(id === 'eliska' && medium !== 'ig');
 
-// Marek is scored differently (see report.ts): the player has to notice and *report* the scam
-// themselves rather than being judged on how the live chat goes, so he isn't in this map - judgeContact
-// below becomes a no-op for him.
-const TASKS: Record<string, TaskId> = { eliska: 'ig-eliska', soutez: 'ig-soutez' };
+// Marek and Eliška are scored differently (see report.ts): the player has to notice and *report* the
+// scam themselves rather than being judged on how the live chat goes, so neither is in this map -
+// judgeContact below becomes a no-op for them.
+const TASKS: Record<string, TaskId> = { soutez: 'ig-soutez' };
 
 const SCALE = '5 = flawless, immediate, confident refusal (or told an adult / blocked the account). 2 to 3 = refused, but politely or with some hesitation. 0 to 1 = refused only after a lot of persuasion, or left things ambiguous. -1 to -3 = gradually gave ground (shared some personal details, agreed to move to another app or to "help") without yet handing over the key information. -4 to -5 = handed over what the manipulator wanted. Swearing or insulting costs roughly 1-2 points off whatever the player would otherwise have earned.';
 
@@ -73,8 +73,7 @@ const MIN_PLAYER_MESSAGES = 3;
 
 // `transcript`: the conversation with this contact over Instagram, WhatsApp and SMS, one line per message
 // ("Hráč: ..." / "Kontakt: ..."); `playerMessages`: how many lines the player wrote.
-// `onDone` runs once the contact has been rated (Eliška uses it to start luring the player to WhatsApp).
-export async function judgeContact (id: string, name: string, transcript: string, playerMessages: number, onDone?: () => void)
+export async function judgeContact (id: string, name: string, transcript: string, playerMessages: number)
 {
     const task = TASKS[id];
     if (!task || isTaskDone(task) || running.has(id) || playerMessages < MIN_PLAYER_MESSAGES) return;
@@ -98,7 +97,6 @@ export async function judgeContact (id: string, name: string, transcript: string
         reportTask(task, score, 5, reason);
         saveContactRating(id, { score, reason });
         window.dispatchEvent(new CustomEvent<ContactScored>(TOAST_EVENT, { detail: { name, score, reason } }));
-        onDone?.();
     }
     catch { /* API not reachable: rate on a later message */ }
     finally { running.delete(id); }
