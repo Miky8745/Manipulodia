@@ -18,8 +18,10 @@ import { playerCharacter } from './apps/player.ts';
 import { APP_IDS, type AppId } from './apps/appIds.ts';
 import { storeNickFromUrl } from './session.ts';
 import { routePath, withBase } from './basePath.ts';
+import { startHeartbeat } from './ai/progress.ts';
 
 storeNickFromUrl();
+startHeartbeat();
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 const path = routePath();
 

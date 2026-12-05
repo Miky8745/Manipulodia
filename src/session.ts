@@ -1,6 +1,7 @@
 // Remembers who is playing (žák / veřejnost) so a platform restart can return to
 // the character picker of the right role.
 import { withBase } from './basePath';
+import { syncProgress } from './ai/progress';
 
 export type Role = 'zaci' | 'verejnost';
 
@@ -38,8 +39,12 @@ export function restartPlatform ()
 {
     const role = rememberedRole();
     const nick = localStorage.getItem(NICK_KEY) ?? '';
+    // The student stays in the class: its code and player id survive, only the progress starts again from zero.
+    const kept = ['manipulodia-trida', 'manipulodia-player-id'].map(key => [key, localStorage.getItem(key)] as const);
     localStorage.clear();
     sessionStorage.clear();
+    for (const [key, value] of kept) if (value !== null) localStorage.setItem(key, value);
+    syncProgress();
     if (!role) { window.location.href = withBase('/welcome'); return; }
     localStorage.setItem(ROLE_KEY, role);
     localStorage.setItem(NICK_KEY, nick);
