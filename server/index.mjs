@@ -17,6 +17,23 @@ if (!API_KEY) {
 }
 
 const app = express();
+
+// The GitHub Pages build (static, no backend of its own) calls this server cross-origin
+// as a fallback, so /api/* needs CORS headers - same-origin use (Render serving its own
+// dist/) doesn't send an Origin header and is unaffected.
+const ALLOWED_ORIGINS = ['https://miky8745.github.io'];
+app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+});
+
 app.use(express.json());
 
 app.get('/api/models', async (_req, res) => {
