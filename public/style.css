@@ -166,10 +166,10 @@ body {
 
 .online-world-leave-button {
     position: absolute;
-    bottom: 26px;
-    right: 86px;
+    bottom: 14px;
+    right: 62px;
     z-index: 10;
-    width: 162px;
+    width: 186px;
     height: 44px;
     display: flex;
     align-items: center;
@@ -190,8 +190,8 @@ body {
     /* Stepped corners instead of a smooth border-radius curve. */
     clip-path: polygon(
         0 10px, 0 5px, 5px 5px, 5px 0, 10px 0,
-        152px 0, 157px 0, 157px 5px, 162px 5px, 162px 10px,
-        162px 34px, 162px 39px, 157px 39px, 157px 44px, 152px 44px,
+        176px 0, 181px 0, 181px 5px, 186px 5px, 186px 10px,
+        186px 34px, 186px 39px, 181px 39px, 181px 44px, 176px 44px,
         10px 44px, 5px 44px, 5px 39px, 0 39px, 0 34px
     );
     filter: drop-shadow(3px 3px 0 #2f9bc9);
