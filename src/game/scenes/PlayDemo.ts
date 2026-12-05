@@ -20,7 +20,8 @@ import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
-import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL } from './playdemo/momChat';
+import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
+import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -55,6 +56,7 @@ export class PlayDemo extends Scene
     private inRoom = false;
     private transitioning = false;
     private atComputer = false;
+    private atTreeEntry = false;
     private inOnlineWorld = false;
     private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
@@ -83,12 +85,19 @@ export class PlayDemo extends Scene
     private cat!: CatInteraction;
     private npcs!: NpcManager;
     private mom!: MomChat;
+    private treeCats!: TreeCats;
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
     private walkingPitch = 1;
     private walkingPitchTarget = 1;
     private walkingPitchRetargetAt = 0;
+
+    // Jacking in/out of the internet: the same clip, played forwards going in and
+    // backwards (a separately-built reversed AudioBuffer - Web Audio has no real
+    // negative playbackRate) coming back out.
+    private moveToDigitalSound!: Phaser.Sound.BaseSound;
+    private moveToDigitalReverseSound!: Phaser.Sound.BaseSound;
 
     constructor ()
     {
@@ -101,11 +110,13 @@ export class PlayDemo extends Scene
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
         this.load.image('tree-background', treeBackgroundUrl);
-        this.load.image(MOM_TEXTURE, MOM_TEXTURE_URL);
+        this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
+        preloadTreeCats(this);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
+        this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
     }
@@ -139,6 +150,9 @@ export class PlayDemo extends Scene
         this.applyCharacterScale();
 
         this.walkingSound = this.sound.add('walking-sfx', { loop: true, volume: 0.5 });
+
+        this.moveToDigitalSound = this.sound.add('move-to-digital');
+        this.moveToDigitalReverseSound = this.sound.add(this.buildReversedAudio('move-to-digital', 'move-to-digital-reverse'));
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
         if (sceneBorders.spawn)
@@ -205,6 +219,7 @@ export class PlayDemo extends Scene
                 this.player.setTexture(this.character, this.idleFrame());
             }
         });
+        this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
@@ -268,6 +283,15 @@ export class PlayDemo extends Scene
 
         EventBus.on('enter-online-world-request', onEnterOnlineWorldRequest);
         this.events.once('shutdown', () => EventBus.off('enter-online-world-request', onEnterOnlineWorldRequest));
+
+        // The "Jít do stromového domu" button (shown at the tree entry area) is what enters the tree house.
+        const onEnterTreeRequest = () =>
+        {
+            if (this.atTreeEntry && !this.inRoom && !this.transitioning) this.enterTree();
+        };
+
+        EventBus.on('enter-tree-request', onEnterTreeRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-tree-request', onEnterTreeRequest));
 
         const onLeaveOnlineWorldRequest = () =>
         {
@@ -347,6 +371,27 @@ export class PlayDemo extends Scene
         (this.walkingSound as Phaser.Sound.WebAudioSound).setRate(this.walkingPitch);
     }
 
+    // Builds a reversed copy of an already-loaded clip's AudioBuffer and registers it in the
+    // audio cache under a new key, so `this.sound.add(reverseKey)` plays it backwards - Web
+    // Audio's playbackRate doesn't support reliable reverse playback, so the samples themselves
+    // have to be flipped. Falls back to the forward key (HTML5 Audio has no buffer to flip).
+    private buildReversedAudio (sourceKey: string, reverseKey: string): string
+    {
+        const manager = this.sound as Phaser.Sound.WebAudioSoundManager;
+        const buffer: AudioBuffer | undefined = this.cache.audio.get(sourceKey);
+        if (!buffer || !manager.context) return sourceKey;
+
+        const reversed = manager.context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++)
+        {
+            const src = buffer.getChannelData(channel);
+            const dst = reversed.getChannelData(channel);
+            for (let i = 0; i < src.length; i++) dst[i] = src[src.length - 1 - i];
+        }
+        this.cache.audio.add(reverseKey, reversed);
+        return reverseKey;
+    }
+
     private characterLabel ()
     {
         // The player's own lines are labelled with the chosen nickname.
@@ -400,6 +445,8 @@ export class PlayDemo extends Scene
         this.cat.setVisible(false);
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
+
+        (zoomingIn ? this.moveToDigitalSound : this.moveToDigitalReverseSound).play();
 
         const cam = this.cameras.main;
         const cyan = 0x00ffe6;
@@ -476,6 +523,7 @@ export class PlayDemo extends Scene
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER);
         this.applyCharacterScale();
         this.mom.show();
+        this.treeCats.show();
         // No "Opustit dům" button here: the way out is down the ladder.
         EventBus.emit('room-state', false);
     }
@@ -497,6 +545,8 @@ export class PlayDemo extends Scene
         const exitBox = this.inClass ? this.classEntry : this.roomTrigger;
         const fromTree = this.inTree;
         this.mom.hide();
+        this.treeCats.hide();
+        this.player.setDepth(0);
         this.inClass = false;
         this.inTree = false;
         this.inRoom = false;
@@ -784,14 +834,20 @@ export class PlayDemo extends Scene
         {
             this.enterClass();
         }
-        else if (!this.inRoom && this.treeEntry && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET))
+
+        const atTreeEntry = !this.inRoom && !this.transitioning && !!this.treeEntry
+            && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET);
+        if (atTreeEntry !== this.atTreeEntry)
         {
-            this.enterTree();
+            this.atTreeEntry = atTreeEntry;
+            EventBus.emit('tree-zone', atTreeEntry);
         }
 
         if (this.inTree)
         {
             this.mom.update();
+            // Whoever stands lower on the floor is drawn in front (cats and the mum are sorted the same way).
+            this.player.setDepth((this.player.y + FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER) / 1000);
             const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
             if (this.treeExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
             {
