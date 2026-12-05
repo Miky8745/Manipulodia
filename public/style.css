@@ -1900,3 +1900,60 @@ html.scroll-locked, html.scroll-locked body {
 .dialog-answer-submit { font-size: 1.05em; font-weight: bold; }
 .dialog-score { font-size: 1.1em; font-weight: bold; text-shadow: none; }
 .dialog-next-button { font-size: 1.05em; }
+
+/* Colour of the dialog windows: #540D1B (dark burgundy) with rose accents. Applies to every dialog and to the pop-ups in the same family. */
+.dialog-box,
+.section-notice,
+.contact-toast,
+.contact-rating {
+    background: #540D1B;
+    border: 2px solid rgba(240, 192, 203, 0.7);
+    color: #ffffff;
+}
+.dialog-box::before,
+.dialog-box::after { border-color: #f0c0cb; }
+.dialog-portrait {
+    background-color: #3a0610;
+    border: 2px solid rgba(240, 192, 203, 0.85);
+    box-shadow: 0 0 14px rgba(240, 192, 203, 0.25);
+}
+.dialog-namebar { background: #f0c0cb; color: #3a0610; border-color: #3a0610; }
+.dialog-text { color: #ffffff; }
+.dialog-caret, .dialog-continue { color: #f0c0cb; }
+.dialog-answer-input {
+    background-color: #3a0610;
+    border: 2px solid rgba(240, 192, 203, 0.8);
+    color: #ffffff;
+}
+.dialog-answer-input:focus { border-color: #f0c0cb; box-shadow: 0 0 10px rgba(240, 192, 203, 0.45); }
+.dialog-answer-input::placeholder { color: rgba(255, 235, 240, 0.6); }
+.dialog-answer-submit,
+.dialog-choice-button,
+.dialog-restart-button,
+.virtual-key-enter {
+    background: #8c1d37;
+    border: 2px solid rgba(240, 192, 203, 0.85);
+    color: #ffffff;
+    text-shadow: none;
+}
+.dialog-answer-submit:hover,
+.dialog-choice-button:hover,
+.dialog-restart-button:hover,
+.virtual-key-enter:hover { background: #a82a49; }
+.dialog-answer-submit:active,
+.dialog-choice-button:active,
+.dialog-restart-button:active,
+.virtual-key-enter:active { background: #6e1429; }
+.virtual-key { background-color: #3a0610; border: 2px solid rgba(240, 192, 203, 0.6); color: #ffffff; }
+.virtual-key:active { background-color: #8c1d37; }
+.virtual-key-active { background-color: #8c1d37; border-color: #f0c0cb; }
+.dialog-score { background: #3a0610; border: 2px solid rgba(240, 192, 203, 0.7); }
+.dialog-score-positive { color: #9bffb0; border-color: rgba(155, 255, 176, 0.7); }
+.dialog-score-negative { color: #ffb3b3; border-color: rgba(255, 179, 179, 0.7); }
+.section-notice-label, .contact-toast-label, .contact-rating-label { color: #f0c0cb; }
+.section-notice-done { border-color: #9bffb0; }
+.section-notice-done .section-notice-label { color: #9bffb0; }
+.konec-modal { background: #540D1B; border-color: #f0c0cb; box-shadow: 8px 8px 0 #000, 8px 8px 0 2px #8c1d37; }
+.konec-modal h2 { color: #f0c0cb; }
+.konec-modal-btn { background: #8c1d37; color: #ffffff; border-color: #f0c0cb; }
+.konec-modal-secondary { background: #3a0610; }
