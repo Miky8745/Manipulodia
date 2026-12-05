@@ -8,6 +8,8 @@ import bedButtonText from '/src/bounding_boxes/bed_button.txt?raw';
 import classFlowerText from '/src/bounding_boxes/class_flower.txt?raw';
 import catPettingText from '../../../bounding_boxes/cat_petting.txt?raw';
 import meowText from '../../../bounding_boxes/meow_bounding.txt?raw';
+import npcStreetText from '../../../bounding_boxes/npc_street.txt?raw';
+import npcPathText from '../../../bounding_boxes/cesta_pro_noc.txt?raw';
 import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
@@ -49,6 +51,8 @@ export interface SceneBorders
     bedZones: BorderBox[];
     bedArea?: BorderBox;
     meowArea?: BorderBox;
+    npcStreet: BorderBox[];
+    npcPath: BorderBox[];
     rampa: BorderBox[];
 }
 
@@ -68,6 +72,8 @@ export function loadSceneBorders (): SceneBorders
         bedZones: parseBorders(bedZoneText),
         bedArea: parseBorders(bedButtonText)[0],
         meowArea: parseBorders(meowText)[0],
+        npcStreet: parseBorders(npcStreetText),
+        npcPath: parseBorders(npcPathText),
         rampa: parseBorders(rampaText)
     };
 }
