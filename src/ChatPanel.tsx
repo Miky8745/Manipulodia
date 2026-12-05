@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import defaultSystemPrompt from './system_prompts/default.prompt?raw';
+import { apiFetch } from './apiFetch';
 
 interface ChatMessage
 {
@@ -18,7 +19,7 @@ export function ChatPanel()
     const scrollRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
-        fetch('/api/models')
+        apiFetch('/api/models')
             .then(res => res.json())
             .then(data => {
                 const ids: string[] = (data?.data ?? [])
@@ -49,7 +50,7 @@ export function ChatPanel()
         {
             const systemMessage: ChatMessage = { role: 'system', content: defaultSystemPrompt.trim() };
 
-            const response = await fetch('/api/chat', {
+            const response = await apiFetch('/api/chat', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ messages: [systemMessage, ...nextMessages], model: model || undefined })
