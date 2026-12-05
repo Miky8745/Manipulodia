@@ -24,6 +24,7 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
+import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -97,6 +98,7 @@ export class PlayDemo extends Scene
     private npcs!: NpcManager;
     private mom!: MomChat;
     private treeCats!: TreeCats;
+    private penRabbits!: PenRabbits;
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -125,6 +127,7 @@ export class PlayDemo extends Scene
         this.load.image('maze-background', mazeBackgroundUrl);
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         preloadTreeCats(this);
+        preloadPenRabbits(this);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
@@ -239,6 +242,7 @@ export class PlayDemo extends Scene
             }
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
+        this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
@@ -543,6 +547,7 @@ export class PlayDemo extends Scene
         const start = area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * AREA_CHARACTER_SCALE_MULTIPLIER);
         this.applyCharacterScale();
+        if (area === 'pen') this.penRabbits.show();
         EventBus.emit('room-state', false);
     }
 
@@ -584,6 +589,7 @@ export class PlayDemo extends Scene
         this.area = null;
         this.mom.hide();
         this.treeCats.hide();
+        this.penRabbits.hide();
         this.player.setDepth(0);
         this.inClass = false;
         this.inTree = false;
