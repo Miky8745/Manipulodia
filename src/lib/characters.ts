@@ -29,19 +29,19 @@ export interface CharacterInfo
 
 export const CHARACTERS: CharacterInfo[] = [
     { id: 'tadeas', label: 'Tadeáš', gender: 'm', sheetUrl: tadeasSheetUrl, aspect: 456 / 591 },
-    { id: 'zena', label: 'Zuzka', gender: 'f', sheetUrl: zenaSheetUrl, aspect: 128 / 171 },
-    { id: 'alzak', label: 'Alzak', gender: 'm', sheetUrl: alzakSheetUrl, aspect: 128 / 171 },
-    { id: 'lukas', label: 'Lukáš', gender: 'm', sheetUrl: lukasSheetUrl, aspect: 128 / 171 },
+    { id: 'nikola', label: 'Nikola', gender: 'f', sheetUrl: nikolaSheetUrl, aspect: 128 / 171 },
     { id: 'mikulas', label: 'Mikuláš', gender: 'm', sheetUrl: mikulasSheetUrl, aspect: 128 / 171 },
+    { id: 'nicol', label: 'Nicol', gender: 'f', sheetUrl: nicolSheetUrl, aspect: 128 / 171 },
+    { id: 'juli', label: 'Juli', gender: 'f', sheetUrl: juliSheetUrl, aspect: 128 / 171 },
+    { id: 'luda', label: 'Luďa', gender: 'm', sheetUrl: ludaSheetUrl, aspect: 128 / 171 },
+    { id: 'alzak', label: 'Alzak', gender: 'm', sheetUrl: alzakSheetUrl, aspect: 128 / 171 },
+    { id: 'zena', label: 'Zuzka', gender: 'f', sheetUrl: zenaSheetUrl, aspect: 128 / 171 },
+    { id: 'lukas', label: 'Lukáš', gender: 'm', sheetUrl: lukasSheetUrl, aspect: 128 / 171 },
     { id: 'ondra', label: 'Ondra', gender: 'm', sheetUrl: ondraSheetUrl, aspect: 128 / 171 },
     { id: 'prusa', label: 'Průša', gender: 'm', sheetUrl: prusaSheetUrl, aspect: 128 / 171 },
     { id: 'robot', label: 'Robot', gender: 'm', sheetUrl: robotSheetUrl, aspect: 128 / 171 },
     { id: 'stepan', label: 'Štěpán', gender: 'm', sheetUrl: stepanSheetUrl, aspect: 128 / 171 },
-    { id: 'tomas', label: 'Tomáš', gender: 'm', sheetUrl: tomasSheetUrl, aspect: 128 / 171 },
-    { id: 'juli', label: 'Juli', gender: 'f', sheetUrl: juliSheetUrl, aspect: 128 / 171 },
-    { id: 'luda', label: 'Luďa', gender: 'm', sheetUrl: ludaSheetUrl, aspect: 128 / 171 },
-    { id: 'nicol', label: 'Nicol', gender: 'f', sheetUrl: nicolSheetUrl, aspect: 128 / 171 },
-    { id: 'nikola', label: 'Nikola', gender: 'f', sheetUrl: nikolaSheetUrl, aspect: 128 / 171 }
+    { id: 'tomas', label: 'Tomáš', gender: 'm', sheetUrl: tomasSheetUrl, aspect: 128 / 171 }
 ];
 
 export function isCharacterId (value: string | null): value is CharacterId
