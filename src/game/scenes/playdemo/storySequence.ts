@@ -8,6 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
+import { GAMEMODE_KEY } from '../progressBridge';
 import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask, playerGender } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
@@ -128,6 +129,8 @@ const boyPortrait = (text: string) => ({
     portraitUrl: class3StoryUrl,
     portraitClass: text.trimEnd().split(String.fromCharCode(10)).pop()?.startsWith('Radek') ? 'dialog-portrait-radek' : 'dialog-portrait-kuba'
 });
+// Story mode: the evaluation with the score and the explanation pages are spoken by the narrator (his own window, no portrait).
+const storyMode = () => { try { return localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { return false; } };
 const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portrait-pepa' };
 
 const CLASS_SPEAKER = 'Kuba a Radek';
@@ -383,7 +386,7 @@ export class StorySequence
         if (page === 0) this.showClassPicture();
         else if (page === CLASS_PEPA_PAGE) this.zoomOnPepa();
         this.classStep++;
-        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), nextButton: true, ...PEPA_PORTRAIT });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, text: CLASS_EXPLANATION[page](addressPrefix()), nextButton: true, ...(storyMode() ? { speaker: 'Vypravěč', narrator: 1 } : { speaker: 'Vysvětlení', ...PEPA_PORTRAIT }) });
     }
 
     // The player answers the two boys: same flow as with the old man, ending with the score and the explanation.
@@ -414,7 +417,7 @@ export class StorySequence
         {
             this.classStep = 3;
             reportTask('trida', exit.score, 5, exit.reason);
-            EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Konec scény', text: exit.reason, score: exit.score, ...boyPortrait(reply || CLASS_OPENING) });
+            EventBus.emit('story-dialog-state', { open: true, raised: true, text: exit.reason, score: exit.score, ...(storyMode() ? { speaker: 'Vypravěč', narrator: 1 } : { speaker: 'Konec scény', ...boyPortrait(reply || CLASS_OPENING) }) });
             return;
         }
 
