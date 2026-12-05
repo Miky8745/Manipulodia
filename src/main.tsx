@@ -13,10 +13,19 @@ import InstagramPage from './InstagramPage.tsx';
 import AppPage from './apps/AppPage.tsx';
 import SnapchatPage from './SnapchatPage.tsx';
 import LinkPage from './LinkPage.tsx';
+import { isHacked } from './hack.ts';
+import { playerCharacter } from './apps/player.ts';
 import { APP_IDS, type AppId } from './apps/appIds.ts';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
+// A hacked PC (fake prize link) has no working apps: every app page sends the player back to the locked computer.
+const isPcApp = APP_IDS.includes(window.location.pathname.slice(1) as AppId) || window.location.pathname === '/instagram';
+if (isPcApp && isHacked())
+{
+    window.location.replace(`/play?postava=${playerCharacter().id}&pc=1`);
+}
+else 
 if (window.location.pathname === '/play')
 {
     // No StrictMode here: it double-invokes the mount effect in dev, which

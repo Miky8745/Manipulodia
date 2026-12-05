@@ -10,6 +10,7 @@ import { PetCatButton } from './PetCatButton';
 import { NotificationBar } from './notify/NotificationBar';
 import { useIncomingMessages } from './notify/useIncomingMessages';
 import { playerCharacter } from './apps/player';
+import { clearHacked } from './hack';
 
 function PlayPage()
 {
@@ -56,6 +57,7 @@ function PlayPage()
             const target = event.target as HTMLElement | null;
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
+            clearHacked(); // restarting from scratch also unlocks a hacked PC
             const params = new URLSearchParams({ postava: playerCharacter().id });
             const prezdivka = new URLSearchParams(window.location.search).get('prezdivka');
             if (prezdivka) params.set('prezdivka', prezdivka);

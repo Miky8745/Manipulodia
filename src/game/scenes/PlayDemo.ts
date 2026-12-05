@@ -2,6 +2,7 @@ import { Scene } from 'phaser';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
+import hackMainUrl from '/src/sprites/story/hack/hack-main.png';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
 import { CHARACTERS } from '../../characters';
 import { EventBus } from '../EventBus';
@@ -16,7 +17,7 @@ import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
-import { unreadSmsCount } from '../smsBridge';
+import { unreadSmsCount, isHacked } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -77,6 +78,7 @@ export class PlayDemo extends Scene
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
         this.load.image('internet-background', internetBackgroundUrl);
+        this.load.image('hack-main', hackMainUrl);
         preloadStoryImages(this);
         preloadCharacterSheets(this);
     }
@@ -417,7 +419,18 @@ export class PlayDemo extends Scene
         EventBus.emit('computer-zone', false);
         EventBus.emit('bed-zone', false);
         EventBus.emit('online-world-state', true);
-        this.createOnlineHotspots();
+        if (isHacked()) this.showHackScreen();
+        else this.createOnlineHotspots();
+    }
+
+    // The PC was hacked (fake prize link): the whole screen is the lock screen, no app can be opened.
+    private showHackScreen ()
+    {
+        this.destroyOnlineHotspots();
+        const { width, height } = this.scale;
+        const screen = this.add.image(width / 2, height / 2, 'hack-main').setDepth(100);
+        screen.setScale(Math.max(width / screen.width, height / screen.height));
+        this.onlineObjects.push(screen);
     }
 
     // Clickable app tiles (icon + label) in internet.jpg, in original image pixels. Every app is its own
