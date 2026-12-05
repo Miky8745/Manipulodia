@@ -11,7 +11,15 @@ import { ContactScoreToast } from '../components/ContactScoreToast';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { withBase } from '../lib/basePath';
 import { useLockScroll } from '../lib/useLockScroll';
+import { GuideDrawer, type GuideStep } from '../components/GuideDrawer';
 import './InstagramPage.css';
+
+const IG_GUIDE: GuideStep[] = [
+    { title: '1. Žádosti o sledování', text: 'Klikni na ❤ vpravo nahoře. Prohlédni si nové účty a rozhodni, koho přijmeš a koho smažeš.' },
+    { title: '2. Zprávy', text: 'Klikni na ✈ vpravo nahoře a otevři zprávy. Piš si s novými kontakty a všímej si, co po tobě chtějí.' },
+    { title: '3. Rozhodni', text: 'Když ti něco nesedí, přestaň psát a kontakt nahlas. Nic není podezřelé samo o sebe, rozhoduj podle souvislostí.' },
+    { title: '4. Hotovo', text: 'Až dokončíš všechny kontakty, vrať se tlačítkem „Zpět na PC“ a pokračuj na WhatsApp.' }
+];
 
 const fallback = fallbackGradient;
 
@@ -224,6 +232,7 @@ function InstagramPage ()
             </div>
 
             {story !== null && <StoryViewer key={story} index={story} onClose={() => setStory(null)} onNavigate={setStory} />}
+            <GuideDrawer storageKey="ig-guide-seen-v1" goal="Zjisti, kdo ti na Instagramu doopravdy píše, a nenech se zmanipulovat." steps={IG_GUIDE} theme="instagram" />
         </div>
     );
 }
