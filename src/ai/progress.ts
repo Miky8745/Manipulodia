@@ -37,6 +37,7 @@ const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];
 // (e.g. 'odkaz' only counts when the player actually clicks the scam link).
 const REQUIRED_TASKS: TaskId[] = TASK_ORDER;
 
+export const TASKS_CHANGED_EVENT = 'manipulodia-tasks-changed';
 export const GAME_COMPLETE_EVENT = 'manipulodia-game-complete';
 const COMPLETE_SHOWN_KEY = 'manipulodia-konec-shown';
 export const isGameComplete = () => { const tasks = load(); return REQUIRED_TASKS.every(id => tasks[id]); };
@@ -114,6 +115,7 @@ export function reportTask (id: TaskId, points: number, max: number, note = '')
         localStorage.setItem(KEY, JSON.stringify(tasks));
     }
     catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(TASKS_CHANGED_EVENT)); // the task banner re-reads the tasks at once
     syncProgress();
     if (isGameComplete() && !completeShown()) window.dispatchEvent(new Event(GAME_COMPLETE_EVENT));
 }

@@ -34,6 +34,21 @@ export function playerGender (): Gender | null
     const v = localStorage.getItem(GENDER_KEY);
     return v === 'm' || v === 'f' ? v : null;
 }
+// Picks the right Czech ending for the player's gender in texts written with both forms: "udělal(a)", "chtěl/a",
+// "tichý/tichá". The narrator's and the player's lines use it, so a girl reads -la / -á and a boy -l / -ý.
+export function genderize (text: string): string
+{
+    const girl = playerGender() === 'f';
+    return text
+        .replace(/(\p{L}+)\(a\)/gu, (_, w: string) => (girl ? `${w}a` : w))
+        .replace(/(\p{L}+)\/a(?![\p{L}])/gu, (_, w: string) => (girl ? `${w}a` : w))
+        .replace(/(\p{L}+)\/(\p{L}+)/gu, (all, m: string, f: string) => {
+            let k = 0;
+            while (k < m.length && k < f.length && m[k] === f[k]) k++;
+            return k >= 3 ? (girl ? f : m) : all;
+        });
+}
+
 export function setPlayerGender (gender: Gender)
 {
     localStorage.setItem(GENDER_KEY, gender);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { EventBus } from '../game/EventBus';
 import { CHARACTERS, isCharacterId } from '../lib/characters';
+import { genderize } from '../lib/session';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import narrator1 from '../sprites/story/vypravec-1.png';
 import narrator2 from '../sprites/story/vypravec-2.png';
@@ -114,7 +115,7 @@ export function StoryDialogBox ()
             )}
             {narratorImage && <img className="narrator-figure" src={narratorImage} alt="" draggable={false} />}
             <div className="dialog-namebar">{state.speaker ?? ''}</div>
-            <div className="dialog-text">{state.text ?? ''}</div>
+            <div className="dialog-text">{state.speaker === 'Vypravěč' ? genderize(state.text ?? '') : (state.text ?? '')}</div>
             {typeof state.score === 'number' && (
                 <div className={`dialog-score ${state.score >= 0 ? 'dialog-score-positive' : 'dialog-score-negative'}`}>
                     Skóre: {state.score > 0 ? `+${state.score}` : state.score}
@@ -131,7 +132,7 @@ export function StoryDialogBox ()
             {state.choices && (
                 <div className="dialog-choices">
                     {state.choices.map((text, i) => (
-                        <button key={i} className="dialog-choice-button" onClick={() => EventBus.emit('story-dialog-choice', i)}>{text}</button>
+                        <button key={i} className="dialog-choice-button" onClick={() => EventBus.emit('story-dialog-choice', i)}>{genderize(text)}</button>
                     ))}
                 </div>
             )}
