@@ -13,6 +13,7 @@ import { MomTalkButton } from '../components/buttons/MomTalkButton';
 import { MazeButton } from '../components/buttons/MazeButton';
 import { NotificationBar } from '../notify/NotificationBar';
 import { GameCompleteModal } from '../components/GameCompleteModal';
+import { TaskBanner } from '../components/TaskBanner';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { TouchControls } from '../components/TouchControls';
 import { FullscreenButton } from '../components/buttons/FullscreenButton';
@@ -116,6 +117,7 @@ function PlayPage()
                 <FullscreenButton />
                 <UnstuckButton />
                 <NotificationBar />
+                <TaskBanner />
                 <GameCompleteModal />
             </div>
             {/* Sibling, not a child, of .game-stage: that div is CSS-scaled to

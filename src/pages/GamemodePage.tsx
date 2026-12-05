@@ -5,6 +5,8 @@ import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { withBase } from '../lib/basePath';
 
+// The chosen mode; story-only features (narrator intro, task banner...) check it. Free play stays without them.
+export const GAMEMODE_KEY = 'manipulodia-gamemode';
 type Mode = 'pribehovka' | 'volna';
 
 const MODES: [Mode, string][] = [
@@ -21,6 +23,7 @@ function GamemodePage ()
         // The narrator's intro (picture + welcome) belongs to the story mode only.
         try
         {
+            localStorage.setItem(GAMEMODE_KEY, mode ?? 'volna');
             if (mode === 'pribehovka') localStorage.setItem('manipulodia-chalet-pending', '1');
             else localStorage.removeItem('manipulodia-chalet-pending');
         }
