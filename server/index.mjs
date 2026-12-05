@@ -161,6 +161,11 @@ app.post('/api/players', (req, res) => {
     }
     const cls = typeof trida === 'string' ? classes.get(trida.trim().toUpperCase()) : null;
     if (!cls) return res.status(404).json({ error: 'class not found' });
+    // Nicknames are unique within a class (case and surrounding spaces ignored).
+    const wanted = name.trim().slice(0, 50).toLowerCase();
+    if ([...players.values()].some((p) => p.trida === cls.id && p.name.toLowerCase() === wanted)) {
+        return res.status(409).json({ error: 'nickname taken' });
+    }
     const now = Date.now();
     const player = {
         id: String(nextPlayerId++),
@@ -170,6 +175,9 @@ app.post('/api/players', (req, res) => {
         kategorie: cls.kategorie,
         completedTasks: 0,
         score: 0,
+        maxScore: 0,
+        gender: 'm',
+        results: [],
         joinedAt: now,
         lastSeen: now
     };
@@ -200,11 +208,23 @@ app.patch('/api/players/:id/progress', (req, res) => {
     if (kicked.has(req.params.id)) return res.status(410).json({ error: 'player was removed' });
     const player = players.get(req.params.id);
     if (!player) return res.status(404).json({ error: 'player not found' });
-    const { completedTasks, score } = req.body || {};
+    const { completedTasks, score, maxScore, gender, results } = req.body || {};
+    if (gender === 'm' || gender === 'f') player.gender = gender;
+    if (Array.isArray(results)) {
+        const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
+        player.results = results.slice(0, 10).map((r) => ({
+            id: str(r?.id, 30),
+            title: str(r?.title, 80),
+            points: Number.isFinite(r?.points) ? r.points : 0,
+            max: Number.isFinite(r?.max) ? r.max : 0,
+            note: str(r?.note, 600)
+        }));
+    }
     if (Number.isFinite(completedTasks)) {
         player.completedTasks = Math.max(0, Math.min(TOTAL_TASKS, Math.floor(completedTasks)));
     }
     if (Number.isFinite(score)) player.score = score;
+    if (Number.isFinite(maxScore)) player.maxScore = Math.max(0, maxScore);
     player.lastSeen = Date.now();
     res.json(player);
 });

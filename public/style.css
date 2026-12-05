@@ -1530,3 +1530,5 @@ rebody {
     transform: translate(3px, 3px);
     box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55);
 }
+.prehled-num { white-space: nowrap; font-weight: bold; }
+.prehled-remove { margin-left: 6px; } .prehled-table td:last-child { white-space: nowrap; }

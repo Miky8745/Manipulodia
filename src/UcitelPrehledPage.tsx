@@ -4,7 +4,9 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from './apiFetch';
-import { normalizeTrida } from './trida';
+import { generateTridaId } from './trida';
+import { reviewStudent } from './ai/review';
+import { downloadCertificate } from './certificate';
 import TridaQr from './TridaQr';
 
 interface Player
@@ -15,6 +17,9 @@ interface Player
     kategorie: string;
     completedTasks: number;
     score: number;
+    maxScore: number;
+    gender?: 'm' | 'f';
+    results?: { id: string; title: string; points: number; max: number; note: string }[];
     lastSeen: number;
 }
 
@@ -36,7 +41,9 @@ function UcitelPrehledPage()
     const params = new URLSearchParams(window.location.search);
     const skola = params.get('skola') ?? '';
     const kategorie = params.get('kategorie') ?? '';
-    const trida = normalizeTrida(params.get('trida') ?? '');
+    // Every load (also a refresh) opens a brand-new class with a new code; students of the old one are not carried over.
+    const [trida] = useState(() => generateTridaId());
+    const [certId, setCertId] = useState<string | null>(null);
 
     const [players, setPlayers] = useState<Player[]>([]);
     const [total, setTotal] = useState(5);
@@ -48,12 +55,13 @@ function UcitelPrehledPage()
     const load = useCallback(async () => {
         try
         {
-            // Idempotent: re-creates the class if the server restarted meanwhile (409 = it is still there).
-            if (trida) await apiFetch('/api/classes', {
+            // Idempotent: creates the class on the first poll and re-creates it if the server restarted (409 = it exists).
+            const created = await apiFetch('/api/classes', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ id: trida, skola, kategorie })
-            }).catch(() => undefined);
+            });
+            if (!created.ok && created.status !== 409) throw new Error(`HTTP ${created.status}`);
             const query = new URLSearchParams({ skola, kategorie, trida });
             const res = await apiFetch(`/api/players?${query.toString()}`);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -74,6 +82,21 @@ function UcitelPrehledPage()
         return () => clearInterval(timer);
     }, [load]);
 
+    const certifikat = async (p: Player) => {
+        if (!p.results?.length) return;
+        setCertId(p.id);
+        try
+        {
+            const gender = p.gender ?? 'm';
+            const review = await reviewStudent(p.name, gender, p.results);
+            await downloadCertificate(p.name, gender, skola, p.results, review);
+        }
+        finally
+        {
+            setCertId(null);
+        }
+    };
+
     const odebrat = async (p: Player) => {
         if (!window.confirm(`Odebrat hráče „${p.name}“ ze třídy?`)) return;
         await apiFetch(`/api/players/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).catch(() => undefined);
@@ -87,8 +110,8 @@ function UcitelPrehledPage()
     };
 
     const exportCsv = () => {
-        const rows = [['Hráč', 'Splněné úkoly', 'Celkem úkolů', 'Skóre']]
-            .concat(players.map(p => [p.name, String(p.completedTasks), String(total), String(p.score)]));
+        const rows = [['Hráč', 'Vyřešené úlohy', 'Celkem úloh', 'Body', 'Max. bodů']]
+            .concat(players.map(p => [p.name, String(p.completedTasks), String(total), String(p.score), String(p.maxScore ?? 0)]));
         const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n');
         const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
         const a = document.createElement('a');
@@ -158,8 +181,8 @@ function UcitelPrehledPage()
                         <tr>
                             <th>Hráč</th>
                             <th>Postup</th>
-                            <th>Úkoly</th>
-                            <th>Skóre</th>
+                            <th>Vyřešené úlohy</th>
+                            <th>Body</th>
                             <th>Naposledy aktivní</th>
                             <th></th>
                         </tr>
@@ -186,10 +209,19 @@ function UcitelPrehledPage()
                                         />
                                     </div>
                                 </td>
-                                <td>{p.completedTasks} / {total}</td>
-                                <td>{p.score}</td>
+                                <td className="prehled-num">{p.completedTasks} z {total}</td>
+                                <td className="prehled-num">{p.score} z {p.maxScore ?? 0}</td>
                                 <td>{formatSeen(p.lastSeen)}</td>
                                 <td>
+                                    <button
+                                        type="button"
+                                        className="button prehled-remove"
+                                        onClick={() => certifikat(p)}
+                                        disabled={!p.results?.length || certId !== null}
+                                        title={p.results?.length ? 'Stáhnout certifikát (PDF)' : 'Žák zatím nic nevyřešil'}
+                                    >
+                                        {certId === p.id ? 'Píšu…' : 'Stáhnout certifikát'}
+                                    </button>
                                     <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>Odebrat</button>
                                 </td>
                             </tr>

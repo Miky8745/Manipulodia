@@ -21,11 +21,11 @@ export default function SnapchatPage ()
     const [done, setDone] = useState<Record<string, number>>(loadDone);
     const [stage, setStage] = useState<Stage>('list');
 
-    const finish = (c: Case, points: number) =>
+    const finish = (c: Case, points: number, max: number, note: string) =>
     {
         const next = { ...done, [c.id]: Math.max(points, done[c.id] ?? 0) };
         setDone(next);
-        reportTask(c.id === 'marek' ? 'snap-marek' : 'snap-eliska', points);
+        reportTask(c.id === 'marek' ? 'snap-marek' : 'snap-eliska', points, max, note);
         try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     };
 
@@ -49,7 +49,7 @@ export default function SnapchatPage ()
                     <b>👻 Snapchat</b>
                     <span />
                 </header>
-                {active ? <CaseView key={active.id} c={active} onStage={setStage} onFinish={points => finish(active, points)} onClose={() => { setActive(null); setStage('list'); }} /> : (
+                {active ? <CaseView key={active.id} c={active} onStage={setStage} onFinish={(points, max, note) => finish(active, points, max, note)} onClose={() => { setActive(null); setStage('list'); }} /> : (
                     <div className="snap-list">
                         <p className="snap-lead">{addressPrefix() ? `${addressPrefix()}dva` : 'Dva'} nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
                         {CASES.map(c => (
@@ -103,7 +103,7 @@ const shuffled = <T,>(items: T[]): T[] => items.map(item => ({ item, key: Math.r
 
 type Step = 'snaps' | 'verdict' | 'result';
 
-function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage: Stage) => void; onFinish: (points: number) => void; onClose: () => void })
+function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage: Stage) => void; onFinish: (points: number, max: number, note: string) => void; onClose: () => void })
 {
     const [step, setStep] = useState<Step>('snaps');
     const [index, setIndex] = useState(0);
@@ -156,7 +156,7 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
                 {order.actions.map(a => (
                     <button key={a.id} className={`snap-choice ${actions.has(a.id) ? 'on' : ''}`} onClick={() => setActions(s => toggle(s, a.id))}>{a.text}</button>
                 ))}
-                <button className="snap-btn snap-primary" disabled={!ready} onClick={() => { onFinish(evaluate(c, flagged, identity, actions).points); setStep('result'); }}>Vyhodnotit</button>
+                <button className="snap-btn snap-primary" disabled={!ready} onClick={() => { const r = evaluate(c, flagged, identity, actions); onFinish(r.points, r.max, `Správně označil ${r.flagsRight} varovných znaků, zbytečně označil ${r.flagsWrong}, přehlédl ${r.flagsMissed.length}. Totožnost útočníka ${r.identityOk ? 'určil správně' : 'neurčil správně'}. Správných kroků ${r.actionsRight}, špatných ${r.actionsWrong}.`); setStep('result'); }}>Vyhodnotit</button>
                 <button className="snap-ghost" onClick={() => setStep('snaps')}>← Zpět k snapům</button>
             </div>
         );

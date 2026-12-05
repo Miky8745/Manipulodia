@@ -4,15 +4,28 @@
 import { apiFetch } from '../apiFetch';
 import { PLAYER_ID_KEY, TRIDA_KEY } from '../trida';
 import { withBase } from '../basePath';
+import { CHARACTERS } from '../characters';
 
-const KEY = 'manipulodia-tasks-v1';
+const KEY = 'manipulodia-tasks-v2'; // { taskId: { points, max } }
 const NICK_KEY = 'manipulodia-prezdivka';
 const HEARTBEAT_MS = 10000;
 
 // Must match TOTAL_TASKS on the server.
 export type TaskId = 'park' | 'trida' | 'snap-eliska' | 'snap-marek' | 'odkaz';
 
-function load (): Record<string, number>
+interface TaskResult { points: number; max: number; note: string }
+
+// Section names shown on the certificate.
+const TASK_TITLES: Record<TaskId, string> = {
+    park: 'Cizí muž v parku',
+    trida: 'Dva starší kluci ve třídě',
+    'snap-eliska': 'Snapchat: nový kontakt Eliška',
+    'snap-marek': 'Snapchat: nový kontakt Marek',
+    odkaz: 'Podvodný odkaz v SMS'
+};
+const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];
+
+function load (): Record<string, TaskResult>
 {
     try { return JSON.parse(localStorage.getItem(KEY) ?? '{}'); } catch { return {}; }
 }
@@ -28,9 +41,15 @@ export async function syncProgress ()
         if (!trida || !playerId) return;
 
         const tasks = load();
+        const results = Object.values(tasks);
+        const sections = TASK_ORDER.filter(id => tasks[id]).map(id => ({ id, title: TASK_TITLES[id], ...tasks[id] }));
+        const gender = CHARACTERS.find(c => c.id === localStorage.getItem('ig-postava'))?.gender ?? 'm';
         const body = JSON.stringify({
-            completedTasks: Object.keys(tasks).length,
-            score: Object.values(tasks).reduce((a, b) => a + b, 0)
+            gender,
+            results: sections,
+            completedTasks: results.length,
+            score: results.reduce((a, t) => a + t.points, 0),
+            maxScore: results.reduce((a, t) => a + t.max, 0)
         });
         const send = (id: string) => apiFetch(`/api/players/${encodeURIComponent(id)}/progress`, { method: 'PATCH', headers: json, body, keepalive: true });
 
@@ -51,7 +70,7 @@ export async function syncProgress ()
                 headers: json,
                 body: JSON.stringify({ name: localStorage.getItem(NICK_KEY) || 'Hráč', trida })
             });
-            if (!reg.ok) return;
+            if (!reg.ok) return; // 409: the nickname got taken meanwhile, the next heartbeat tries again
             playerId = String((await reg.json()).id);
             localStorage.setItem(PLAYER_ID_KEY, playerId);
             res = await send(playerId);
@@ -60,12 +79,13 @@ export async function syncProgress ()
     catch { /* offline: the next heartbeat sends the full state again */ }
 }
 
-export function reportTask (id: TaskId, points: number)
+// points = what the student got, max = the most that task could give (the teacher sees "points / max").
+export function reportTask (id: TaskId, points: number, max: number, note = '')
 {
     try
     {
         const tasks = load();
-        tasks[id] = Math.max(points, tasks[id] ?? points);
+        tasks[id] = { points: Math.max(points, tasks[id]?.points ?? points), max, note: note.slice(0, 600) };
         localStorage.setItem(KEY, JSON.stringify(tasks));
     }
     catch { /* storage blocked */ }

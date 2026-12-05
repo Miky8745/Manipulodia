@@ -406,7 +406,7 @@ export class StorySequence
         if (exit)
         {
             this.classStep = 3;
-            reportTask('trida', exit.score);
+            reportTask('trida', exit.score, 5, exit.reason);
             EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Konec scény', text: exit.reason, score: exit.score, ...boyPortrait(reply || CLASS_OPENING) });
             return;
         }
@@ -551,7 +551,7 @@ export class StorySequence
         if (exit)
         {
             this.awaitingExitDismiss = true;
-            reportTask('park', exit.score);
+            reportTask('park', exit.score, 5, exit.reason);
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Konec scény',

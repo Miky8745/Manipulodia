@@ -84,6 +84,12 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ name: prezdivka.trim(), trida })
                 });
+                if (res.status === 409)
+                {
+                    setChyba('Tuhle přezdívku už ve třídě někdo používá. Vymysli jinou.');
+                    setOdesilam(false);
+                    return;
+                }
                 if (res.status === 404)
                 {
                     setChyba('Třída s tímto kódem neexistuje.');
