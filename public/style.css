@@ -8,9 +8,13 @@ body {
 
 /* Set by useLockScroll() while a phone-app screen (Instagram, SMS, ...) is
    mounted, so dragging on it can't rubber-band the underlying document and
-   reveal this dark body background below the message bar. */
+   reveal this dark body background below the message bar.
+   Sized to the same --app-100vh var as the app screen itself (not height:
+   100%) - html's "100%" resolves against the layout viewport, which does NOT
+   shrink when the keyboard opens, so body stayed taller than the (correctly
+   shrunk) app content and showed its dark background in the gap below it. */
 html.scroll-locked, html.scroll-locked body {
-    height: 100%;
+    height: var(--app-100vh, 100vh);
     overflow: hidden;
     overscroll-behavior: none;
 }
