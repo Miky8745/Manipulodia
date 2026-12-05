@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from './apiFetch';
 import { generateTridaId } from './trida';
 import { reviewStudent } from './ai/review';
-import { downloadCertificate } from './certificate';
+import { certificateFilename, downloadCertificates, type CertificateInput } from './certificate';
 import TridaQr from './TridaQr';
 
 interface Player
@@ -89,7 +89,7 @@ function UcitelPrehledPage()
         {
             const gender = p.gender ?? 'm';
             const review = await reviewStudent(p.name, gender, p.results);
-            await downloadCertificate(p.name, gender, skola, p.results, review);
+            await downloadCertificates(skola, [{ name: p.name, gender, sections: p.results, review }], certificateFilename(p.name));
         }
         finally
         {
@@ -118,16 +118,33 @@ function UcitelPrehledPage()
         setTrida(generateTridaId());
     };
 
-    const exportCsv = () => {
-        const rows = [['Hráč', 'Vyřešené úlohy', 'Celkem úloh', 'Body', 'Max. bodů']]
-            .concat(players.map(p => [p.name, String(p.completedTasks), String(total), String(p.score), String(p.maxScore ?? 0)]));
-        const csv = rows.map(r => r.map(c => `"${c.replace(/"/g, '""')}"`).join(';')).join('\r\n');
-        const url = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `trida-${trida || 'prehled'}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
+    // All diplomas of the class in one PDF (one page per student who solved something); the AI reviews run 3 at a time.
+    const [diplomy, setDiplomy] = useState<string | null>(null);
+    const stahnoutDiplomy = async () => {
+        const hraci = players.filter(p => p.results?.length);
+        if (hraci.length === 0) { window.alert('Zatím nikdo nic nevyřešil, není co vydat.'); return; }
+        const items: CertificateInput[] = [];
+        let hotovo = 0;
+        setDiplomy(`0 / ${hraci.length}`);
+        try
+        {
+            for (let k = 0; k < hraci.length; k += 3)
+            {
+                const dalsi = await Promise.all(hraci.slice(k, k + 3).map(async (p) => {
+                    const gender = p.gender ?? 'm';
+                    const sections = p.results!;
+                    const review = await reviewStudent(p.name, gender, sections);
+                    setDiplomy(`${++hotovo} / ${hraci.length}`);
+                    return { name: p.name, gender, sections, review };
+                }));
+                items.push(...dalsi);
+            }
+            await downloadCertificates(skola, items, `diplomy-${trida}.pdf`);
+        }
+        finally
+        {
+            setDiplomy(null);
+        }
     };
 
     const zobrazeni = useMemo(() => {
@@ -179,7 +196,9 @@ function UcitelPrehledPage()
                         <option value="progress">Řadit: postup</option>
                         <option value="score">Řadit: skóre</option>
                     </select>
-                    <button type="button" className="button" onClick={exportCsv} disabled={players.length === 0}>Export CSV</button>
+                    <button type="button" className="button" onClick={stahnoutDiplomy} disabled={players.length === 0 || diplomy !== null}>
+                        {diplomy ? `Píšu diplomy ${diplomy}` : 'Stáhnout diplomy (PDF)'}
+                    </button>
                     <button type="button" className="button" onClick={resetovat}>Resetovat</button>
                     <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
                 </div>

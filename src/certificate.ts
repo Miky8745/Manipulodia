@@ -96,7 +96,7 @@ function drawCertificate (name: string, gender: 'm' | 'f', school: string, secti
     return canvas;
 }
 
-function pdfFromJpeg (jpeg: Uint8Array, width: number, height: number): Blob
+function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
 {
     const enc = new TextEncoder();
     const parts: Uint8Array[] = [];
@@ -107,44 +107,68 @@ function pdfFromJpeg (jpeg: Uint8Array, width: number, height: number): Blob
         parts.push(bytes);
         length += bytes.length;
     };
-    const object = (n: number, body: Uint8Array | string, head = '') => {
-        offsets[n] = length;
-        push(`${n} 0 obj\n${head}`);
-        push(body);
-        push('\nendobj\n');
-    };
 
+    // Objects: 1 catalog, 2 page tree, then per page three objects (page, image, content stream).
+    const pageObj = (i: number) => 3 + i * 3;
     push('%PDF-1.4\n');
-    object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-    object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-    object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+    offsets[1] = length;
+    push('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+    offsets[2] = length;
+    push(`2 0 obj\n<< /Type /Pages /Kids [${jpegs.map((_, i) => `${pageObj(i)} 0 R`).join(' ')}] /Count ${jpegs.length} >>\nendobj\n`);
 
-    offsets[4] = length;
-    push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
-    push(jpeg);
-    push('\nendstream\nendobj\n');
+    jpegs.forEach((jpeg, i) => {
+        const page = pageObj(i), image = page + 1, content = page + 2;
+        offsets[page] = length;
+        push(`${page} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${image} 0 R >> >> /Contents ${content} 0 R >>\nendobj\n`);
+        offsets[image] = length;
+        push(`${image} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+        push(jpeg);
+        push('\nendstream\nendobj\n');
+        const draw = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
+        offsets[content] = length;
+        push(`${content} 0 obj\n<< /Length ${draw.length} >>\nstream\n${draw}\nendstream\nendobj\n`);
+    });
 
-    const content = 'q 595 0 0 842 0 0 cm /Im0 Do Q';
-    object(5, `${content}\nendstream`, `<< /Length ${content.length} >>\nstream\n`);
-
+    const count = 3 + jpegs.length * 3;
     const xref = length;
-    push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => `${String(offsets[n]).padStart(10, '0')} 00000 n \n`).join('')}`);
-    push(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+    let table = `xref\n0 ${count}\n0000000000 65535 f \n`;
+    for (let n = 1; n < count; n++) table += `${String(offsets[n]).padStart(10, '0')} 00000 n \n`;
+    push(table);
+    push(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
     return new Blob(parts as BlobPart[], { type: 'application/pdf' });
 }
 
-export async function downloadCertificate (name: string, gender: 'm' | 'f', school: string, sections: SectionResult[], review: CertificateReview)
+export interface CertificateInput
 {
-    await Promise.all(['40px "Press Start 2P"'].map(f => document.fonts.load(f).catch(() => undefined)));
-    const canvas = drawCertificate(name, gender, school, sections, review);
+    name: string;
+    gender: 'm' | 'f';
+    sections: SectionResult[];
+    review: CertificateReview;
+}
+
+function jpegOf (canvas: HTMLCanvasElement): Uint8Array
+{
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
     const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
-    const jpeg = Uint8Array.from(binary, c => c.charCodeAt(0));
+    return Uint8Array.from(binary, c => c.charCodeAt(0));
+}
 
-    const url = URL.createObjectURL(pdfFromJpeg(jpeg, W, H));
+function saveBlob (blob: Blob, filename: string)
+{
+    const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `certifikat-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
+    a.download = filename;
     a.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
+
+// One PDF with one page (certificate) per student.
+export async function downloadCertificates (school: string, items: CertificateInput[], filename: string)
+{
+    await document.fonts.load('40px "Press Start 2P"').catch(() => undefined);
+    const pages = items.map(i => jpegOf(drawCertificate(i.name, i.gender, school, i.sections, i.review)));
+    saveBlob(pdfFromJpegs(pages, W, H), filename);
+}
+
+export const certificateFilename = (name: string) => `certifikat-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
