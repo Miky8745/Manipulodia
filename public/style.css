@@ -278,6 +278,61 @@ html.scroll-locked, html.scroll-locked body {
         18px 12px 0 0 #e8fbff, 15px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff, 12px 15px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
 }
 
+/* Top-left corner, "stuck on something?" teleport-to-spawn button — same
+   pixel-art frame as .fullscreen-button, mirrored to the other corner. */
+.unstuck-button {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 36, 56, 0.78);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    cursor: pointer;
+    image-rendering: pixelated;
+    clip-path: polygon(
+        0 6px, 0 3px, 3px 3px, 3px 0, 6px 0,
+        34px 0, 37px 0, 37px 3px, 40px 3px, 40px 6px,
+        40px 34px, 40px 37px, 37px 37px, 37px 40px, 34px 40px,
+        6px 40px, 3px 40px, 3px 37px, 0 37px, 0 34px
+    );
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.unstuck-button:hover {
+    background: rgba(14, 54, 82, 0.88);
+}
+
+.unstuck-button:active {
+    filter: none;
+    transform: translate(2px, 2px);
+}
+
+/* A small reticle (crosshair with corner dots), same box-shadow-grid
+   technique as .fullscreen-icon, reading as "teleport to this spot". */
+.unstuck-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+    transform: translate(-10.5px, -10.5px);
+    box-shadow:
+        9px 0px 0 0 #e8fbff, 9px 3px 0 0 #e8fbff,
+        9px 15px 0 0 #e8fbff, 9px 18px 0 0 #e8fbff,
+        0px 9px 0 0 #e8fbff, 3px 9px 0 0 #e8fbff,
+        15px 9px 0 0 #e8fbff, 18px 9px 0 0 #e8fbff,
+        6px 6px 0 0 #e8fbff, 12px 6px 0 0 #e8fbff,
+        6px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff;
+}
+
 .online-world-leave-button {
     position: absolute;
     bottom: 14px;
