@@ -84,6 +84,7 @@ export class PlayDemo extends Scene
     private treeExit: BorderBox[] = [];
     private treeTalk: BorderBox[] = [];
     private treeSpawn?: BorderBox;
+    private penSpawn?: BorderBox;
     private atTreeTalk = false;
     // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
     private area: 'pen' | 'maze' | null = null;
@@ -172,6 +173,7 @@ export class PlayDemo extends Scene
         this.treeExit = sceneBorders.treeExit;
         this.treeTalk = sceneBorders.treeTalk;
         this.treeSpawn = sceneBorders.treeSpawn;
+        this.penSpawn = sceneBorders.penSpawn;
         this.penEntries = sceneBorders.penEntries;
         this.mazeSpawn = sceneBorders.mazeSpawn;
         this.penBorders = sceneBorders.penIndoor;
@@ -676,9 +678,10 @@ export class PlayDemo extends Scene
         if (fromArea)
         {
             // Pen: just below the entry used; maze: in the middle of the maze_spawn area.
-            const door = fromArea === 'pen' ? (this.penDoor ?? this.penEntries[0]) : (this.mazeSpawn ?? this.mazeEntry);
-            const out = fromArea === 'maze' && this.mazeSpawn
-                ? this.toScreenCoords(door.x + door.width / 2, door.y + door.height / 2)
+            const spawn = fromArea === 'pen' ? this.penSpawn : this.mazeSpawn;
+            const door = fromArea === 'pen' ? (this.penDoor ?? this.penEntries[0]) : this.mazeEntry;
+            const out = spawn
+                ? this.toScreenCoords(spawn.x + spawn.width / 2, spawn.y + spawn.height / 2)
                 : this.toScreenCoords(door.x + door.width / 2, door.y + door.height + (fromArea === 'pen' ? 12 : 20));
             this.player.setPosition(out.x, out.y - FOOT_OFFSET);
         }
