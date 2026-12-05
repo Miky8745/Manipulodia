@@ -7,7 +7,6 @@ import { CHARACTERS, CharacterId } from './characters';
 import { currentNick } from './session';
 import { routePath, withBase } from './basePath';
 import { WelcomeBackButton } from './WelcomeBackButton';
-import { NAVOD_SEEN_KEY } from './NavodPage';
 
 function PostavaPage()
 {
@@ -19,9 +18,8 @@ function PostavaPage()
     const doHry = () => {
         const params = new URLSearchParams({ postava });
         if (prezdivka) params.set('prezdivka', prezdivka);
-        // The first time ever: a short manual with a practice room before the game itself.
-        const firstTime = localStorage.getItem(NAVOD_SEEN_KEY) !== '1';
-        window.location.href = withBase(`/${firstTime ? 'navod' : 'play'}?${params.toString()}`);
+        // Always through the short manual first.
+        window.location.href = withBase('/navod?' + params.toString());
     };
 
     return (
