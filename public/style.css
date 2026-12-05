@@ -1906,9 +1906,11 @@ html.scroll-locked, html.scroll-locked body {
     user-select: none;
 }
 
-/* Narrator window: the whole group (window + the figure sticking out on the left) is centred on the screen,
-   and the "Vypravěč" name is written in #540D1B. */
+/* Narrator window: the whole group (window + the figure sticking out on the left) is centred on the screen. */
 .dialog-box.dialog-narrator-intro { transform: translate(calc(-50% + 65px), 24px); }
 .dialog-box.dialog-narrator-intro.is-active { transform: translate(calc(-50% + 65px), 0); }
+/* Name tab in the window's own colour, further left (drawn over the figure); text wraps clear of the figure with a gap. */
 .dialog-box.dialog-narrator .dialog-namebar,
-.dialog-box.dialog-narrator-intro .dialog-namebar { color: #540D1B; }
+.dialog-box.dialog-narrator-intro .dialog-namebar { background: #540D1B; color: #fff; border-color: #000; }
+.dialog-box.dialog-narrator-intro .dialog-namebar { left: 40px; z-index: 6; }
+.dialog-box.dialog-narrator-intro { padding-left: 118px; padding-right: 44px; text-align: left; }
