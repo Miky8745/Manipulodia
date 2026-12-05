@@ -1553,7 +1553,7 @@ body {
 .nv-map-img { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; will-change: transform; }
 .nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
 .nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-.nv-hint { margin: 10px 0 0; font-size: 24px; }
+.nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
 .nv-pad { display: none; align-self: center; gap: 8px; }
 @media (pointer: coarse) { .nv-pad { display: flex; } }
 .nv-pad-btn { min-width: 56px; touch-action: none; }
@@ -1609,7 +1609,7 @@ body {
 .nv-box-target { border-color: #4da6ff; background: rgba(77, 166, 255, 0.2); }
 .nv-box-dim { opacity: 0.35; }
 /* Centered without transform (the .ucitel-panel .button:active rule replaces transform and made the button jump away from the cursor) */
-.ucitel-panel .nv-click-btn { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; padding: 4px 6px; font-size: 14px; z-index: 5; background-color: #e53935; border-color: #ff8a80; color: #fff; }
+.ucitel-panel .nv-click-btn { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; padding: 8px 12px; font-size: 28px; z-index: 5; background-color: #e53935; border-color: #ff8a80; color: #fff; }
 .ucitel-panel .nv-click-btn:hover { background-color: #ff5247; border-color: #fff; color: #fff; }
 .ucitel-panel .nv-click-btn:active { transform: none; box-shadow: 2px 2px 0 #000; }
 .nv-task { color: #0ec3c9; }
