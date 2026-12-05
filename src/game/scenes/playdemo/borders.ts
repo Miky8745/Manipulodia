@@ -15,6 +15,12 @@ import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 import treeEntryText from '/src/bounding_boxes/tree_entry.txt?raw';
 import treeIndoorText from '/src/bounding_boxes/tree_indoor.txt?raw';
 import treeExitText from '/src/bounding_boxes/tree_exit.txt?raw';
+import penEntryText from '/src/bounding_boxes/pen_entry.txt?raw';
+import penIndoorText from '/src/bounding_boxes/pen_indoor.txt?raw';
+import penExitText from '/src/bounding_boxes/pen_exit.txt?raw';
+import mazeEntryText from '/src/bounding_boxes/maze_entry.txt?raw';
+import mazeIndoorText from '/src/bounding_boxes/maze_indoor.txt?raw';
+import mazeExitText from '/src/bounding_boxes/maze_exit.txt?raw';
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
 import classExitText from '/src/bounding_boxes/exit_classarea.txt?raw';
 import spawnText from '/src/bounding_boxes/spawn.txt?raw';
@@ -49,6 +55,12 @@ export interface SceneBorders
     treeEntry: BorderBox;
     treeIndoor: BorderBox[];
     treeExit: BorderBox[];
+    penEntry: BorderBox;
+    penIndoor: BorderBox[];
+    penExit: BorderBox[];
+    mazeEntry: BorderBox;
+    mazeIndoor: BorderBox[];
+    mazeExit: BorderBox[];
     spawn?: BorderBox;
     house1: BorderBox[];
     spaceEntres: BorderBox[];
@@ -73,6 +85,12 @@ export function loadSceneBorders (): SceneBorders
         treeEntry: parseBorders(treeEntryText)[0],
         treeIndoor: parseBorders(treeIndoorText),
         treeExit: parseBorders(treeExitText),
+        penEntry: parseBorders(penEntryText)[0],
+        penIndoor: parseBorders(penIndoorText),
+        penExit: parseBorders(penExitText),
+        mazeEntry: parseBorders(mazeEntryText)[0],
+        mazeIndoor: parseBorders(mazeIndoorText),
+        mazeExit: parseBorders(mazeExitText),
         spawn: parseBorders(spawnText)[0],
         house1: parseBorders(house1BordersText),
         spaceEntres: parseBorders(spaceEntresText),
