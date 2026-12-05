@@ -23,7 +23,21 @@ export function rememberedRole (): Role | null
 // A new game (restart with R, or a new player on the entry screen) starts from zero: all chats (Instagram, WhatsApp,
 // SMS), the hack lock, the Snapchat task and the notification counters are erased. Role, nickname and the teacher's
 // per-class game IDs survive.
-const KEEP_KEYS = [ROLE_KEY, NICK_KEY, 'manipulodia-hra-id-v1', 'manipulodia-trida', 'manipulodia-player-id', 'manipulodia-navod-v1'];
+const GENDER_KEY = 'manipulodia-pohlavi';
+const KEEP_KEYS = [ROLE_KEY, NICK_KEY, 'manipulodia-hra-id-v1', 'manipulodia-trida', 'manipulodia-player-id', 'manipulodia-navod-v1', GENDER_KEY];
+
+// Whether the player plays a girl ('f') or a boy ('m'), chosen on the character page. The AI chats (the old man,
+// the older boys, the internet) use it for the Czech -l / -la endings. null until the player has chosen.
+export type Gender = 'm' | 'f';
+export function playerGender (): Gender | null
+{
+    const v = localStorage.getItem(GENDER_KEY);
+    return v === 'm' || v === 'f' ? v : null;
+}
+export function setPlayerGender (gender: Gender)
+{
+    localStorage.setItem(GENDER_KEY, gender);
+}
 
 export function resetGameState ()
 {
@@ -40,7 +54,7 @@ export function restartPlatform ()
     const role = rememberedRole();
     const nick = localStorage.getItem(NICK_KEY) ?? '';
     // The student stays in the class: its code and player id survive, only the progress starts again from zero.
-    const kept = ['manipulodia-trida', 'manipulodia-player-id', 'manipulodia-navod-v1'].map(key => [key, localStorage.getItem(key)] as const);
+    const kept = ['manipulodia-trida', 'manipulodia-player-id', 'manipulodia-navod-v1', GENDER_KEY].map(key => [key, localStorage.getItem(key)] as const);
     localStorage.clear();
     sessionStorage.clear();
     for (const [key, value] of kept) if (value !== null) localStorage.setItem(key, value);
