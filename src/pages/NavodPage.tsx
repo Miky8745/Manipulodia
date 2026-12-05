@@ -227,7 +227,7 @@ function NavodPage ()
     };
 
     const doHry = () => {
-        try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); } catch { /* storage blocked */ }
+        try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); localStorage.setItem('manipulodia-chalet-pending', '1'); } catch { /* storage blocked */ }
         const q = new URLSearchParams({ postava: postava.id });
         if (prezdivka) q.set('prezdivka', prezdivka);
         window.location.href = withBase(`/play?${q.toString()}`);
