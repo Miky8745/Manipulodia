@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { EventBus } from '../game/EventBus';
 
 const DEADZONE = 0.15;
@@ -8,6 +8,8 @@ const DEADZONE = 0.15;
  * only when the pointer is coarse (CSS `@media (pointer: coarse)`). Emits
  * the same events PlayDemo's keyboard handling feeds into, so it works as
  * a drop-in alternative to WASD / Enter rather than a parallel input path.
+ * Hidden on the online-world (PC) screen and while a story dialog is open:
+ * there's nothing to walk around in either case.
  */
 export function TouchControls ()
 {
@@ -15,6 +17,19 @@ export function TouchControls ()
     const stickRef = useRef<HTMLDivElement | null>(null);
     const pointerId = useRef<number | null>(null);
     const center = useRef({ x: 0, y: 0 });
+    const [inOnlineWorld, setInOnlineWorld] = useState(false);
+    const [dialogOpen, setDialogOpen] = useState(false);
+
+    useEffect(() => {
+        const onOnlineWorldState = (value: boolean) => setInOnlineWorld(value);
+        const onDialogState = (state: { open: boolean }) => setDialogOpen(state.open);
+        EventBus.on('online-world-state', onOnlineWorldState);
+        EventBus.on('story-dialog-state', onDialogState);
+        return () => {
+            EventBus.off('online-world-state', onOnlineWorldState);
+            EventBus.off('story-dialog-state', onDialogState);
+        };
+    }, []);
 
     const setStick = (dx: number, dy: number) => {
         const stick = stickRef.current;
@@ -73,6 +88,20 @@ export function TouchControls ()
         setStick(0, 0);
         EventBus.emit('touch-move', { x: 0, y: 0 });
     };
+
+    const hidden = inOnlineWorld || dialogOpen;
+
+    // Unmounting mid-drag (a dialog popping open, say) would skip the pointer-up
+    // handler above and leave the player stuck walking in whatever direction the
+    // stick was last pointed.
+    useEffect(() => {
+        if (hidden && pointerId.current !== null) {
+            pointerId.current = null;
+            EventBus.emit('touch-move', { x: 0, y: 0 });
+        }
+    }, [hidden]);
+
+    if (hidden) return null;
 
     return (
         <div className="touch-controls">

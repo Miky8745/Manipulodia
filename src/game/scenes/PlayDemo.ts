@@ -24,7 +24,6 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
-import { SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
 import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
@@ -124,8 +123,6 @@ export class PlayDemo extends Scene
     private mazeStory!: MazeStory;
     // Pixels the player still walks by itself after entering the maze; the intro window opens when it reaches 0.
     private introWalkLeft = 0;
-    private sectionFlow = new SectionFlow(data => EventBus.emit(SECTION_NOTICE_EVENT, data));
-    private rampaZones: BorderBox[] = [];
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -161,6 +158,7 @@ export class PlayDemo extends Scene
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
+        this.load.audio('alza-sfx', withBase('/assets/sfx/alza.mp3'));
         this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
@@ -280,7 +278,6 @@ export class PlayDemo extends Scene
         this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.story.setRampaZones(sceneBorders.rampa);
-        this.rampaZones = sceneBorders.rampa;
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
         this.debugTool = new DebugBorderTool({
@@ -1152,19 +1149,7 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
-        const sceneKey: SceneKey = this.inOnlineWorld ? 'online' : this.area ?? (this.inTree ? 'tree' : this.inClass ? 'class' : this.inRoom ? 'room' : 'main');
-        const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
-        const busy = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.transitioning;
         this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
-        if (this.sectionFlow.update(sceneKey, busy, atPark))
-        {
-            // Section finished: after a moment the player is sent back out of the picture.
-            this.time.delayedCall(1600, () => {
-                if (this.transitioning) return;
-                if (this.inOnlineWorld) this.leaveOnlineWorld();
-                else if (this.inRoom) this.leaveRoom();
-            });
-        }
         this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
