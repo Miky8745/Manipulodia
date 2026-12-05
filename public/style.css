@@ -1424,3 +1424,31 @@ body {
 .prehled-top .prehled-head { flex-direction: column; align-items: flex-start; }
 .prehled-top .trida-box { margin: 0; }
 .prehled-top .trida-qr { width: 220px; height: 220px; }
+
+/* Backlit "← Zpět" button in the top-left corner of the window (panel) of /ucitel, /zaci and /verejnost. */
+.welcome-back-button {
+    align-self: flex-start;
+    margin-bottom: 4px;
+    padding: 10px 14px;
+    font-family: "Press Start 2P", monospace;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: #e8fbff;
+    text-decoration: none;
+    background: rgba(8, 36, 56, 0.85);
+    border: 2px solid #7fd8ff;
+    box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55), 3px 3px 0 #2f9bc9;
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+    image-rendering: pixelated;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.welcome-back-button:hover {
+    background: rgba(24, 90, 130, 0.95);
+    box-shadow: 0 0 20px 6px rgba(127, 216, 255, 0.9), 3px 3px 0 #2f9bc9;
+}
+.welcome-back-button:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55);
+}

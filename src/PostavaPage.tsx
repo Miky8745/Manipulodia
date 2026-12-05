@@ -5,11 +5,14 @@ import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { CHARACTERS, CharacterId } from './characters';
 import { currentNick } from './session';
-import { withBase } from './basePath';
+import { routePath, withBase } from './basePath';
+import { WelcomeBackButton } from './WelcomeBackButton';
 
 function PostavaPage()
 {
     const prezdivka = currentNick();
+    // /zaci/postava and /verejnost/postava are reached from the nickname page of the same role.
+    const back = routePath().startsWith('/zaci') ? '/zaci' : '/verejnost';
     const [postava, setPostava] = useState<CharacterId>(CHARACTERS[0].id);
 
     const doHry = () => {
@@ -21,6 +24,7 @@ function PostavaPage()
     return (
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel postava-panel">
+                <WelcomeBackButton to={back} />
                 <h1 className="ucitel-title">Vyber postavu</h1>
 
                 <div className="postava-list">
