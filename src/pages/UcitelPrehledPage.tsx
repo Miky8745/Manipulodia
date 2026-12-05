@@ -7,6 +7,7 @@ import { apiFetch } from '../lib/apiFetch';
 import { generateTridaId } from '../lib/trida';
 import { reviewStudent } from '../ai/review';
 import { certificateFilename, downloadCertificates, type CertificateInput } from '../lib/certificate';
+import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, type WorksheetFormat, type WorksheetLevel } from '../lib/worksheet';
 import TridaQr from '../components/TridaQr';
 
 interface Player
@@ -147,6 +148,30 @@ function UcitelPrehledPage()
         }
     };
 
+    // Worksheet written by the AI for the chosen age group, saved in the chosen format.
+    // Menu: first the version (lighter / harder), then the format.
+    const [nabidka, setNabidka] = useState(false);
+    const [verze, setVerze] = useState<WorksheetLevel | null>(null);
+    const [generuji, setGeneruji] = useState(false);
+    const zavritNabidku = () => { setNabidka(false); setVerze(null); };
+    const pracovniList = async (level: WorksheetLevel, format: WorksheetFormat) => {
+        zavritNabidku();
+        setGeneruji(true);
+        try
+        {
+            const list = await generateWorksheet(kategorie, level);
+            await downloadWorksheet(list, skola, level, format);
+        }
+        catch
+        {
+            window.alert('Pracovní list se nepodařilo vytvořit. Zkus to prosím znovu.');
+        }
+        finally
+        {
+            setGeneruji(false);
+        }
+    };
+
     const zobrazeni = useMemo(() => {
         const q = hledat.trim().toLowerCase();
         const list = players.filter(p => !q || p.name.toLowerCase().includes(q));
@@ -199,6 +224,36 @@ function UcitelPrehledPage()
                     <button type="button" className="button" onClick={stahnoutDiplomy} disabled={players.length === 0 || diplomy !== null}>
                         {diplomy ? `Píšu diplomy ${diplomy}` : 'Stáhnout diplomy (PDF)'}
                     </button>
+                    <div className="prehled-menu">
+                        <button type="button" className="button" onClick={() => (nabidka ? zavritNabidku() : setNabidka(true))} disabled={generuji}>
+                            {generuji ? 'Píšu pracovní list…' : 'Pracovní list'}
+                        </button>
+                        {nabidka && (
+                            <>
+                                <div className="prehled-menu-backdrop" onClick={zavritNabidku} />
+                                <div className="prehled-menu-list">
+                                    {verze === null ? (
+                                        <>
+                                            <div className="prehled-menu-title">Vyber verzi:</div>
+                                            {WORKSHEET_LEVELS.map(l => (
+                                                <button key={l.id} type="button" className="button" onClick={() => setVerze(l.id)}>
+                                                    {l.label}<small className="prehled-menu-hint">{l.hint}</small>
+                                                </button>
+                                            ))}
+                                        </>
+                                    ) : (
+                                        <>
+                                            <div className="prehled-menu-title">{WORKSHEET_LEVELS.find(l => l.id === verze)?.label} – stáhnout jako:</div>
+                                            {WORKSHEET_FORMATS.map(f => (
+                                                <button key={f.id} type="button" className="button" onClick={() => pracovniList(verze, f.id)}>{f.label}</button>
+                                            ))}
+                                            <button type="button" className="button" onClick={() => setVerze(null)}>← Zpět</button>
+                                        </>
+                                    )}
+                                </div>
+                            </>
+                        )}
+                    </div>
                     <button type="button" className="button" onClick={resetovat}>Resetovat</button>
                     <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
                 </div>
@@ -238,8 +293,8 @@ function UcitelPrehledPage()
                                         />
                                     </div>
                                 </td>
-                                <td className="prehled-num">{p.completedTasks} z {total}</td>
-                                <td className="prehled-num">{p.score} z {p.maxScore ?? 0}</td>
+                                <td className="prehled-num">{p.completedTasks} / {total}</td>
+                                <td className="prehled-num">{p.score} / {p.maxScore ?? 0}</td>
                                 <td>{formatSeen(p.lastSeen)}</td>
                                 <td>
                                     <button

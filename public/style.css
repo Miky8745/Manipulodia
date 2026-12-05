@@ -1601,3 +1601,13 @@ body {
 .prehled .prehled-remove + .prehled-remove { margin-left: 12px; }
 .prehled .prehled-remove, .prehled .trida-max-btn { margin: 0; padding: 0 16px; font-size: 22px; }
 .prehled .trida-max-btn { margin-top: 8px; }
+
+/* Worksheet: the button opens a list of formats */
+.prehled-menu { position: relative; }
+.prehled-menu-backdrop { position: fixed; inset: 0; z-index: 10; }
+.prehled-menu-list { position: absolute; top: calc(100% + 10px); left: 0; z-index: 11; display: flex; flex-direction: column; gap: 10px; padding: 12px;
+    background: var(--px-bg); border: 3px solid var(--px-accent); box-shadow: 6px 6px 0 #000; }
+.prehled-menu-title { font-size: 20px; color: #b8bdd6; }
+.prehled-menu-list .button { width: 100%; text-align: left; }
+.prehled-menu-hint { display: block; margin-top: 4px; font-size: 16px; color: #b8bdd6; }
+.prehled .prehled-menu-list .button { height: auto; min-height: 46px; padding: 8px 16px; white-space: normal; }

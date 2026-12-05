@@ -2,12 +2,12 @@
 // and embedded as one JPEG in a minimal single-page A4 PDF, which needs no PDF library.
 import type { CertificateReview, SectionResult } from '../ai/review';
 
-const W = 1240; // A4 at 150 dpi
-const H = 1754;
+export const W = 1240; // A4 at 150 dpi
+export const H = 1754;
 const INK = '#14182b';
 const ACCENT = '#0a8f94';
 
-function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[]
+export function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[]
 {
     const lines: string[] = [];
     let line = '';
@@ -97,7 +97,7 @@ function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sect
     return canvas;
 }
 
-function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
+export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
 {
     const enc = new TextEncoder();
     const parts: Uint8Array[] = [];
@@ -147,14 +147,14 @@ export interface CertificateInput
     review: CertificateReview;
 }
 
-function jpegOf (canvas: HTMLCanvasElement): Uint8Array
+export function jpegOf (canvas: HTMLCanvasElement): Uint8Array
 {
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
     const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
     return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
-function saveBlob (blob: Blob, filename: string)
+export function saveBlob (blob: Blob, filename: string)
 {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
