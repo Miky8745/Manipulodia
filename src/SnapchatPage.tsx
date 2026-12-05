@@ -5,6 +5,7 @@ import { playerCharacter } from './apps/player';
 import { addressPrefix } from './ai/nick';
 import { PersonAvatar } from './apps/PersonAvatar';
 import { withBase } from './basePath';
+import { reportTask } from './ai/progress';
 import './snapchat/snapchat.css';
 
 const DONE_KEY = 'snap-done-v1';
@@ -24,6 +25,7 @@ export default function SnapchatPage ()
     {
         const next = { ...done, [c.id]: Math.max(points, done[c.id] ?? 0) };
         setDone(next);
+        reportTask(c.id === 'marek' ? 'snap-marek' : 'snap-eliska', points);
         try { localStorage.setItem(DONE_KEY, JSON.stringify(next)); } catch { /* storage blocked */ }
     };
 

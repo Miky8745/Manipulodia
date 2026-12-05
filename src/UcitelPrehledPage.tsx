@@ -4,6 +4,8 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useEffect, useState } from 'react';
 import { apiFetch } from './apiFetch';
+import { normalizeTrida } from './trida';
+import TridaQr from './TridaQr';
 
 interface Player
 {
@@ -31,6 +33,7 @@ function UcitelPrehledPage()
     const params = new URLSearchParams(window.location.search);
     const skola = params.get('skola') ?? '';
     const kategorie = params.get('kategorie') ?? '';
+    const trida = normalizeTrida(params.get('trida') ?? '');
 
     const [players, setPlayers] = useState<Player[]>([]);
     const [total, setTotal] = useState(10);
@@ -42,7 +45,7 @@ function UcitelPrehledPage()
         const load = async () => {
             try
             {
-                const query = new URLSearchParams({ skola, kategorie });
+                const query = new URLSearchParams({ skola, kategorie, trida });
                 const res = await apiFetch(`/api/players?${query.toString()}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
@@ -63,14 +66,17 @@ function UcitelPrehledPage()
             alive = false;
             clearInterval(timer);
         };
-    }, [skola, kategorie]);
+    }, [skola, kategorie, trida]);
 
     return (
         <div id="app" className="prehled-bg">
             <div className="prehled">
+                <div className="prehled-top">
                 <div className="prehled-head">
                     <h1>Přehled hráčů</h1>
                     <span className="prehled-meta">{skola} · kategorie {kategorie}</span>
+                </div>
+                {trida && <TridaQr trida={trida} />}
                 </div>
 
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
