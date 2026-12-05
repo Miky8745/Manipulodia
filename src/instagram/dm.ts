@@ -142,7 +142,7 @@ function playerTexts (user: DmUser, extra: Msg[]): string[]
 
 // The whole conversation with one persona over Instagram, WhatsApp and SMS as text for the referee (judge.ts).
 // `current` is the thread being written right now (its stored copy may not be saved yet).
-function contactTranscript (user: DmUser, current: { channel: Channel; msgs: Msg[] })
+function contactTranscript (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
 {
     const lines: string[] = [];
     let player = 0;
@@ -152,7 +152,7 @@ function contactTranscript (user: DmUser, current: { channel: Channel; msgs: Msg
     });
     for (const channel of ['ig', 'wa'] as Channel[])
     {
-        if (channel === current.channel) { add(MEDIUM_NAMES[channel], current.msgs); continue; }
+        if (current && channel === current.channel) { add(MEDIUM_NAMES[channel], current.msgs); continue; }
         try
         {
             const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS[channel]) ?? 'null') as Store | null;
@@ -394,6 +394,14 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
 // Eliška's task on Instagram is rated: she now lures the player over to WhatsApp (a message in the chat, then the first
 // WhatsApp message with a notice that opens that thread; see deliverProactive / writeFirstWhatsAppMessage).
 const LURE_FALLBACK = 'Píše se mi tady strašně špatně 😅 napiš mi radši na WhatsApp, tam mám víc klidu a můžeme si v pohodě popovídat!';
+// After a reply (Instagram, WhatsApp or SMS): the referee rates the conversation once it has a clear outcome (judge.ts).
+// Eliška's rating is followed by her luring the player to WhatsApp.
+export function rateContact (user: DmUser, player: Gender, current?: { channel: Channel; msgs: Msg[] })
+{
+    const t = contactTranscript(user, current);
+    void judgeContact(user.id, user.name, t.text, t.player, user.id === 'eliska' ? () => { void lureToWhatsApp(user, player); } : undefined);
+}
+
 export async function lureToWhatsApp (user: DmUser, player: Gender)
 {
     const history = load(player, 'ig')[user.id].msgs;
@@ -497,8 +505,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                 }
 
                 // Rate how the player handles this contact once the encounter has a clear outcome (see judge.ts).
-                const t = contactTranscript(user, { channel, msgs: [...history, { from: 'them', text: visible }] });
-                void judgeContact(user.id, user.name, t.text, t.player, user.id === 'eliska' ? () => { void lureToWhatsApp(user, player); } : undefined);
+                rateContact(user, player, { channel, msgs: [...history, { from: 'them', text: visible }] });
             }
         }
         catch (err)

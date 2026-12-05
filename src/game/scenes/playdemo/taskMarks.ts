@@ -1,95 +1,10 @@
-import { Scene } from 'phaser';
 import { isTaskDone, miniDone } from '../progressBridge';
 
-// Levitating red "!" at the entrance of every mini-game / scene with a task. It disappears once the task is done.
+// Scene names used by the section pop-ups.
 export type SceneKey = 'main' | 'room' | 'class' | 'tree' | 'pen' | 'maze' | 'online';
-
-interface Mark
-{
-    scene: SceneKey;
-    // position in pixels of that scene's picture (the spot the "!" floats above)
-    x: number;
-    y: number;
-    done: () => boolean;
-}
 
 const snapDone = () => isTaskDone('snap-eliska') && isTaskDone('snap-marek');
 const internetDone = () => isTaskDone('ig-eliska') && isTaskDone('ig-soutez') && isTaskDone('ig-marek');
-
-const MARKS: Mark[] = [
-    { scene: 'main', x: 376, y: 286, done: () => isTaskDone('trida') },     // the school (two older boys)
-    { scene: 'main', x: 1347, y: 195, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
-    { scene: 'main', x: 254, y: 972, done: snapDone },                      // the house (Snapchat contacts)
-    { scene: 'main', x: 1217, y: 590, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
-    { scene: 'main', x: 612, y: 878, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
-    { scene: 'main', x: 621, y: 650, done: () => miniDone('babka') },       // ... and the upper entrance
-    { scene: 'room', x: 450, y: 898, done: snapDone },
-    { scene: 'room', x: 610, y: 238, done: internetDone },                   // the computer (internet)
-    { scene: 'online', x: 632, y: 170, done: internetDone },                 // the Instagram tile in the internet                      // by the bed in the house
-    { scene: 'class', x: 1495, y: 1085, done: () => isTaskDone('trida') },  // the lunch box in the classroom
-    { scene: 'tree', x: 428, y: 388, done: () => miniDone('mamka') },       // the mum
-    { scene: 'maze', x: 1442, y: 30, done: () => miniDone('lavicka') },      // the bench in the maze
-    { scene: 'pen', x: 1350, y: 318, done: () => miniDone('babka') }        // the hay
-];
-
-export class TaskMarks
-{
-    private items: { mark: Mark; box: Phaser.GameObjects.Container; hidden: boolean; removed: boolean }[] = [];
-    private lastCheck = 0;
-
-    constructor (private scene: Scene, private toScreen: (x: number, y: number) => { x: number; y: number }) {}
-
-    create ()
-    {
-        for (const mark of MARKS)
-        {
-            const label = this.scene.add.text(0, 0, '!', {
-                fontFamily: '"Arial Black", Impact, sans-serif',
-                fontSize: '18px',
-                fontStyle: 'bold',
-                color: '#e11d1d',
-                stroke: '#ffffff',
-                strokeThickness: 4
-            }).setOrigin(0.5, 1);
-            const box = this.scene.add.container(0, 0, [label]).setDepth(500).setVisible(false);
-            // Levitating: slow float up and down, with a small pulse.
-            this.scene.tweens.add({ targets: label, y: -4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
-            this.scene.tweens.add({ targets: label, scale: 1.1, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-            this.items.push({ mark, box, hidden: false, removed: false });
-        }
-    }
-
-    // Called every frame: positions follow the current picture, task state is re-read twice a second.
-    // While a task dialog is open (busy) the marks are hidden; once a task is solved its mark is deleted for good.
-    update (current: SceneKey, now: number, busy = false)
-    {
-        if (now - this.lastCheck > 500)
-        {
-            this.lastCheck = now;
-            for (const it of this.items) it.hidden = it.mark.done();
-        }
-        for (const it of this.items)
-        {
-            if (it.hidden && !it.removed)
-            {
-                it.removed = true;
-                this.scene.tweens.killTweensOf(it.box.list);
-                it.box.destroy();
-            }
-        }
-        for (const it of this.items)
-        {
-            if (it.removed) continue;
-            const show = it.mark.scene === current && !it.hidden && !busy;
-            it.box.setVisible(show);
-            if (show)
-            {
-                const p = this.toScreen(it.mark.x, it.mark.y);
-                it.box.setPosition(p.x, p.y);
-            }
-        }
-    }
-}
 
 // ---- Sections: a 3 s pop-up names the section when the player steps into it; when it is finished a "Sekce dokončena"
 // pop-up appears and the player is sent back out of the picture. ----

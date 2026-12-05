@@ -27,6 +27,8 @@ export default defineConfig({
     server: {
         host: true,
         port: PORT,
+        // Never silently move to another port (8081...): another port is another origin with an empty localStorage, i.e. all chats gone.
+        strictPort: true,
         proxy: {
             '/api': 'http://localhost:3001'
         }
