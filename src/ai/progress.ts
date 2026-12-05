@@ -5,6 +5,7 @@ import { apiFetch } from '../lib/apiFetch';
 import { PLAYER_ID_KEY, TRIDA_KEY } from '../lib/trida';
 import { withBase } from '../lib/basePath';
 import { CHARACTERS } from '../lib/characters';
+import { playerGender } from '../lib/session';
 
 const KEY = 'manipulodia-tasks-v2'; // { taskId: { points, max } }
 const NICK_KEY = 'manipulodia-prezdivka';
@@ -43,7 +44,7 @@ export async function syncProgress ()
         const tasks = load();
         const results = Object.values(tasks);
         const sections = TASK_ORDER.filter(id => tasks[id]).map(id => ({ id, title: TASK_TITLES[id], ...tasks[id] }));
-        const gender = CHARACTERS.find(c => c.id === localStorage.getItem('ig-postava'))?.gender ?? 'm';
+        const gender = playerGender() ?? CHARACTERS.find(c => c.id === localStorage.getItem('ig-postava'))?.gender ?? 'm';
         const body = JSON.stringify({
             gender,
             results: sections,
