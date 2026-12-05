@@ -1210,3 +1210,7 @@ body {
     transform: translate(3px, 3px);
 }
 
+
+/* /zaci and /verejnost: wider window so "Manipulodia - veřejnost" fits on one line (~19px per character). */
+.ucitel-panel.ucitel-panel-wide { width: 480px; max-width: calc(100vw - 32px); }
+.ucitel-panel-wide .ucitel-title { white-space: nowrap; }

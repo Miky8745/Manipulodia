@@ -31,3 +31,17 @@ export function restartPlatform ()
     const q = nick ? `?${new URLSearchParams({ prezdivka: nick }).toString()}` : '';
     window.location.href = `/${role}/postava${q}`;
 }
+
+// The nickname travels in the URL (?prezdivka=) only between the entry screens and /play. Every other page
+// (/instagram, /snapchat, the apps, the scam-link page) links back to /play without it, so it is also kept in
+// localStorage: pages store it when the URL has one, and read it back when it doesn't.
+export function storeNickFromUrl ()
+{
+    const nick = new URLSearchParams(window.location.search).get('prezdivka');
+    if (nick) localStorage.setItem(NICK_KEY, nick);
+}
+
+export function currentNick (): string
+{
+    return new URLSearchParams(window.location.search).get('prezdivka') ?? localStorage.getItem(NICK_KEY) ?? '';
+}

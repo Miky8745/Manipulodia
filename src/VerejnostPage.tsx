@@ -25,8 +25,8 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
 
     return (
         <div id="app" className="ucitel-bg">
-            <div className="ucitel-panel">
-                <h1 className="ucitel-title">Manipulodia</h1>
+            <div className="ucitel-panel ucitel-panel-wide">
+                <h1 className="ucitel-title">Manipulodia - {basePath === '/zaci' ? 'žáci' : 'veřejnost'}</h1>
 
                 <label className="ucitel-label" htmlFor="verejnost-prezdivka">Přezdívka</label>
                 <input
@@ -48,7 +48,7 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
 
                 <button type="button" className="button ucitel-start" onClick={start}>
-                    Start
+                    Pokračovat
                 </button>
             </div>
         </div>
