@@ -6,17 +6,20 @@
 // with its own HTML error page: 404 for GET (no matching file) or 405 for
 // POST/PATCH (method rejected before the path is even looked up); in any
 // other context a dead backend simply throws. All of these fall back to the
-// deployed backend. Every real route (success or error) answers JSON, so
-// that - rather than status code or body length - is what tells a genuine
-// backend response apart from a static host's error page.
+// deployed backend. Every real route answers either JSON (success/error on
+// most routes) or, for /api/chat's streamed completion, text/event-stream -
+// that content-type check, rather than status code or body length, is what
+// tells a genuine backend response apart from a static host's error page.
 const REMOTE_API_BASE = 'https://manipulodia.onrender.com';
+const REAL_BACKEND_CONTENT_TYPES = ['application/json', 'text/event-stream'];
 
 export async function apiFetch (path: string, init?: RequestInit): Promise<Response>
 {
     try
     {
         const response = await fetch(path, init);
-        if (response.headers.get('content-type')?.includes('application/json')) return response;
+        const contentType = response.headers.get('content-type') ?? '';
+        if (REAL_BACKEND_CONTENT_TYPES.some(type => contentType.includes(type))) return response;
     }
     catch { /* local backend unreachable, fall through to remote */ }
 
