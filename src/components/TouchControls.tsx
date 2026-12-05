@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { EventBus } from './game/EventBus';
+import { EventBus } from '../game/EventBus';
 
 const DEADZONE = 0.15;
 

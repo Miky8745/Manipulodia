@@ -3,12 +3,12 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useCallback, useState } from 'react';
-import { rememberRole, resetGameState } from './session';
-import { withBase } from './basePath';
-import { apiFetch } from './apiFetch';
-import { normalizeTrida, TRIDA_KEY, PLAYER_ID_KEY } from './trida';
-import TridaScanner, { canScanQr } from './TridaScanner';
-import { WelcomeBackButton } from './WelcomeBackButton';
+import { rememberRole, resetGameState } from '../lib/session';
+import { withBase } from '../lib/basePath';
+import { apiFetch } from '../lib/apiFetch';
+import { normalizeTrida, TRIDA_KEY, PLAYER_ID_KEY } from '../lib/trida';
+import TridaScanner, { canScanQr } from '../components/TridaScanner';
+import { WelcomeBackButton } from '../components/buttons/WelcomeBackButton';
 
 function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
 {

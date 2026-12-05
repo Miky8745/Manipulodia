@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
-import backdropUrl from './sprites/environments/internet.jpg';
-import robotSheetUrl from './sprites/characters/robot.png';
+import backdropUrl from '../sprites/environments/internet.jpg';
+import robotSheetUrl from '../sprites/characters/robot.png';
 
 interface DialogChoice
 {

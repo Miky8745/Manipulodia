@@ -3,9 +3,9 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useEffect, useRef, useState } from 'react';
-import { CHARACTERS, isCharacterId } from './characters';
-import { currentNick } from './session';
-import { withBase } from './basePath';
+import { CHARACTERS, isCharacterId } from '../lib/characters';
+import { currentNick } from '../lib/session';
+import { withBase } from '../lib/basePath';
 
 export const NAVOD_SEEN_KEY = 'manipulodia-navod-v1';
 

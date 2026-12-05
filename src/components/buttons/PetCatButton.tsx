@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { EventBus } from './game/EventBus';
+import { EventBus } from '../../game/EventBus';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
 

@@ -1,17 +1,17 @@
-import tadeasSheetUrl from './sprites/characters/tadeas.png';
-import zenaSheetUrl from './sprites/characters/tadeas-zena.png';
-import alzakSheetUrl from './sprites/characters/alzak.png';
-import lukasSheetUrl from './sprites/characters/lukas.png';
-import mikulasSheetUrl from './sprites/characters/mikulas.png';
-import ondraSheetUrl from './sprites/characters/ondra.png';
-import prusaSheetUrl from './sprites/characters/prusa.png';
-import robotSheetUrl from './sprites/characters/robot.png';
-import stepanSheetUrl from './sprites/characters/stepan.png';
-import tomasSheetUrl from './sprites/characters/tomas.png';
-import juliSheetUrl from './sprites/characters/juli.png';
-import ludaSheetUrl from './sprites/characters/luda.png';
-import nicolSheetUrl from './sprites/characters/nicol.png';
-import nikolaSheetUrl from './sprites/characters/nikola.png';
+import tadeasSheetUrl from '../sprites/characters/tadeas.png';
+import zenaSheetUrl from '../sprites/characters/tadeas-zena.png';
+import alzakSheetUrl from '../sprites/characters/alzak.png';
+import lukasSheetUrl from '../sprites/characters/lukas.png';
+import mikulasSheetUrl from '../sprites/characters/mikulas.png';
+import ondraSheetUrl from '../sprites/characters/ondra.png';
+import prusaSheetUrl from '../sprites/characters/prusa.png';
+import robotSheetUrl from '../sprites/characters/robot.png';
+import stepanSheetUrl from '../sprites/characters/stepan.png';
+import tomasSheetUrl from '../sprites/characters/tomas.png';
+import juliSheetUrl from '../sprites/characters/juli.png';
+import ludaSheetUrl from '../sprites/characters/luda.png';
+import nicolSheetUrl from '../sprites/characters/nicol.png';
+import nikolaSheetUrl from '../sprites/characters/nikola.png';
 
 export type CharacterId = 'tadeas' | 'zena' | 'alzak' | 'lukas' | 'mikulas' | 'ondra' | 'prusa' | 'robot' | 'stepan' | 'tomas' | 'juli' | 'luda' | 'nicol' | 'nikola';
 

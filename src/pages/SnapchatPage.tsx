@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { CASES, TOOLS, allFindings, evaluate, type Case, type Tool } from './snapchat/cases';
-import { mediaUrl, fallbackGradient, creditFor } from './instagram/media';
-import { playerCharacter } from './apps/player';
-import { addressPrefix } from './ai/nick';
-import { PersonAvatar } from './apps/PersonAvatar';
-import { withBase } from './basePath';
-import { reportTask } from './ai/progress';
-import './snapchat/snapchat.css';
+import { CASES, TOOLS, allFindings, evaluate, type Case, type Tool } from '../snapchat/cases';
+import { mediaUrl, fallbackGradient, creditFor } from '../instagram/media';
+import { playerCharacter } from '../apps/player';
+import { addressPrefix } from '../ai/nick';
+import { PersonAvatar } from '../apps/PersonAvatar';
+import { withBase } from '../lib/basePath';
+import { reportTask } from '../ai/progress';
+import '../snapchat/snapchat.css';
 
 const DONE_KEY = 'snap-done-v1';
 const loadDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '{}'); } catch { return {}; } };

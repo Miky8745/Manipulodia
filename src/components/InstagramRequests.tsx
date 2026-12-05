@@ -1,4 +1,4 @@
-import { DM_USERS } from './instagram/dm';
+import { DM_USERS } from '../instagram/dm';
 import { DmAvatar } from './InstagramMessages';
 
 // The two chat users who sent the player a follow request (the contest account is not a person, so it does not).

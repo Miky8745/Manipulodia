@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { setHacked } from './hack';
-import { addressPrefix } from './ai/nick';
-import { playerCharacter } from './apps/player';
-import { withBase } from './basePath';
-import { reportTask } from './ai/progress';
+import { setHacked } from '../lib/hack';
+import { addressPrefix } from '../ai/nick';
+import { playerCharacter } from '../apps/player';
+import { withBase } from '../lib/basePath';
+import { reportTask } from '../ai/progress';
 import './link.css';
 
 // The page a "prize" link from an SMS leads to: shown in a fake browser window, it says the device was hacked and then

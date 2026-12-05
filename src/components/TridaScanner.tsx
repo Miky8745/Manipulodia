@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { tridaFromScanned } from './trida';
+import { tridaFromScanned } from '../lib/trida';
 
 interface BarcodeDetectorLike { detect (source: HTMLVideoElement): Promise<{ rawValue: string }[]> }
 declare const BarcodeDetector: (new (opts: { formats: string[] }) => BarcodeDetectorLike) | undefined;

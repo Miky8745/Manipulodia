@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { IRefPhaserGame, PhaserGame } from './PhaserGame';
-import { ChatPanel } from './ChatPanel';
+import { IRefPhaserGame, PhaserGame } from './components/PhaserGame';
+import { ChatPanel } from './components/ChatPanel';
 import * as Phaser from 'phaser';
 
 function App()

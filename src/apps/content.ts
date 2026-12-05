@@ -1,6 +1,6 @@
 import posts from '../instagram/posts.json';
 import { DM_USERS, type Kind } from '../instagram/dm';
-import { CHARACTERS } from '../characters';
+import { CHARACTERS } from '../lib/characters';
 import { KINDS, mediaUrl } from '../instagram/media';
 
 // One account of the game: the ten avatars (posts.json) and the new accounts (dm-users.json).

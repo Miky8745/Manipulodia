@@ -1,6 +1,6 @@
 // Certificate as a downloadable PDF. The page is drawn on a canvas (so Czech letters work with any system font)
 // and embedded as one JPEG in a minimal single-page A4 PDF, which needs no PDF library.
-import type { CertificateReview, SectionResult } from './ai/review';
+import type { CertificateReview, SectionResult } from '../ai/review';
 
 const W = 1240; // A4 at 150 dpi
 const H = 1754;

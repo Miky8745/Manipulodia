@@ -3,10 +3,10 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
-import { CHARACTERS, CharacterId } from './characters';
-import { currentNick } from './session';
-import { routePath, withBase } from './basePath';
-import { WelcomeBackButton } from './WelcomeBackButton';
+import { CHARACTERS, CharacterId } from '../lib/characters';
+import { currentNick } from '../lib/session';
+import { routePath, withBase } from '../lib/basePath';
+import { WelcomeBackButton } from '../components/buttons/WelcomeBackButton';
 import { NAVOD_SEEN_KEY } from './NavodPage';
 
 function PostavaPage()

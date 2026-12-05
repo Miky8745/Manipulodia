@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { joinUrl, qrDataUrl } from './trida';
+import { joinUrl, qrDataUrl } from '../lib/trida';
 
 // Small QR + code; the button (or a click on the QR) shows it maximised over the whole screen for the projector.
 function TridaQr ({ trida }: { trida: string })

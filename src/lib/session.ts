@@ -1,7 +1,7 @@
 // Remembers who is playing (žák / veřejnost) so a platform restart can return to
 // the character picker of the right role.
 import { withBase } from './basePath';
-import { syncProgress } from './ai/progress';
+import { syncProgress } from '../ai/progress';
 
 export type Role = 'zaci' | 'verejnost';
 

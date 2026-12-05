@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { EventBus } from './game/EventBus';
-import { CHARACTERS, isCharacterId } from './characters';
+import { EventBus } from '../game/EventBus';
+import { CHARACTERS, isCharacterId } from '../lib/characters';
 import { VirtualKeyboard } from './VirtualKeyboard';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';

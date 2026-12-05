@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { useTypeToFocus } from './apps/useTypeToFocus';
-import { DM_USERS, type DmUser, type useDmThreads } from './instagram/dm';
+import { useTypeToFocus } from '../apps/useTypeToFocus';
+import { DM_USERS, type DmUser, type useDmThreads } from '../instagram/dm';
 
 export function DmAvatar ({ user, size }: { user: DmUser; size: number })
 {

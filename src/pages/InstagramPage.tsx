@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
-import { CHARACTERS } from './characters';
-import posts from './instagram/posts.json';
-import { MessagesView } from './InstagramMessages';
-import { RequestsView, REQUEST_USERS } from './InstagramRequests';
-import { useDmThreads, type Kind } from './instagram/dm';
-import { creditFor, fallbackGradient, mediaUrl } from './instagram/media';
-import { playerCharacter } from './apps/player';
-import { NotificationBar } from './notify/NotificationBar';
-import { useIncomingMessages } from './notify/useIncomingMessages';
-import { withBase } from './basePath';
+import { CHARACTERS } from '../lib/characters';
+import posts from '../instagram/posts.json';
+import { MessagesView } from '../components/InstagramMessages';
+import { RequestsView, REQUEST_USERS } from '../components/InstagramRequests';
+import { useDmThreads, type Kind } from '../instagram/dm';
+import { creditFor, fallbackGradient, mediaUrl } from '../instagram/media';
+import { playerCharacter } from '../apps/player';
+import { NotificationBar } from '../notify/NotificationBar';
+import { useIncomingMessages } from '../notify/useIncomingMessages';
+import { withBase } from '../lib/basePath';
 import './InstagramPage.css';
 
 const fallback = fallbackGradient;

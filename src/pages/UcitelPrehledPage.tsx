@@ -3,11 +3,11 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { apiFetch } from './apiFetch';
-import { generateTridaId } from './trida';
-import { reviewStudent } from './ai/review';
-import { certificateFilename, downloadCertificates, type CertificateInput } from './certificate';
-import TridaQr from './TridaQr';
+import { apiFetch } from '../lib/apiFetch';
+import { generateTridaId } from '../lib/trida';
+import { reviewStudent } from '../ai/review';
+import { certificateFilename, downloadCertificates, type CertificateInput } from '../lib/certificate';
+import TridaQr from '../components/TridaQr';
 
 interface Player
 {

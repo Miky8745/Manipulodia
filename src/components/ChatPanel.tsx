@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import defaultSystemPrompt from './system_prompts/default.prompt?raw';
-import { apiFetch } from './apiFetch';
+import defaultSystemPrompt from '../system_prompts/default.prompt?raw';
+import { apiFetch } from '../lib/apiFetch';
 
 interface ChatMessage
 {
