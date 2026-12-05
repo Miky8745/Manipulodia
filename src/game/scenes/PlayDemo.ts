@@ -55,6 +55,7 @@ export class PlayDemo extends Scene
     private inRoom = false;
     private transitioning = false;
     private atComputer = false;
+    private atTreeEntry = false;
     private inOnlineWorld = false;
     private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
@@ -268,6 +269,15 @@ export class PlayDemo extends Scene
 
         EventBus.on('enter-online-world-request', onEnterOnlineWorldRequest);
         this.events.once('shutdown', () => EventBus.off('enter-online-world-request', onEnterOnlineWorldRequest));
+
+        // The "Jít do stromového domu" button (shown at the tree entry area) is what enters the tree house.
+        const onEnterTreeRequest = () =>
+        {
+            if (this.atTreeEntry && !this.inRoom && !this.transitioning) this.enterTree();
+        };
+
+        EventBus.on('enter-tree-request', onEnterTreeRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-tree-request', onEnterTreeRequest));
 
         const onLeaveOnlineWorldRequest = () =>
         {
@@ -784,9 +794,13 @@ export class PlayDemo extends Scene
         {
             this.enterClass();
         }
-        else if (!this.inRoom && this.treeEntry && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET))
+
+        const atTreeEntry = !this.inRoom && !this.transitioning && !!this.treeEntry
+            && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET);
+        if (atTreeEntry !== this.atTreeEntry)
         {
-            this.enterTree();
+            this.atTreeEntry = atTreeEntry;
+            EventBus.emit('tree-zone', atTreeEntry);
         }
 
         if (this.inTree)

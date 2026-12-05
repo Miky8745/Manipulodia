@@ -7,6 +7,7 @@ import { BedButton } from '../components/buttons/BedButton';
 import { OnlineWorldButton } from '../components/buttons/OnlineWorldButton';
 import { StoryDialogBox } from '../components/StoryDialogBox';
 import { PetCatButton } from '../components/buttons/PetCatButton';
+import { TreeHouseButton } from '../components/buttons/TreeHouseButton';
 import { NotificationBar } from '../notify/NotificationBar';
 import { GameCompleteModal } from '../components/GameCompleteModal';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
@@ -104,6 +105,7 @@ function PlayPage()
                 <OnlineWorldButton />
                 <StoryDialogBox />
                 <PetCatButton />
+                <TreeHouseButton />
                 <FullscreenButton />
                 <NotificationBar />
                 <GameCompleteModal />
