@@ -1,4 +1,5 @@
 import { Scene } from 'phaser';
+import { markMini } from '../progressBridge';
 import momSittingUrl from '/src/sprites/characters/mamka-sedi.png';
 import momIconUrl from '/src/sprites/characters/mamka-ikona.png';
 
@@ -142,6 +143,7 @@ export class MomChat
     {
         this.open = false;
         this.step = 4;
+        markMini('mamka');
         this.host.bus.emit('story-dialog-state', { open: false });
     }
 }
