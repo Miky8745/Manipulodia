@@ -116,29 +116,58 @@ const TOTAL_TASKS = 10;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 
-const sameRoom = (p, skola, kategorie) =>
+// Classes: every new game on the teacher side registers a fresh class; students join by its code.
+const classes = new Map(); // id -> { id, skola, kategorie, createdAt }
+const CLASS_ID_RE = /^[A-Z0-9]{4,12}$/;
+
+app.post('/api/classes', (req, res) => {
+    const { id, skola, kategorie } = req.body || {};
+    if (typeof id !== 'string' || !CLASS_ID_RE.test(id)) return res.status(400).json({ error: 'invalid class id' });
+    if (classes.has(id)) return res.status(409).json({ error: 'class already exists' });
+    const cls = {
+        id,
+        skola: typeof skola === 'string' ? skola.trim().slice(0, 100) : '',
+        kategorie: typeof kategorie === 'string' ? kategorie : '',
+        createdAt: Date.now()
+    };
+    classes.set(id, cls);
+    res.status(201).json(cls);
+});
+
+app.get('/api/classes/:id', (req, res) => {
+    const cls = classes.get(String(req.params.id).trim().toUpperCase());
+    if (!cls) return res.status(404).json({ error: 'class not found' });
+    res.json(cls);
+});
+
+const sameRoom = (p, skola, kategorie, trida) =>
+    (!trida || p.trida === trida) &&
     (!skola || p.skola.toLowerCase() === String(skola).trim().toLowerCase()) &&
     (!kategorie || p.kategorie === kategorie);
 
 app.get('/api/players', (req, res) => {
     const { skola, kategorie } = req.query;
+    const trida = typeof req.query.trida === 'string' ? req.query.trida.trim().toUpperCase() : '';
     res.json({
         totalTasks: TOTAL_TASKS,
-        players: [...players.values()].filter((p) => sameRoom(p, skola, kategorie))
+        players: [...players.values()].filter((p) => sameRoom(p, skola, kategorie, trida))
     });
 });
 
 app.post('/api/players', (req, res) => {
-    const { name, skola, kategorie } = req.body || {};
+    const { name, trida } = req.body || {};
     if (typeof name !== 'string' || name.trim() === '') {
         return res.status(400).json({ error: 'name is required' });
     }
+    const cls = typeof trida === 'string' ? classes.get(trida.trim().toUpperCase()) : null;
+    if (!cls) return res.status(404).json({ error: 'class not found' });
     const now = Date.now();
     const player = {
         id: String(nextPlayerId++),
         name: name.trim().slice(0, 50),
-        skola: typeof skola === 'string' ? skola.trim() : '',
-        kategorie: typeof kategorie === 'string' ? kategorie : '',
+        trida: cls.id,
+        skola: cls.skola,
+        kategorie: cls.kategorie,
         completedTasks: 0,
         score: 0,
         joinedAt: now,
