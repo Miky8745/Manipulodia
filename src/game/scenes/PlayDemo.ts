@@ -90,6 +90,12 @@ export class PlayDemo extends Scene
     private walkingPitchTarget = 1;
     private walkingPitchRetargetAt = 0;
 
+    // Jacking in/out of the internet: the same clip, played forwards going in and
+    // backwards (a separately-built reversed AudioBuffer - Web Audio has no real
+    // negative playbackRate) coming back out.
+    private moveToDigitalSound!: Phaser.Sound.BaseSound;
+    private moveToDigitalReverseSound!: Phaser.Sound.BaseSound;
+
     constructor ()
     {
         super('PlayDemo');
@@ -106,6 +112,7 @@ export class PlayDemo extends Scene
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
+        this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
     }
@@ -139,6 +146,9 @@ export class PlayDemo extends Scene
         this.applyCharacterScale();
 
         this.walkingSound = this.sound.add('walking-sfx', { loop: true, volume: 0.5 });
+
+        this.moveToDigitalSound = this.sound.add('move-to-digital');
+        this.moveToDigitalReverseSound = this.sound.add(this.buildReversedAudio('move-to-digital', 'move-to-digital-reverse'));
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
         if (sceneBorders.spawn)
@@ -347,6 +357,27 @@ export class PlayDemo extends Scene
         (this.walkingSound as Phaser.Sound.WebAudioSound).setRate(this.walkingPitch);
     }
 
+    // Builds a reversed copy of an already-loaded clip's AudioBuffer and registers it in the
+    // audio cache under a new key, so `this.sound.add(reverseKey)` plays it backwards - Web
+    // Audio's playbackRate doesn't support reliable reverse playback, so the samples themselves
+    // have to be flipped. Falls back to the forward key (HTML5 Audio has no buffer to flip).
+    private buildReversedAudio (sourceKey: string, reverseKey: string): string
+    {
+        const manager = this.sound as Phaser.Sound.WebAudioSoundManager;
+        const buffer: AudioBuffer | undefined = this.cache.audio.get(sourceKey);
+        if (!buffer || !manager.context) return sourceKey;
+
+        const reversed = manager.context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++)
+        {
+            const src = buffer.getChannelData(channel);
+            const dst = reversed.getChannelData(channel);
+            for (let i = 0; i < src.length; i++) dst[i] = src[src.length - 1 - i];
+        }
+        this.cache.audio.add(reverseKey, reversed);
+        return reverseKey;
+    }
+
     private characterLabel ()
     {
         // The player's own lines are labelled with the chosen nickname.
@@ -400,6 +431,8 @@ export class PlayDemo extends Scene
         this.cat.setVisible(false);
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
+
+        (zoomingIn ? this.moveToDigitalSound : this.moveToDigitalReverseSound).play();
 
         const cam = this.cameras.main;
         const cyan = 0x00ffe6;
