@@ -12,6 +12,9 @@ import npcStreetText from '../../../bounding_boxes/npc_street.txt?raw';
 import npcPathText from '../../../bounding_boxes/cesta_pro_noc.txt?raw';
 import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 
+import treeEntryText from '/src/bounding_boxes/tree_entry.txt?raw';
+import treeIndoorText from '/src/bounding_boxes/tree_indoor.txt?raw';
+import treeExitText from '/src/bounding_boxes/tree_exit.txt?raw';
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
 import classExitText from '/src/bounding_boxes/exit_classarea.txt?raw';
 import spawnText from '/src/bounding_boxes/spawn.txt?raw';
@@ -43,6 +46,9 @@ export interface SceneBorders
     classEntry: BorderBox;
     classIndoor: BorderBox[];
     classExit: BorderBox[];
+    treeEntry: BorderBox;
+    treeIndoor: BorderBox[];
+    treeExit: BorderBox[];
     spawn?: BorderBox;
     house1: BorderBox[];
     spaceEntres: BorderBox[];
@@ -64,6 +70,9 @@ export function loadSceneBorders (): SceneBorders
         classEntry: parseBorders(classEntryText)[0],
         classIndoor: parseBorders(classIndoorText),
         classExit: parseBorders(classExitText),
+        treeEntry: parseBorders(treeEntryText)[0],
+        treeIndoor: parseBorders(treeIndoorText),
+        treeExit: parseBorders(treeExitText),
         spawn: parseBorders(spawnText)[0],
         house1: parseBorders(house1BordersText),
         spaceEntres: parseBorders(spaceEntresText),
