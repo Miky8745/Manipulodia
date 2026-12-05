@@ -280,7 +280,7 @@ function UcitelPrehledPage()
                                     </div>
                                 </td>
                                 <td className="prehled-num">{p.completedTasks} / {total}</td>
-                                <td className="prehled-num">{p.score} / {p.maxScore ?? 0}</td>
+                                <td className="prehled-num">{p.score}</td>
                                 <td>{formatSeen(p.lastSeen)}</td>
                                 <td className="prehled-cert-col">
                                     {obhajil(p)

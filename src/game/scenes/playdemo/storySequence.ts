@@ -140,7 +140,7 @@ const byGender = (boy: string, girl: string) => (playerGender() === 'f' ? girl :
 const CLASS_EXPLANATION: ((nick: string) => string)[] = [
     n => `${n}kluci se k Pepovi nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když mu došly, začali tlačit - i přes tebe - a vyhrožovat, že ho vyloučí z party. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
     n => `${n}nebyla to Pepova vina ani tvoje. Nemusíš jim vyřizovat vzkazy ani platit za Pepu, i když ti kluci hrozí, že se s tebou přestanou bavit.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `A co Pepa? ${n ? n + ', ' : ''}celou dobu jen tiše sedí a neví, co se o něm mluví. Jako jeho kamarád mu nejvíc pomůžeš, když to nezůstane jen mezi vámi - svěř se dospělému, třeba učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
+    n => `A co Pepa? ${n}celou dobu jen tiše sedí a neví, co se o něm mluví. Jako jeho kamarád mu nejvíc pomůžeš, když to nezůstane jen mezi vámi - svěř se dospělému, třeba učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
 ];
 
 function isCzechText (text: string): boolean
