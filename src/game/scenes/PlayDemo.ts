@@ -970,7 +970,7 @@ export class PlayDemo extends Scene
         if (!target) { this.taskMarker?.setVisible(false); return; }
         if (!this.taskMarker)
         {
-            this.taskMarker = this.add.text(0, 0, '!', { fontFamily: '"Press Start 2P", monospace', fontSize: '44px', color: '#ff3b3b', stroke: '#000000', strokeThickness: 8 })
+            this.taskMarker = this.add.text(0, 0, '!', { fontFamily: '"Press Start 2P", monospace', fontSize: '44px', color: '#ffffff', backgroundColor: '#540D1B', padding: { x: 12, y: 8 }, stroke: '#000000', strokeThickness: 4 })
                 .setOrigin(0.5, 1).setDepth(500);
         }
         const p = this.toScreenCoords(target.x + target.width / 2, target.y);
