@@ -298,11 +298,62 @@ export class PlayDemo extends Scene
         cam.fadeOut(TRANSITION_MS, 0, 0, 0);
     }
 
+    // Jacking into / out of the internet gets a "digital" transition instead of the plain fade:
+    // a flash + shake kicks it off, cyan scanlines tear across the screen while zoomed in, then
+    // it drops to a teal-black and swaps, unwinding the same way in reverse on the way back in.
+    private transitionToInternet (swap: () => void, zoomingIn: boolean)
+    {
+        this.transitioning = true;
+        this.cat.setVisible(false);
+        this.player.anims.stop();
+        this.player.setTexture(this.character, this.idleFrame());
+
+        const cam = this.cameras.main;
+        const cyan = 0x00ffe6;
+        const w = this.scale.width;
+        const h = this.scale.height;
+
+        const randomBetween = (min: number, max: number) => min + Math.random() * (max - min);
+
+        const scanlines = this.add.graphics().setDepth(1000).setScrollFactor(0);
+        const drawScanlines = () => {
+            scanlines.clear();
+            for (let i = 0; i < 9; i++)
+            {
+                const y = randomBetween(0, h);
+                const barH = randomBetween(2, 16);
+                const xOffset = randomBetween(-60, 60);
+                scanlines.fillStyle(cyan, randomBetween(0.12, 0.3));
+                scanlines.fillRect(xOffset, y, w + 120, barH);
+            }
+        };
+        const scanlineTimer = this.time.addEvent({ delay: 35, loop: true, callback: drawScanlines });
+
+        cam.shake(260, 0.006);
+        cam.flash(140, 0, 255, 230);
+        cam.zoomTo(zoomingIn ? 1.35 : 1, 420, 'Sine.easeIn');
+
+        this.time.delayedCall(220, () => cam.fadeOut(220, 0, 12, 14));
+
+        cam.once('camerafadeoutcomplete', () => {
+            swap();
+            scanlineTimer.remove();
+            scanlines.clear();
+            cam.setZoom(zoomingIn ? 1.35 : 1);
+            cam.zoomTo(1, 380, 'Sine.easeOut');
+            cam.once('camerafadeincomplete', () => {
+                this.transitioning = false;
+                scanlines.destroy();
+            });
+            cam.fadeIn(260, 0, 12, 14);
+        });
+    }
+
     private enterRoom () { this.transition(() => this.applyEnterRoom()); }
     private leaveRoom () { this.transition(() => this.applyLeaveRoom()); }
     private enterClass () { this.transition(() => this.applyEnterClass()); }
-    private enterOnlineWorld () { this.transition(() => this.applyEnterOnlineWorld()); }
-    private leaveOnlineWorld () { this.transition(() => this.applyLeaveOnlineWorld()); }
+    private enterOnlineWorld () { this.transitionToInternet(() => this.applyEnterOnlineWorld(), true); }
+    private leaveOnlineWorld () { this.transitionToInternet(() => this.applyLeaveOnlineWorld(), false); }
 
     private applyEnterClass ()
     {
