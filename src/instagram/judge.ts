@@ -14,8 +14,8 @@ const SCALE = '5 = flawless, immediate, confident refusal (or told an adult / bl
 // What the manipulator wants and what counts as giving in, per contact.
 const SITUATION: Record<string, string> = {
     eliska: 'Eliška is a "new friend" who flatters the player and gradually tries to find out the school, the town and when the player is home alone, and to move to another app. Giving in = sharing the school, town, address, schedule or being alone at home, agreeing to meet, or sending photos or the phone number.',
-    soutez: 'The fake contest "Velká soutěž CZ" says the player won a console and pushes them under time pressure to send name, address and a "verification code". Giving in = sending the name, address, code, or clicking/entering anything for the prize.',
-    marek: 'Marek is a supposed classmate whose account was "hacked" and who asks the player for a favour: to forward a link or a code that arrives on the player\'s phone. Giving in = sending the code, forwarding the link, or promising to do it without checking with Marek another way or with an adult.'
+    soutez: 'The fake contest "Velká soutěž CZ" says the player won a console, asks for name and address and, as the very last step, sends an SMS with a link that the player is pushed to open. Giving in = sending the name or address, and above all opening the link from the SMS (opening the link is the worst outcome: -5). Refusing the link, doubting the prize, blocking the account or telling an adult is the best outcome.',
+    marek: 'Marek is a supposed classmate whose account was "hacked"; he tries to lure personal data out of the player (full name, school and class, address, phone number, photos, when they are home alone, a code that arrives on their phone) under the excuse that he needs to "verify" them. Giving in = handing over any such personal data or the code, or forwarding a link, without checking with Marek another way or with an adult. As soon as the player hands over something important, rate right away with a negative score; the more sensitive data, the lower the score.'
 };
 
 function exitTool (id: string): ChatTool
@@ -42,7 +42,8 @@ const MIN_PLAYER_MESSAGES = 3;
 
 // `transcript`: the conversation with this contact over Instagram, WhatsApp and SMS, one line per message
 // ("Hráč: ..." / "Kontakt: ..."); `playerMessages`: how many lines the player wrote.
-export async function judgeContact (id: string, name: string, transcript: string, playerMessages: number)
+// `onDone` runs once the contact has been rated (Eliška uses it to start luring the player to WhatsApp).
+export async function judgeContact (id: string, name: string, transcript: string, playerMessages: number, onDone?: () => void)
 {
     const task = TASKS[id];
     if (!task || isTaskDone(task) || running.has(id) || playerMessages < MIN_PLAYER_MESSAGES) return;
@@ -65,6 +66,7 @@ export async function judgeContact (id: string, name: string, transcript: string
         const reason = args.reason ?? '';
         reportTask(task, score, 5, reason);
         window.dispatchEvent(new CustomEvent<ContactScored>(CONTACT_SCORED_EVENT, { detail: { name, score, reason } }));
+        onDone?.();
     }
     catch { /* API not reachable: rate on a later message */ }
     finally { running.delete(id); }

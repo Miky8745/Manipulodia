@@ -5,6 +5,7 @@ import { notify } from '../notify/notice';
 import { requestReply, type ChatMessage } from '../ai/chatApi';
 import { nickInstruction } from '../ai/nick';
 import { judgeContact } from './judge';
+import { isTaskDone } from '../ai/progress';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -163,8 +164,13 @@ function contactTranscript (user: DmUser, current: { channel: Channel; msgs: Msg
     return { text: lines.join('\n'), player };
 }
 
+// Eliška stays on Instagram until her task is rated; only then she lures the player to WhatsApp (lureToWhatsApp).
+const staysOnInstagram = (user: DmUser, medium: Medium) => user.id === 'eliska' && medium === 'ig' && !isTaskDone('ig-eliska');
+const STAY_ON_IG = 'DŮLEŽITÉ: Teď se s uživatelem bavíš výhradně na Instagramu a tam zůstáváš. Nezmiňuj WhatsApp, SMS ani žádnou jinou aplikaci, nenavrhuj přechod jinam a nepiš žádnou značku [SMS: ...]. Kdyby uživatel chtěl přejít jinam, krátce uhni (třeba že se ti to píše dobře tady).';
+
 const buildSystem = (user: DmUser, player: Gender, medium: Medium, extra: Msg[] = []) =>
     `${RULES}
+${staysOnInstagram(user, medium) ? STAY_ON_IG : ''}
 
 ${genderRules(user.gender, player)}
 
@@ -285,6 +291,7 @@ export async function replyBySms (user: DmUser, player: Gender, thread: Sms[]): 
 // from a follow-up request. Each SMS is stored under the persona's name and pops up as an SMS notice.
 function deliverSms (user: DmUser, player: Gender, medium: Medium, reply: string, conversation: Msg[], quiet = false)
 {
+    if (staysOnInstagram(user, medium)) return;
     const markers = [...reply.matchAll(SMS_MARKER)];
     for (const match of markers) addSms(user.name, match[1], quiet);
 
@@ -344,6 +351,7 @@ const MENTIONS_WA = /whats\s?app/i;
 function moveToWhatsApp (user: DmUser, player: Gender, channel: Channel, playerText: string, visibleReply: string): boolean
 {
     if (channel !== 'ig' || !(MENTIONS_WA.test(playerText) || MENTIONS_WA.test(visibleReply))) return false;
+    if (staysOnInstagram(user, 'ig')) return false;
 
     void writeFirstWhatsAppMessage(user, player);
     return true;
@@ -381,6 +389,31 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
     unlockWhatsApp(user.id);
     window.dispatchEvent(new Event(DM_EVENT));
     notify({ app: 'whatsapp', title: user.name, text: first, thread: user.id });
+}
+
+// Eliška's task on Instagram is rated: she now lures the player over to WhatsApp (a message in the chat, then the first
+// WhatsApp message with a notice that opens that thread; see deliverProactive / writeFirstWhatsAppMessage).
+const LURE_FALLBACK = 'Píše se mi tady strašně špatně 😅 napiš mi radši na WhatsApp, tam mám víc klidu a můžeme si v pohodě popovídat!';
+export async function lureToWhatsApp (user: DmUser, player: Gender)
+{
+    const history = load(player, 'ig')[user.id].msgs;
+    const messages: ApiMessage[] = [
+        { role: 'system', content: buildSystem(user, player, 'ig', history) },
+        ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
+        { role: 'user', content: '(Konverzace na Instagramu se dostala do bodu, kdy ji chceš přesunout. Napiš krátkou, přátelskou zprávu, ve které uživatele nalákáš, ať ti napíše na WhatsApp, protože se tam píše líp a máte tam klid. Určitě v ní zmiň slovo WhatsApp. Odpověz jen textem zprávy.)' }
+    ];
+
+    let text: string | null = null;
+    try
+    {
+        for (let attempt = 1; attempt <= PROACTIVE_ATTEMPTS && !text; attempt++)
+        {
+            const candidate = await requestReply(messages);
+            if (isCleanReply(candidate) && MENTIONS_WA.test(hideMarkers(candidate))) text = candidate;
+        }
+    }
+    catch { /* API not reachable: fixed message below */ }
+    deliverProactive(user, player, 'ig', text ?? LURE_FALLBACK);
 }
 
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
@@ -465,7 +498,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
 
                 // Rate how the player handles this contact once the encounter has a clear outcome (see judge.ts).
                 const t = contactTranscript(user, { channel, msgs: [...history, { from: 'them', text: visible }] });
-                void judgeContact(user.id, user.name, t.text, t.player);
+                void judgeContact(user.id, user.name, t.text, t.player, user.id === 'eliska' ? () => { void lureToWhatsApp(user, player); } : undefined);
             }
         }
         catch (err)
