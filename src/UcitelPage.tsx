@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { withBase } from './basePath';
 import { apiFetch } from './apiFetch';
 import { generateTridaId } from './trida';
-import TridaQr from './TridaQr';
 
 export type Kategorie = '10-12' | '13-15';
 
@@ -17,8 +16,6 @@ function UcitelPage()
     const [kategorie, setKategorie] = useState<Kategorie | null>(null);
     const [skola, setSkola] = useState('');
     const [chyba, setChyba] = useState<string | null>(null);
-    // Every load of this page is a new game, so it always gets a brand-new class code.
-    const [trida] = useState(() => generateTridaId());
     const [odesilam, setOdesilam] = useState(false);
 
     const start = async () => {
@@ -34,6 +31,8 @@ function UcitelPage()
             return;
         }
 
+        // Every press is a new game, so it always gets a brand-new class code.
+        const trida = generateTridaId();
         setOdesilam(true);
         try
         {
@@ -97,12 +96,10 @@ function UcitelPage()
                     }}
                 />
 
-                <TridaQr trida={trida} />
-
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
 
                 <button type="button" className="button ucitel-start" onClick={start} disabled={odesilam}>
-                    Start
+                    Do třídy
                 </button>
             </div>
         </div>
