@@ -903,7 +903,7 @@ body {
 
 /* Dialog box anchored inside the fixed-size (1024x768) game stage rather
    than the viewport, so it lines up with the other in-game HUD elements. */
-.story-dialog-box.story-dialog-raised { bottom: 150px; }
+.story-dialog-box.story-dialog-raised { bottom: 90px; }
 
 .story-dialog-box {
     bottom: 24px;

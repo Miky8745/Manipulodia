@@ -274,7 +274,7 @@ export class StorySequence
     {
         if (!this.storyImage) return;
 
-        // Classroom: intro dialog -> class2 (3 s, or skip) -> class3, which stays until it is dismissed.
+        // Classroom: intro dialog -> class2 (0.75 s, or skip) -> class3, which stays until it is dismissed.
         if (this.mode === 'class')
         {
             if (this.classStep === 0) this.showClassFrame(1);
@@ -317,7 +317,7 @@ export class StorySequence
         this.storyImageSprite.setDisplaySize(width, height);
         EventBus.emit('story-dialog-state', { open: false });
 
-        if (step === 1) this.classTimer = this.host.scene.time.delayedCall(3000, () => this.showClassFrame(2));
+        if (step === 1) this.classTimer = this.host.scene.time.delayedCall(750, () => this.showClassFrame(2));
         else this.startClassChat();
     }
 
