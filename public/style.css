@@ -2,8 +2,21 @@ body {
     margin: 0;
     padding: 0;
     color: rgba(255, 255, 255, 0.87);
-    background-color: #000000;
+    background-color: #000015;
     font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Set by useLockScroll() while a phone-app screen (Instagram, SMS, ...) is
+   mounted, so dragging on it can't rubber-band the underlying document and
+   reveal this dark body background below the message bar.
+   Sized to the same --app-100vh var as the app screen itself (not height:
+   100%) - html's "100%" resolves against the layout viewport, which does NOT
+   shrink when the keyboard opens, so body stayed taller than the (correctly
+   shrunk) app content and showed its dark background in the gap below it. */
+html.scroll-locked, html.scroll-locked body {
+    height: var(--app-100vh, 100vh);
+    overflow: hidden;
+    overscroll-behavior: none;
 }
 
 #app {
@@ -109,6 +122,30 @@ body {
     position: relative;
 }
 
+/* The 1024x768 stage is landscape-shaped (4:3), so on a portrait phone the
+   narrow viewport width is what caps --stage-scale (see useStageFit),
+   leaving most of the screen empty above/below the tiny stage. Rotating
+   the whole app 90deg swaps which viewport dimension does the capping —
+   the generous vh becomes the limiting "width" instead of the cramped vw —
+   so the stage renders noticeably larger. This is the standard CSS-only
+   "force landscape" trick: it doesn't touch the device's real orientation,
+   so as soon as the visitor actually turns their phone to landscape, this
+   query stops matching and the page falls back to the normal unrotated
+   layout. useStageFit and TouchControls account for this same rotation. */
+@media (pointer: coarse) and (orientation: portrait) {
+    #app.play-app {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        height: 100dvw;
+        transform-origin: top left;
+        transform: rotate(90deg) translateY(-100%);
+    }
+}
+
 /* #app centers its children via flexbox, so the 1024x768 canvas isn't
    pinned to the page's top-left — it floats wherever flex centers it.
    Overlay buttons positioned absolutely against #app would then land
@@ -172,6 +209,73 @@ body {
     background-color: #b3161b;
     filter: none;
     transform: translate(3px, 3px);
+}
+
+.fullscreen-button {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 36, 56, 0.78);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    cursor: pointer;
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve, matching the
+       other pixel-art HUD buttons. */
+    clip-path: polygon(
+        0 6px, 0 3px, 3px 3px, 3px 0, 6px 0,
+        34px 0, 37px 0, 37px 3px, 40px 3px, 40px 6px,
+        40px 34px, 40px 37px, 37px 37px, 37px 40px, 34px 40px,
+        6px 40px, 3px 40px, 3px 37px, 0 37px, 0 34px
+    );
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.fullscreen-button:hover {
+    background: rgba(14, 54, 82, 0.88);
+}
+
+.fullscreen-button:active {
+    filter: none;
+    transform: translate(2px, 2px);
+}
+
+/* A 7x7 grid of 3px "pixels" drawn with box-shadow (a single transparent
+   anchor span, each shadow layer placed at a grid cell), so the icon stays
+   crisp at any zoom without a bitmap asset. */
+.fullscreen-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+    transform: translate(-10.5px, -10.5px);
+}
+
+.fullscreen-icon-enter {
+    /* Four corner brackets pointing outward, toward the button's edges. */
+    box-shadow:
+        0px 0px 0 0 #e8fbff, 3px 0px 0 0 #e8fbff, 6px 0px 0 0 #e8fbff, 0px 3px 0 0 #e8fbff, 0px 6px 0 0 #e8fbff,
+        12px 0px 0 0 #e8fbff, 15px 0px 0 0 #e8fbff, 18px 0px 0 0 #e8fbff, 18px 3px 0 0 #e8fbff, 18px 6px 0 0 #e8fbff,
+        0px 12px 0 0 #e8fbff, 0px 15px 0 0 #e8fbff, 0px 18px 0 0 #e8fbff, 3px 18px 0 0 #e8fbff, 6px 18px 0 0 #e8fbff,
+        18px 12px 0 0 #e8fbff, 18px 15px 0 0 #e8fbff, 18px 18px 0 0 #e8fbff, 15px 18px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
+}
+
+.fullscreen-icon-exit {
+    /* Same four brackets, pulled inward toward the icon's centre. */
+    box-shadow:
+        0px 6px 0 0 #e8fbff, 3px 6px 0 0 #e8fbff, 6px 6px 0 0 #e8fbff, 6px 3px 0 0 #e8fbff, 6px 0px 0 0 #e8fbff,
+        18px 6px 0 0 #e8fbff, 15px 6px 0 0 #e8fbff, 12px 6px 0 0 #e8fbff, 12px 3px 0 0 #e8fbff, 12px 0px 0 0 #e8fbff,
+        0px 12px 0 0 #e8fbff, 3px 12px 0 0 #e8fbff, 6px 12px 0 0 #e8fbff, 6px 15px 0 0 #e8fbff, 6px 18px 0 0 #e8fbff,
+        18px 12px 0 0 #e8fbff, 15px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff, 12px 15px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
 }
 
 .online-world-leave-button {
@@ -664,9 +768,9 @@ body {
 
 .prehled-bar-fill {
     background-color: var(--px-accent);
-    /* segmented "pixel" blocks */
-    background-image: repeating-linear-gradient(90deg, transparent 0 8px, #000 8px 10px);
-    transition: none;
+    /* one solid line */
+    background-image: none;
+    transition: width 0.4s;
 }
 
 .prehled-empty {
@@ -877,7 +981,8 @@ body {
 .dialog-portrait {
     position: absolute;
     left: 14px;
-    bottom: 14px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 112px;
     height: 150px;
     overflow: hidden;
@@ -988,6 +1093,71 @@ body {
 .dialog-answer-submit:active {
     background: rgba(91, 194, 232, 0.55);
     transform: translate(1px, 1px);
+}
+
+/* On-screen keyboard shown instead of the device's native one on mobile
+   (see VirtualKeyboard.tsx). Nested inside the dialog box, below the
+   answer row, growing it upward since the box is anchored by `bottom`. */
+.virtual-keyboard {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.virtual-keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.virtual-key {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    background-color: #04141f;
+    color: #e8fbff;
+    border: 2px solid rgba(198, 243, 255, 0.8);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.95em;
+    text-transform: none;
+    letter-spacing: 0.5px;
+    image-rendering: pixelated;
+    transition: none;
+}
+
+.virtual-key:active {
+    background-color: rgba(91, 194, 232, 0.55);
+}
+
+.virtual-key:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.virtual-key-active {
+    background-color: rgba(127, 216, 255, 0.5);
+    border-color: #c6f3ff;
+}
+
+.virtual-key-wide {
+    flex: 1.6;
+}
+
+.virtual-key-space {
+    flex: 4;
+}
+
+.virtual-key-enter {
+    flex: 2;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.5) 0%, rgba(47, 155, 201, 0.4) 60%, rgba(127, 216, 255, 0.5) 100%);
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+}
+
+.virtual-key-enter:active {
+    background: rgba(91, 194, 232, 0.55);
 }
 
 .dialog-portrait-you-glyph {
@@ -1307,3 +1477,193 @@ body {
     background: rgba(14, 195, 201, 0.55);
     border-color: rgba(14, 195, 201, 0.8);
 }
+
+/* Class (třída) code + QR */
+.trida-box { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px 0; }
+.trida-qr { width: 200px; height: 200px; image-rendering: pixelated; background: #fff; border-radius: 6px; }
+.trida-code-label { font-family: 'VT323', monospace; font-size: 22px; opacity: 0.8; }
+.trida-code { font-family: 'Press Start 2P', monospace; font-size: 22px; letter-spacing: 4px; }
+.trida-video { width: 100%; max-width: 320px; border-radius: 6px; background: #000; }
+.trida-scanner { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px 0; }
+.trida-scan-btn { margin-top: 8px; }
+
+/* Teacher overview: full screen, QR + class code beside the title, table scrolls inside */
+.prehled-bg { align-items: stretch; }
+.prehled-bg .prehled {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    box-sizing: border-box;
+    overflow-y: auto;
+    border-width: 0;
+    box-shadow: none;
+}
+.prehled-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.prehled-top .prehled-head { flex-direction: column; align-items: flex-start; }
+.prehled-top .trida-box { margin: 0; }
+.prehled-top .trida-qr { width: 220px; height: 220px; }
+
+/* Teacher overview extras */
+.prehled-stats { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 12px; }
+.prehled-stats div { display: flex; flex-direction: column; min-width: 120px; padding: 8px 12px; border: 3px solid #f2f2f2; background: #000; }
+.prehled-stats b { font-family: 'Press Start 2P', monospace; font-size: 16px; color: #0ec3c9; }
+.prehled-stats span { font-size: 20px; color: #b8bdd6; }
+.prehled-tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+.prehled-search { flex: 1 1 200px; margin: 0; }
+.prehled-sort { flex: 0 1 280px; margin: 0; }
+.prehled-remove { padding: 4px 10px; font-size: 18px; }
+.prehled-dot { display: inline-block; width: 12px; height: 12px; margin-right: 8px; background: #555; }
+.prehled-dot-on { background: #3ddc84; }
+
+/* Backlit "← Zpět" button in the top-left corner of the window (panel) of /ucitel, /zaci and /verejnost. */
+.welcome-back-button {
+    align-self: flex-start;
+    margin-bottom: 4px;
+    padding: 10px 14px;
+    font-family: "Press Start 2P", monospace;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: #e8fbff;
+    text-decoration: none;
+    background: rgba(8, 36, 56, 0.85);
+    border: 2px solid #7fd8ff;
+    box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55), 3px 3px 0 #2f9bc9;
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+    image-rendering: pixelated;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.welcome-back-button:hover {
+    background: rgba(24, 90, 130, 0.95);
+    box-shadow: 0 0 20px 6px rgba(127, 216, 255, 0.9), 3px 3px 0 #2f9bc9;
+}
+.welcome-back-button:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55);
+}
+.prehled-num { white-space: nowrap; font-weight: bold; }
+.prehled-remove { margin-left: 6px; } .prehled-table td:last-child { white-space: nowrap; }
+
+/* Class QR maximised over the whole screen */
+.trida-qr-click { cursor: zoom-in; }
+.trida-max-btn { margin-top: 6px; font-size: 18px; padding: 4px 10px; }
+.trida-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh;
+    background: #0b0d1a; cursor: zoom-out;
+}
+.trida-overlay-qr { height: 68vh; width: 68vh; max-width: 90vw; max-height: 90vw; image-rendering: pixelated; background: #fff; border-radius: 8px; }
+.trida-overlay-code { font-family: 'Press Start 2P', monospace; font-size: min(9vh, 12vw); letter-spacing: 0.2em; color: #0ec3c9; text-shadow: 4px 4px 0 #000; }
+.trida-overlay-hint { font-family: 'VT323', monospace; font-size: 22px; color: #b8bdd6; }
+
+/* First-time tutorial (/navod) */
+.nv-bg { overflow: hidden; align-items: center; justify-content: center; }
+.nv-window { width: 80vw; height: 80vh; max-width: none; margin: 0 auto; box-sizing: border-box; padding: 12px; }
+.nv-split { display: flex; gap: 16px; width: 100%; height: 100%; }
+.nv-map { position: relative; flex: 1 1 60%; min-width: 0; overflow: hidden; background: #1a1f36; border: 4px solid #f2f2f2; }
+.nv-map-img { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; will-change: transform; }
+.nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
+.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
+.nv-pad { display: none; align-self: center; gap: 8px; }
+@media (pointer: coarse) { .nv-pad { display: flex; } }
+.nv-pad-btn { min-width: 56px; touch-action: none; }
+.nv-legend h2 { margin: 6px 0; font-size: 26px; color: #0ec3c9; font-weight: normal; }
+.nv-legend ul { margin: 0; padding-left: 20px; font-size: 26px; line-height: 1.3; }
+.nv-legend li { margin-bottom: 4px; }
+.nv-side .ucitel-start { margin-top: auto; }
+.nv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.nv-head .ucitel-title { margin: 0; }
+.nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
+
+/* On a portrait phone the 80vw/80vh box with a 60/40 side-by-side split left both
+   the map and the instructions too narrow to use, with desktop-sized (36px/26px)
+   text overflowing the panel. Stack map-over-controls instead and shrink the
+   type to fit; landscape phones/tablets keep the side-by-side layout, which
+   already has the width for it. */
+@media (pointer: coarse) and (orientation: portrait) {
+    .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
+    .nv-split { flex-direction: column; gap: 8px; }
+    .nv-map { flex: 1 1 auto; min-height: 0; }
+    .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
+    .nv-head .ucitel-title { font-size: 15px; }
+    .nv-hint { margin-top: 4px; font-size: 16px; line-height: 1.2; }
+    .nv-legend h2 { font-size: 18px; }
+    .nv-legend ul, .nv-legend li { font-size: 14px; }
+    .nv-pad-btn { min-width: 44px; padding: 8px; }
+    .ucitel-panel .nv-click-btn { font-size: 18px; padding: 6px 10px; bottom: 8px; }
+    .nv-edit-label { font-size: 11px; }
+}
+
+
+/* Teacher overview: one look for every button, input and select (same height, font, border, shadow) */
+.prehled .button,
+.prehled .ucitel-input {
+    box-sizing: border-box;
+    height: 46px;
+    margin: 0;
+    padding: 0 16px;
+    font-family: var(--px-font-body);
+    font-size: 22px;
+    line-height: 1;
+    border: 3px solid var(--px-line);
+    border-radius: 0;
+    background-color: #000;
+    color: #f2f2f2;
+}
+.prehled .button {
+    width: auto;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 4px 4px 0 #000, 4px 4px 0 1px var(--px-line);
+    transition: none;
+}
+.prehled .button:hover:not(:disabled) {
+    border-color: var(--px-accent);
+    color: var(--px-accent);
+    box-shadow: 4px 4px 0 #000, 4px 4px 0 1px var(--px-accent);
+}
+.prehled .button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+.prehled .button:disabled { cursor: not-allowed; opacity: 0.4; box-shadow: none; }
+.prehled .prehled-tools { gap: 14px; }
+.prehled .prehled-search, .prehled .prehled-sort { height: 46px; }
+.prehled .prehled-table td:last-child { white-space: nowrap; }
+.prehled .prehled-remove + .prehled-remove { margin-left: 12px; }
+.prehled .prehled-remove, .prehled .trida-max-btn { margin: 0; padding: 0 16px; font-size: 22px; }
+.prehled .trida-max-btn { margin-top: 8px; }
+
+/* Worksheet: the button opens a list of formats */
+.prehled-menu { position: relative; }
+.prehled-menu-backdrop { position: fixed; inset: 0; z-index: 10; }
+.prehled-menu-list { position: absolute; top: calc(100% + 10px); left: 0; z-index: 11; display: flex; flex-direction: column; gap: 10px; padding: 12px;
+    background: var(--px-bg); border: 3px solid var(--px-accent); box-shadow: 6px 6px 0 #000; }
+.prehled-menu-title { font-size: 20px; color: #b8bdd6; }
+.prehled-menu-list .button { width: 100%; text-align: left; }
+.prehled-menu-hint { display: block; margin-top: 4px; font-size: 16px; color: #b8bdd6; }
+.prehled .prehled-menu-list .button { height: auto; min-height: 46px; padding: 8px 16px; white-space: normal; }
+
+.nv-map-edit { cursor: crosshair; user-select: none; }
+.nv-box { position: absolute; border: 2px solid #00ff88; background: rgba(0, 255, 136, 0.15); pointer-events: none; }
+.nv-box-drag { border-color: #ff4444; background: none; }
+.nv-edit-label { position: absolute; left: 8px; top: 8px; padding: 4px 6px; font: 14px monospace; color: #00ff88; background: rgba(0, 0, 0, 0.67); pointer-events: none; }
+.nv-side .nv-try { margin-top: 12px; }
+.nv-box-target { border-color: #4da6ff; background: rgba(77, 166, 255, 0.2); }
+.nv-box-dim { opacity: 0.35; }
+/* Centered without transform (the .ucitel-panel .button:active rule replaces transform and made the button jump away from the cursor) */
+.ucitel-panel .nv-click-btn { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; padding: 8px 12px; font-size: 28px; z-index: 5; background-color: #e53935; border-color: #ff8a80; color: #fff; }
+.ucitel-panel .nv-click-btn:hover { background-color: #ff5247; border-color: #fff; color: #fff; }
+.ucitel-panel .nv-click-btn:active { transform: none; box-shadow: 2px 2px 0 #000; }
+.nv-task { color: #0ec3c9; }
+.dialog-next-row { height: 40px; }
+.dialog-next-button { position: absolute; right: 14px; bottom: 12px; padding: 8px 20px; }
+.dialog-next-button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* Certificate column: green tick = defended, red cross = not (yet) */
+.prehled-cert-col { text-align: center; }
+.prehled-cert-ok { color: #3ddc84; font-size: 28px; font-weight: bold; }
+.prehled-cert-no { color: #ff5a5a; font-size: 28px; font-weight: bold; }
+/* A newly shown instruction blinks to red and back for 3 s (6 x 0.5 s) and ends in its own colour */
+@keyframes nv-blink { 50% { color: #ff3b3b; } }
+.nv-hint { animation: nv-blink 0.5s ease-in-out 6; }

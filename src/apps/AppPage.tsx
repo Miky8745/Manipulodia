@@ -13,7 +13,8 @@ import { PhotosApp } from './PhotosApp';
 import { SmsApp } from './SmsApp';
 import { GoogleApp } from './GoogleApp';
 import type { AppId } from './appIds';
-import { withBase } from '../basePath';
+import { withBase } from '../lib/basePath';
+import { useLockScroll } from '../lib/useLockScroll';
 import './apps.css';
 
 const TITLES: Record<AppId, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', games: 'Hry', music: 'Hudba', photos: 'Fotky', sms: 'Zprávy (SMS)', google: 'Google' };
@@ -32,6 +33,7 @@ function AppPage ({ app }: { app: AppId })
     // ?thread=... (from a notice) opens that conversation straight away.
     const thread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, app === 'whatsapp' ? 'wa' : app === 'sms' ? 'sms' : undefined);
+    useLockScroll();
 
     return (
         <div className="app-page">

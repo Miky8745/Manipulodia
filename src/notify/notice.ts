@@ -1,5 +1,5 @@
 // Pop-up notices ("a message just arrived") shown as a bar at the top of every page.
-import { withBase } from '../basePath';
+import { withBase } from '../lib/basePath';
 
 export type NoticeApp = 'instagram' | 'whatsapp' | 'sms';
 export interface Notice { app: NoticeApp; title: string; text: string; thread?: string; }

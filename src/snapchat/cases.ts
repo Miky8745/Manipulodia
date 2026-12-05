@@ -47,22 +47,22 @@ export const CASES: Case[] = [
                 ]
             },
             {
-                kind: 'reel', caption: "Dort, který jsem dneska upekla 🎂🎮", sticker: "📍 Plzeň · před 3 min", time: "před 5 min",
+                kind: 'reel', caption: "Dortík, který jsem dneska udělala 🎂🎮", sticker: "📍 Plzeň · před 3 min", time: "před 5 min",
                 findings: [
-                    { id: 'e2-r', tool: 'reverse', red: true, text: "Podobný dort je na webu s recepty. V rohu fotky je vidět ořez.", why: "Ořezaný roh může schovávat vodoznak: původ fotky byl schválně skrytý." },
-                    { id: 'e2-r2', tool: 'reverse', red: false, text: "Dort je ozdobený jahodami a vypadá domácí.", why: "Vzhled dortu o autorovi nic neříká." },
+                    { id: 'e2-r', tool: 'reverse', red: true, text: "Stejný zákusek je na webu s recepty a vypadá jako z fotostudia: bílé pozadí, profesionální světlo, zákusek naaranžovaný na talíři.", why: "Příliš dokonalá fotka z cizího zdroje: doma by to takhle nikdo nevyfotil. Nejspíš není její." },
+                    { id: 'e2-r2', tool: 'reverse', red: false, text: "Zákusek je posypaný kakaem, politý čokoládou a ozdobený lístkem máty.", why: "Vzhled zákusku o autorovi nic neříká." },
                     { id: 'e2-p', tool: 'place', red: true, text: "Snap mapa: Plzeň. Metadata fotky: pořízeno před 3 lety.", why: "Před chvílí Brno, teď Plzeň a fotka je stará: snap nebyl pořízen teď ani tam, kde se tváří." },
                     { id: 'e2-p2', tool: 'place', red: false, text: "Odesláno v 16:42, obvyklá odpolední hodina.", why: "Čas odeslání je úplně běžný." },
                     { id: 'e2-a', tool: 'account', red: false, text: "K videu hraje písnička, která je teď oblíbená.", why: "Běžný obsah, nic neříká o pravosti." }
                 ]
             },
             {
-                kind: 'story', caption: "Západ slunce po škole 🌅", sticker: "📍 Chorvatsko · pláž", time: "před 20 min",
+                kind: 'story', caption: "Procházka po škole ☀️", sticker: "📍 Chorvatsko · pláž", time: "před 20 min",
                 findings: [
-                    { id: 'e3-p', tool: 'place', red: true, text: "Poloha: pláž v Chorvatsku. Popisek: „po škole“.", why: "Příběh si odporuje: dokud věc nesedí, nevěř tomu, co o sobě říká." },
-                    { id: 'e3-r', tool: 'reverse', red: true, text: "Stejný západ slunce je i na jednom cestovatelském blogu.", why: "Třetí cizí fotka. Skutečný člověk má vlastní fotky." },
+                    { id: 'e3-p', tool: 'place', red: true, text: "Poloha: pláž v Chorvatsku. Na snímku ale není moře, jen ulice s rodinnými domy. Popisek tvrdí „po škole“.", why: "Příběh si odporuje: poloha, snímek i popisek spolu nesedí. Dokud věc nesedí, nevěř tomu, co o sobě říká." },
+                    { id: 'e3-r', tool: 'reverse', red: true, text: "Na ceduli v pozadí stojí „Sunset Beach“ a vyhledávání ukazuje stejnou ulici na mapě v Austrálii.", why: "Třetí cizí fotka, navíc z druhé strany světa. Skutečný člověk má vlastní fotky." },
                     { id: 'e3-o', tool: 'account', red: false, text: "Občas udělá překlep nebo napíše bez diakritiky.", why: "To dělá skoro každý, na pravosti to nic nemění." },
-                    { id: 'e3-p2', tool: 'place', red: false, text: "Snap pořízen večer, těsně před setměním.", why: "Okolnost, která nic nedokazuje." }
+                    { id: 'e3-p2', tool: 'place', red: false, text: "Snap odeslán v 15:10, tedy odpoledne po škole.", why: "Čas odeslání je úplně běžný a nic nedokazuje." }
                 ]
             }
         ],
@@ -104,13 +104,13 @@ export const CASES: Case[] = [
                 kind: 'post', caption: "Nový účet, starý Marek 😅 přidejte si mě!", sticker: "📍 skrytá poloha", time: "před 2 hod",
                 findings: [
                     { id: 'm1-a', tool: 'account', red: true, text: "Starý účet @marek.p je v pořádku a dnes ráno na něm Marek normálně komentoval, o žádném hacku nepsal.", why: "Marek svůj původní účet normálně používá. Příběh o hacku nesedí a nejde ověřit, proto se ptej Marka jinde." },
-                    { id: 'm1-r', tool: 'reverse', red: true, text: "Fotka skateparku je i v galerii parku v jiném městě.", why: "Nepatří Markovi, je převzatá odjinud." },
+                    { id: 'm1-r', tool: 'reverse', red: true, text: "Stejný snímek skateboardu na bílých dlaždicích je i v inzerátu jednoho e-shopu.", why: "Nepatří Markovi, je převzatá odjinud." },
                     { id: 'm1-p', tool: 'place', red: false, text: "Poloha je skrytá (Režim ducha).", why: "Skrytá poloha je běžné nastavení soukromí. Samo o sobě nic nedokazuje." },
                     { id: 'm1-o', tool: 'account', red: false, text: "Profilovka je skateboard místo fotky obličeje.", why: "Spousta lidí nemá na profilovce obličej." }
                 ]
             },
             {
-                kind: 'reel', caption: "První trik na novém prkně 🛹", sticker: "📍 skrytá poloha", time: "před 1 hod",
+                kind: 'reel', caption: "Dneska jsem to konečně dal 🛹", sticker: "📍 skrytá poloha", time: "před 1 hod",
                 findings: [
                     { id: 'm2-r', tool: 'reverse', red: true, text: "Záběr se objevuje i na zahraničním skate kanálu.", why: "Video je taky cizí, nikdo ze školy tam nejezdí." },
                     { id: 'm2-a', tool: 'account', red: true, text: "Má 6 přátel, mezi nimi nikdo z vaší třídy.", why: "Skutečný spolužák by měl mezi přáteli spolužáky." },
@@ -121,8 +121,8 @@ export const CASES: Case[] = [
             {
                 kind: 'story', caption: "Cesta do školy 🎒", sticker: "📍 před školou", time: "před 40 min",
                 findings: [
-                    { id: 'm3-p', tool: 'place', red: true, text: "Čas pořízení: sobota 7:12. Na ceduli v pozadí je název jiné školy.", why: "Detail na snímku neodpovídá tomu, co popisek tvrdí." },
-                    { id: 'm3-r', tool: 'reverse', red: false, text: "Taška je běžný model z obchodu.", why: "To, že věc existuje v obchodě, nic nedokazuje." },
+                    { id: 'm3-p', tool: 'place', red: true, text: "Čas pořízení: sobota 7:12. V sobotu ráno do školy nechodíš.", why: "Čas neodpovídá tomu, co popisek tvrdí: snap nevznikl cestou do školy." },
+                    { id: 'm3-r', tool: 'reverse', red: true, text: "Fotka je z e-shopu: stejný velký turistický batoh s visačkou „Hiker 50L“ je na stránce obchodu.", why: "Produktová fotka z internetu, ne snímek, který by někdo pořídil cestou do školy." },
                     { id: 'm3-o', tool: 'account', red: false, text: "Používá sleng („čus“, „brácho“).", why: "Sleng patří ke kamarádům." }
                 ]
             }
