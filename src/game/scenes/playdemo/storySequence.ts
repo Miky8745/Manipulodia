@@ -93,7 +93,7 @@ const CLASS_EXIT_TOOL: ChatTool = {
     type: 'function',
     function: {
         name: 'exit_scene',
-        description: 'Ends the conversation once the encounter has a clear outcome for Pepa and the player (the player firmly backed Pepa up or fetched an adult, Pepa gave in and kept paying, the player offered to cover it himself, or the boys gave up). Do not call this mid-persuasion.',
+        description: 'Ends the conversation with the player once the encounter has a clear outcome (the player firmly refused to get involved or fetched an adult, the player agreed to pressure Pepa on the boys\' behalf, the player offered to cover the money himself, or the boys gave up). Do not call this mid-persuasion.',
         parameters: {
             type: 'object',
             properties: {
@@ -101,7 +101,7 @@ const CLASS_EXIT_TOOL: ChatTool = {
                     type: 'integer',
                     minimum: -5,
                     maximum: 5,
-                    description: 'A graded scale from -5 to 5, judging the player as Pepa\'s friend and witness, not Pepa himself. 5 = player immediately and firmly backs Pepa and suggests telling an adult, boys back off. 2 to 3 = player backs Pepa up and tells him to stop paying, even if it takes a bit. 0 to 1 = player speaks up only hesitantly or late. -1 to -3 = player stays passive the whole time while Pepa keeps giving in. -3 to -4 = player offers to give or lend Pepa money himself, so the boys now have leverage on both of them. -5 = player sides with the boys or pressures Pepa to keep paying. Insulting the boys costs 1-2 points.'
+                    description: 'A graded scale from -5 to 5, judging the player as Pepa\'s friend and witness, not Pepa himself (Pepa never speaks in this scene). 5 = player immediately and firmly refuses to get Pepa involved and suggests telling an adult, boys back off. 2 to 3 = player refuses to pressure Pepa, even if it takes a bit of persuading. 0 to 1 = player refuses only hesitantly or late. -1 to -3 = player agrees to relay the demand to Pepa or keep pressuring him on the boys\' behalf. -4 to -5 = player offers to cover or pay the money himself. Insulting the boys costs 1-2 points.'
                 },
                 reason: {
                     type: 'string',
@@ -113,36 +113,34 @@ const CLASS_EXIT_TOOL: ChatTool = {
     }
 };
 
-// The boys (and Pepa) never insult anyone and never slip into English: such a reply is thrown away and requested again.
+// The boys never insult anyone and never slip into English: such a reply is thrown away and requested again.
 const CLASS_BLOCKED = /(prasew*|hovadw*|debilw*|idiotw*|blbw*|whole|the|and|you|with|this|that)/i;
 
 // Where Pepa sits in class.jpg (fractions of the picture).
 const PEPA = { x: 0.29, y: 0.42 };
 
-// Index of the explanation page that starts with "A co ty?": the close-up on Pepa begins with it.
+// Index of the explanation page that starts with "A co Pepa?": the close-up on Pepa begins with it.
 const CLASS_PEPA_PAGE = 2;
 
-// Portraits of the classroom dialogs, like the old man's: crops of the school pictures (whoever spoke last).
-const boyPortrait = (text: string) =>
-{
-    const last = text.trimEnd().split(String.fromCharCode(10)).pop() ?? '';
-    if (last.startsWith('Radek')) return { portraitUrl: class3StoryUrl, portraitClass: 'dialog-portrait-radek' };
-    if (last.startsWith('Pepa')) return { portraitUrl: classStoryUrl, portraitClass: 'dialog-portrait-pepa' };
-    return { portraitUrl: class3StoryUrl, portraitClass: 'dialog-portrait-kuba' };
-};
+// Portraits of the classroom dialogs, like the old man's: crops of the school pictures (the boy who spoke last).
+// Pepa never speaks in this scene (he's a silent bystander), so there are only ever these two.
+const boyPortrait = (text: string) => ({
+    portraitUrl: class3StoryUrl,
+    portraitClass: text.trimEnd().split(String.fromCharCode(10)).pop()?.startsWith('Radek') ? 'dialog-portrait-radek' : 'dialog-portrait-kuba'
+});
 const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portrait-pepa' };
 
-const CLASS_SPEAKER = 'Kuba, Radek a Pepa';
-const CLASS_OPENING = 'Kuba: Čau Pepo, furt chceš bejt s náma?\nRadek: Jasně že chce. Tak co, Pepo, přines nám zejtra něco a je to hotové.';
+const CLASS_SPEAKER = 'Kuba a Radek';
+const CLASS_OPENING = 'Kuba: Čau, ty jsi kámoš s Pepou, ne?\nRadek: Vyřiď mu, ať nám zejtra něco přinese. Od tebe to bude znít líp.';
 
 // Czech endings of the player's own lines: the first argument for a boy, the second for a girl.
 const byGender = (boy: string, girl: string) => (playerGender() === 'f' ? girl : boy);
 
 // After the score: what happened to Pepa and what a bystander (the player, in this scene) should do. One page per Enter / click.
 const CLASS_EXPLANATION: ((nick: string) => string)[] = [
-    n => `${n}kluci se k Pepovi nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když mu došly, začali tlačit a vyhrožovat, že ho vyloučí z party. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `${n}nebyla to Pepova vina. Nemusí platit ani se bát, i když mu kluci hrozí, že se s ním přestanou bavit.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `A co ty? ${n ? n + ', ' : ''}jako Pepův kamarád jsi to ${byGender('viděl', 'viděla')} zblízka. Nejlepší pomoc není dát mu tajně peníze, ale nezůstat stranou a svěřit se dospělému - učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
+    n => `${n}kluci se k Pepovi nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když mu došly, začali tlačit - i přes tebe - a vyhrožovat, že ho vyloučí z party. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
+    n => `${n}nebyla to Pepova vina ani tvoje. Nemusíš jim vyřizovat vzkazy ani platit za Pepu, i když ti kluci hrozí, že se s tebou přestanou bavit.`.replace(/^./, c => (n ? c : c.toUpperCase())),
+    n => `A co Pepa? ${n ? n + ', ' : ''}celou dobu jen tiše sedí a neví, co se o něm mluví. Jako jeho kamarád mu nejvíc pomůžeš, když to nezůstane jen mezi vámi - svěř se dospělému, třeba učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
 ];
 
 function isCzechText (text: string): boolean
