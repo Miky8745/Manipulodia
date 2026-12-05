@@ -1711,7 +1711,7 @@ html.scroll-locked, html.scroll-locked body {
    Visual restyle only: all dialogs (story, chat, mum, tree house, classroom, /dialog page) share .dialog-box.
    Palette: night #141a3a / #1d2552, text #f4f1ff, accent violet #8b6cff, coral #ff7a8a, mint #5be3b5, gold #ffd36e. */
 .dialog-box {
-    background: rgba(27, 34, 80, 0.55);
+    background: rgba(27, 34, 80, 0.67);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     border: 1px solid rgba(255, 255, 255, 0.22);
