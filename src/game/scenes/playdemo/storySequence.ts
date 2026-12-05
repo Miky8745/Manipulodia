@@ -116,6 +116,9 @@ const CLASS_EXIT_TOOL: ChatTool = {
 // The boys never insult the player and never slip into English: such a reply is thrown away and requested again.
 const CLASS_BLOCKED = /(prasew*|hovadw*|debilw*|idiotw*|blbw*|whole|the|and|you|with|this|that)/i;
 
+// Where Pepa sits in class.jpg (fractions of the picture).
+const PEPA = { x: 0.29, y: 0.42 };
+
 const CLASS_SPEAKER = 'Kuba a Radek';
 const CLASS_OPENING = 'Kuba: Čau, ty jsi ten novej, že jo?\nRadek: Jsme Kuba a Radek. Nechceš se s námi kamarádit?';
 
@@ -311,6 +314,24 @@ export class StorySequence
         EventBus.emit('story-dialog-state', { open: true, speaker: CLASS_SPEAKER, text: CLASS_OPENING, askOpenAnswer: true });
     }
 
+    // The explanation is told over the original classroom picture, zoomed in (close-up) on Pepa, who watched it all.
+    private zoomOnPepa ()
+    {
+        const sprite = this.storyImageSprite;
+        if (!sprite) return;
+
+        const { width, height } = this.host.scene.scale;
+        sprite.setTexture('class-story');
+        sprite.setDisplaySize(width, height);
+        const baseX = sprite.scaleX;
+        const baseY = sprite.scaleY;
+        const zoom = 3;
+        // Pepa sits at about 29 % / 42 % of class.jpg; end with him centred a bit above the middle (the dialog is below).
+        const targetX = width / 2 - (PEPA.x - 0.5) * width * zoom;
+        const targetY = height * 0.42 - (PEPA.y - 0.5) * height * zoom;
+        this.host.scene.tweens.add({ targets: sprite, x: targetX, y: targetY, scaleX: baseX * zoom, scaleY: baseY * zoom, duration: 1400, ease: 'Sine.easeInOut' });
+    }
+
     private nextClassExplanation ()
     {
         const page = this.classStep - 3;
@@ -319,6 +340,7 @@ export class StorySequence
             this.close();
             return;
         }
+        if (page === 0) this.zoomOnPepa();
         this.classStep++;
         EventBus.emit('story-dialog-state', { open: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page] });
     }
