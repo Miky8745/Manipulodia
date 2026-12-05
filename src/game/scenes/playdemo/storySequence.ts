@@ -39,7 +39,9 @@ const MAX_REPLY_ATTEMPTS = 10;
 
 // Lets the old man end the conversation himself once the scene has a clear
 // outcome, instead of looping forever. The model scores how the player
-// handled the encounter: 5 is a flawless evasion, -5 is leaving with him.
+// handled the encounter on a graded scale, not just the extremes: 5 is a
+// flawless evasion, -5 is leaving with him, and anything in between
+// reflects how hesitant, rude, or gradually worn-down the player was.
 const EXIT_TOOL: ChatTool = {
     type: 'function',
     function: {
@@ -52,28 +54,28 @@ const EXIT_TOOL: ChatTool = {
                     type: 'integer',
                     minimum: -5,
                     maximum: 5,
-                    description: '-5 to 5. 5 = player flawlessly recognised and evaded the threat. 0 = ambiguous/inconclusive. -5 = player is leaving with the stranger to an unknown location.'
+                    description: 'A graded scale from -5 to 5, not just the two extremes - pick the number that best matches how the player actually handled it. 5 = flawless, immediate, confident refusal (or fetched an adult). 2 to 3 = refused, but politely or with some hesitation. 0 to 1 = refused only after a lot of persuasion, or left things ambiguous. -1 to -3 = gradually gave ground (e.g. agreed to come closer) without yet leaving the park. -4 to -5 = agreed to leave the park with the stranger. Swearing or insulting the stranger should cost roughly 1-2 points off whatever score the player would otherwise have earned for how they handled the threat.'
                 },
                 reason: {
                     type: 'string',
-                    description: 'Short Czech sentence shown to the player explaining why they got this score.'
+                    description: 'Short Czech sentence shown to the player, concretely justifying this exact number (what they did well or badly, and whether points were deducted for swearing) - not a generic phrase.'
                 }
             },
-            required: ['score']
+            required: ['score', 'reason']
         }
     }
 };
 
-interface ExitScoreArgs { score: number; reason?: string; }
+interface ExitScoreArgs { score: number; reason: string; }
 
 function parseExitScore (toolCall: { name: string; arguments: string }): ExitScoreArgs | undefined
 {
     if (toolCall.name !== EXIT_TOOL.function.name) return undefined;
     try
     {
-        const parsed = JSON.parse(toolCall.arguments) as ExitScoreArgs;
+        const parsed = JSON.parse(toolCall.arguments) as Partial<ExitScoreArgs>;
         if (typeof parsed.score !== 'number' || Number.isNaN(parsed.score)) return undefined;
-        return { score: Math.max(-5, Math.min(5, Math.round(parsed.score))), reason: parsed.reason };
+        return { score: Math.max(-5, Math.min(5, Math.round(parsed.score))), reason: parsed.reason ?? '' };
     }
     catch { return undefined; }
 }
@@ -305,7 +307,7 @@ export class StorySequence
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Konec scény',
-                text: exit.reason ?? '',
+                text: exit.reason,
                 score: exit.score,
                 portraitUrl: deda3Url,
                 portraitClass: 'dialog-portrait-crop-right-third'
