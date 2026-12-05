@@ -49,7 +49,7 @@ export class MazeStory
     update (inMaze: boolean, inBench: boolean)
     {
         if (!inMaze) { this.atBench = false; return; }
-        if (inBench && !this.atBench && this.step === 'idle' && !miniDone('lavicka')) this.startSequence();
+        if (inBench && !this.atBench && this.step === 'idle') this.startSequence();
         this.atBench = inBench;
     }
 
