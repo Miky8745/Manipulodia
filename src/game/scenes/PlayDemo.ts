@@ -18,6 +18,7 @@ import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
+import { NpcManager } from './playdemo/npcs';
 import { unreadSmsCount, isHacked, currentNick } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -42,6 +43,9 @@ export class PlayDemo extends Scene
     private background!: Phaser.GameObjects.Image;
     private backgroundScale = 1;
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
+    // Fed by the on-screen joystick (TouchControls); combined with the WASD
+    // keys in update() so touch is a drop-in alternative, not a separate path.
+    private touchVector = { x: 0, y: 0 };
     private facing: Facing = 'down';
     private character: Character = initialCharacter();
 
@@ -69,6 +73,7 @@ export class PlayDemo extends Scene
     private debugTool!: DebugBorderTool;
     private story!: StorySequence;
     private cat!: CatInteraction;
+    private npcs!: NpcManager;
 
     constructor ()
     {
@@ -133,6 +138,22 @@ export class PlayDemo extends Scene
         this.cat.setMeowArea(sceneBorders.meowArea);
         this.cat.create();
 
+        // 1-3 street NPCs (never the player's own character) that wander the main map and pause in npc_street.txt areas.
+        this.npcs = new NpcManager({
+            scene: this,
+            playerCharacter: this.character,
+            stopAreas: sceneBorders.npcStreet,
+            pathAreas: sceneBorders.npcPath,
+            targetHeight: TARGET_CHARACTER_HEIGHT,
+            footOffset: FOOT_OFFSET,
+            // NPCs may only stand where the avatar could AND their feet are inside the cesta_pro_noc.txt path areas.
+            canStandAt: (x, y) => this.canStandAt(x, y)
+                && sceneBorders.npcPath.some(box => this.boxContainsScreenPoint(box, x, y + FOOT_OFFSET)),
+            toScreenCoords: (x, y) => this.toScreenCoords(x, y),
+            getPlayer: () => this.player
+        });
+        this.npcs.create();
+
         this.story = new StorySequence({
             scene: this,
             isInRoom: () => this.inRoom,
@@ -168,6 +189,10 @@ export class PlayDemo extends Scene
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
         this.input.keyboard!.on('keydown-ENTER', () => { if (!this.story.active) EventBus.emit('hud-enter'); });
+
+        const onTouchMove = (vector: { x: number, y: number }) => { this.touchVector = vector; };
+        EventBus.on('touch-move', onTouchMove);
+        this.events.once('shutdown', () => EventBus.off('touch-move', onTouchMove));
 
         // Any HTML text field (the story dialog's answer box, etc.) stealing
         // focus must suspend the game's own keyboard handling, or typing in
@@ -590,6 +615,11 @@ export class PlayDemo extends Scene
 
     update (_time: number, delta: number)
     {
+        // NPCs live on the main map only; they keep walking during transitions but are hidden indoors / online.
+        const outside = !this.inRoom && !this.inOnlineWorld;
+        this.npcs.setActive(outside);
+        if (outside && !this.debugTool.active) this.npcs.update(delta);
+
         if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active) return;
 
         const dt = delta / 1000;
@@ -600,6 +630,9 @@ export class PlayDemo extends Scene
         if (this.keys.D.isDown) dx += 1;
         if (this.keys.W.isDown) dy -= 1;
         if (this.keys.S.isDown) dy += 1;
+
+        dx += this.touchVector.x;
+        dy += this.touchVector.y;
 
         const inputActive = dx !== 0 || dy !== 0;
         let moved = false;
