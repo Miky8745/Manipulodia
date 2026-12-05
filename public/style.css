@@ -1664,3 +1664,6 @@ html.scroll-locked, html.scroll-locked body {
 .prehled-cert-col { text-align: center; }
 .prehled-cert-ok { color: #3ddc84; font-size: 28px; font-weight: bold; }
 .prehled-cert-no { color: #ff5a5a; font-size: 28px; font-weight: bold; }
+/* A newly shown instruction blinks to red and back for 3 s (6 x 0.5 s) and ends in its own colour */
+@keyframes nv-blink { 50% { color: #ff3b3b; } }
+.nv-hint { animation: nv-blink 0.5s ease-in-out 6; }

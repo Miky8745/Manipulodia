@@ -51,6 +51,10 @@ function NavodPage ()
     const [pos, setPos] = useState(START);   // feet position in map coordinates
     const keys = useRef(new Set<string>());
     const posRef = useRef(pos);
+    const stickRef = useRef({ x: 0, y: 0 });   // joystick direction, -1..1
+    const joyBase = useRef<HTMLDivElement>(null);
+    const joyKnob = useRef<HTMLDivElement>(null);
+    const joyPointer = useRef<number | null>(null);
     const boxesRef = useRef<Box[]>(LOADED_BOXES);
     const viewSize = useRef(view);
     viewSize.current = view;
@@ -97,17 +101,23 @@ function NavodPage ()
         const tick = () => {
             let dx = 0, dy = 0;
             for (const k of keys.current) { dx += MOVE_KEYS[k][0]; dy += MOVE_KEYS[k][1]; }
+            // The on-screen joystick (touch devices) overrides the keys while it is held; its strength sets the speed.
+            const st = stickRef.current;
+            const stickOn = Math.hypot(st.x, st.y) > 0.15;
+            if (stickOn) { dx = st.x; dy = st.y; }
             if (dx || dy)
             {
-                const facing = dx !== 0 ? 'left' : dy < 0 ? 'up' : 'down';
-                const flip = dx !== 0 && dx < 0;
+                const horizontal = stickOn ? Math.abs(dx) > Math.abs(dy) : dx !== 0;
+                const facing = horizontal ? 'left' : dy < 0 ? 'up' : 'down';
+                const flip = horizontal && dx < 0;
                 setAnim(a => (a.facing === facing && a.flip === flip && a.moving ? a : { facing, flip, moving: true }));
                 const len = Math.hypot(dx, dy);
+                const speed = stickOn ? SPEED * Math.min(1, len) : SPEED;
                 const p = posRef.current;
                 // The feet point (like in the game) must not enter any bounding box; axes are tried separately so the player slides along walls.
                 const blocked = (x: number, y: number) => boxesRef.current.some(bx => x >= bx.x && x <= bx.x + bx.w && y >= bx.y && y <= bx.y + bx.h);
-                const nx = clampTo(p.x + (dx / len) * SPEED, cx0() + CHAR_W / 2, cx0() + viewSize.current.w - CHAR_W / 2);
-                const ny = clampTo(p.y + (dy / len) * SPEED, cy0() + CHAR_H, cy0() + viewSize.current.h);
+                const nx = clampTo(p.x + (dx / len) * speed, cx0() + CHAR_W / 2, cx0() + viewSize.current.w - CHAR_W / 2);
+                const ny = clampTo(p.y + (dy / len) * speed, cy0() + CHAR_H, cy0() + viewSize.current.h);
                 const next = { x: blocked(nx, p.y) ? p.x : nx, y: p.y };
                 next.y = blocked(next.x, ny) ? p.y : ny;
                 posRef.current = next;
@@ -168,7 +178,34 @@ function NavodPage ()
         setDrag(null);
     };
 
-    const hold = (key: string, on: boolean) => { if (on) keys.current.add(key); else keys.current.delete(key); };
+    const joyMove = (e: React.PointerEvent) => {
+        const base = joyBase.current;
+        if (!base || joyPointer.current !== e.pointerId) return;
+        const r = base.getBoundingClientRect();
+        const radius = r.width / 2;
+        const dx = e.clientX - (r.left + radius);
+        const dy = e.clientY - (r.top + radius);
+        const len = Math.hypot(dx, dy);
+        const k = len > 0 ? Math.min(len, radius) / radius : 0;
+        const nx = len > 0 ? (dx / len) * k : 0;
+        const ny = len > 0 ? (dy / len) * k : 0;
+        stickRef.current = { x: nx, y: ny };
+        if (joyKnob.current) joyKnob.current.style.transform = `translate(${nx * 28}px, ${ny * 28}px)`;
+    };
+    const joyDown = (e: React.PointerEvent) => {
+        if (joyPointer.current !== null) return;
+        joyPointer.current = e.pointerId;
+        joyBase.current?.setPointerCapture(e.pointerId);
+        joyBase.current?.classList.add('active');
+        joyMove(e);
+    };
+    const joyUp = (e: React.PointerEvent) => {
+        if (joyPointer.current !== e.pointerId) return;
+        joyPointer.current = null;
+        joyBase.current?.classList.remove('active');
+        stickRef.current = { x: 0, y: 0 };
+        if (joyKnob.current) joyKnob.current.style.transform = '';
+    };
 
     const doHry = () => {
         try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); } catch { /* storage blocked */ }
@@ -185,6 +222,13 @@ function NavodPage ()
     const atTarget = targets.length === 0 || targets.some(bx => pos.x >= bx.x && pos.x <= bx.x + bx.w && pos.y >= bx.y && pos.y <= bx.y + bx.h);
 
     // Instruction stages: 1 = move + find the character, 2 = the button has appeared (stays once reached), 3 = clicked.
+    // "Do hry" can be clicked 5 s after it appears; the remaining seconds are shown in brackets.
+    const [hryWait, setHryWait] = useState(5);
+    useEffect(() => {
+        if (!vyzkouseno) return;
+        const id = window.setInterval(() => setHryWait(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
+        return () => window.clearInterval(id);
+    }, [vyzkouseno]);
     const [dosahl, setDosahl] = useState(false);
     // Stage 0: a note about the fullscreen button; it goes away with "Dále" or as soon as fullscreen is switched on.
     const [uvod, setUvod] = useState(true);
@@ -261,7 +305,7 @@ function NavodPage ()
                             )}
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Postavou pohybuješ klávesami W A S D.</p>
+                                    <p className="nv-hint">Postavou pohybuješ pomocí kláves W A S D, nebo pomocí joysticku.</p>
                                     <p className="nv-hint nv-task">Zajdi za postavou.</p>
                                 </>
                             )}
@@ -269,22 +313,17 @@ function NavodPage ()
                             {vyzkouseno && <p className="nv-hint">Do budov vstoupíš příchodem ke dveřím.</p>}
                         </div>
 
-                        <div className="nv-pad">
-                            {([['w', '▲'], ['a', '◀'], ['s', '▼'], ['d', '▶']] as const).map(([k, label]) => (
-                                <button
-                                    key={k}
-                                    type="button"
-                                    className="button nv-pad-btn"
-                                    onPointerDown={() => hold(k, true)}
-                                    onPointerUp={() => hold(k, false)}
-                                    onPointerLeave={() => hold(k, false)}
-                                    onPointerCancel={() => hold(k, false)}
-                                >
-                                    {label}
-                                </button>
-                            ))}
+                        {/* Touch devices only (.touch-controls is hidden for a fine pointer) */}
+                        <div className="touch-controls">
+                            <div ref={joyBase} className="touch-joystick-base" onPointerDown={joyDown} onPointerMove={joyMove} onPointerUp={joyUp} onPointerCancel={joyUp}>
+                                <div ref={joyKnob} className="touch-joystick-stick" />
+                            </div>
                         </div>
-                        {vyzkouseno && <button type="button" className="button ucitel-start" onClick={doHry}>Do hry</button>}
+                        {vyzkouseno && (
+                            <button type="button" className="button ucitel-start" disabled={hryWait > 0} onClick={doHry}>
+                                Do hry{hryWait > 0 ? ` (${hryWait})` : ''}
+                            </button>
+                        )}
                     </div>
                 </div>
             </div>
