@@ -1,11 +1,38 @@
 // Scoring of the three online contacts (Eliška, the fake contest, Marek) with the same rules as the old man in the park:
 // the model rates how the player handled the encounter on a graded scale -5 .. 5 and justifies the number in one Czech
 // sentence. It only rates once the encounter has a clear outcome; otherwise the chat just goes on.
+import { useEffect, useState } from 'react';
 import { requestChat, type ChatTool } from '../ai/chatApi';
 import { reportTask, isTaskDone, type TaskId } from '../ai/progress';
 
-export const CONTACT_SCORED_EVENT = 'contact-scored';
+export const CONTACT_SCORED_EVENT = 'contact-rating-changed';
+export const TOAST_EVENT = 'contact-scored';
 export interface ContactScored { name: string; score: number; reason: string }
+
+// The rating of every contact is kept (like the old man's final score line) so the chats can show it.
+const RATING_KEY = 'contact-rating-v1';
+export interface ContactRating { score: number; reason: string }
+const loadRatings = (): Record<string, ContactRating> => { try { return JSON.parse(localStorage.getItem(RATING_KEY) ?? '{}'); } catch { return {}; } };
+export const contactRating = (id: string): ContactRating | null => loadRatings()[id] ?? null;
+export function saveContactRating (id: string, rating: ContactRating)
+{
+    try { localStorage.setItem(RATING_KEY, JSON.stringify({ ...loadRatings(), [id]: rating })); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(CONTACT_SCORED_EVENT));
+}
+export function useContactRating (id: string | undefined)
+{
+    const [rating, setRating] = useState(() => (id ? contactRating(id) : null));
+    useEffect(() => {
+        const reload = () => setRating(id ? contactRating(id) : null);
+        reload();
+        window.addEventListener(CONTACT_SCORED_EVENT, reload);
+        return () => window.removeEventListener(CONTACT_SCORED_EVENT, reload);
+    }, [id]);
+    return rating;
+}
+// The conversation with a rated contact is over (like the old man's scene); only Eliška goes on, on WhatsApp and SMS.
+export const chatEnded = (id: string | undefined, medium: 'ig' | 'wa' | 'sms') =>
+    !!id && !!contactRating(id) && !(id === 'eliska' && medium !== 'ig');
 
 const TASKS: Record<string, TaskId> = { eliska: 'ig-eliska', soutez: 'ig-soutez', marek: 'ig-marek' };
 
@@ -65,7 +92,8 @@ export async function judgeContact (id: string, name: string, transcript: string
         const score = Math.max(-5, Math.min(5, Math.round(args.score)));
         const reason = args.reason ?? '';
         reportTask(task, score, 5, reason);
-        window.dispatchEvent(new CustomEvent<ContactScored>(CONTACT_SCORED_EVENT, { detail: { name, score, reason } }));
+        saveContactRating(id, { score, reason });
+        window.dispatchEvent(new CustomEvent<ContactScored>(TOAST_EVENT, { detail: { name, score, reason } }));
         onDone?.();
     }
     catch { /* API not reachable: rate on a later message */ }

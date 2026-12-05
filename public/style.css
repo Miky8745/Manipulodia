@@ -1811,31 +1811,7 @@ html.scroll-locked, html.scroll-locked body {
     background-repeat: no-repeat;
 }
 
-/* Section pop-up (3 s): name of the section on entering, "Sekce dokončena" at the end. Same sci-fi HUD look as the dialogs. */
-.section-notice {
-    position: absolute;
-    top: 28px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 30;
-    min-width: 280px;
-    max-width: 80%;
-    box-sizing: border-box;
-    padding: 12px 30px 14px;
-    text-align: center;
-    color: #e8fbff;
-    background: linear-gradient(135deg, rgba(3, 12, 22, 0.86) 0%, rgba(8, 36, 56, 0.72) 60%, rgba(3, 12, 22, 0.86) 100%);
-    border: 2px solid rgba(127, 216, 255, 0.55);
-    border-radius: 0;
-    pointer-events: none;
-    animation: section-notice-in 0.35s ease-out, section-notice-out 0.4s ease-in 2.6s forwards;
-}
-.section-notice-label { font-size: 0.8em; letter-spacing: 2px; text-transform: uppercase; color: #7fd8ff; margin-bottom: 4px; }
-.section-notice-title { font-size: 1.15em; line-height: 1.4; }
-.section-notice-done { border-color: #9bffb0; }
-.section-notice-done .section-notice-label { color: #9bffb0; }
 @keyframes section-notice-in { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
-@keyframes section-notice-out { to { opacity: 0; transform: translate(-50%, -10px); } }
 
 /* Rating of an online contact (Instagram / WhatsApp pages): score + reason, same HUD look as the dialogs. */
 .contact-toast {
@@ -1859,3 +1835,73 @@ html.scroll-locked, html.scroll-locked body {
 .contact-toast-positive { color: #9bffb0; }
 .contact-toast-negative { color: #ff9b9b; }
 .contact-toast-reason { font-size: 0.95em; line-height: 1.5; }
+
+/* Evaluation inside a chat (Instagram / WhatsApp / SMS), like the old man's final score line. */
+.contact-rating {
+    margin: 14px auto 6px;
+    width: min(92%, 420px);
+    box-sizing: border-box;
+    padding: 12px 18px 14px;
+    text-align: center;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.94) 0%, rgba(8, 36, 56, 0.9) 60%, rgba(3, 12, 22, 0.94) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.7);
+}
+.contact-rating-label { font-size: 0.75em; letter-spacing: 2px; text-transform: uppercase; color: #7fd8ff; margin-bottom: 6px; }
+.contact-rating-score { font-size: 1.15em; font-weight: bold; margin-bottom: 6px; }
+.contact-rating-reason { font-size: 0.9em; line-height: 1.5; }
+.contact-rating-end { margin-top: 8px; font-size: 0.8em; opacity: 0.75; }
+
+/* Legibility of the dialog windows: bigger, pure white text without the blurry glow, calmer line spacing and a denser background. */
+.dialog-box {
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.95) 0%, rgba(8, 36, 56, 0.93) 60%, rgba(3, 12, 22, 0.95) 100%);
+}
+.dialog-text {
+    color: #ffffff;
+    font-size: 1.22em;
+    font-weight: 500;
+    line-height: 1.55;
+    letter-spacing: 0.2px;
+    text-shadow: none;
+    -webkit-font-smoothing: antialiased;
+}
+.dialog-namebar {
+    font-size: 1em;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    color: #021f2e;
+}
+.dialog-answer-input { font-size: 1.1em; color: #ffffff; }
+.dialog-answer-input::placeholder { color: rgba(232, 251, 255, 0.6); }
+.dialog-answer-submit { font-size: 1.05em; font-weight: bold; }
+.dialog-score { font-size: 1.1em; font-weight: bold; text-shadow: none; }
+.dialog-next-button { font-size: 1.05em; }
+
+/* The narrator's ("Vypravěč") dialog window has a frame in #540D1B; all other dialogs keep the normal HUD look. */
+.dialog-box.dialog-narrator {
+    border: 4px solid #540D1B;
+}
+
+/* Section intro window: black, #540D1B frame, white text; the narrator stands left of it, his outline over the left corners. */
+.dialog-box.dialog-narrator-intro {
+    background: #000;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 5px solid #540D1B;
+    padding-left: 110px;
+}
+.dialog-box.dialog-narrator-intro::before,
+.dialog-box.dialog-narrator-intro::after { display: none; }
+.dialog-box.dialog-narrator-intro .dialog-namebar { left: 110px; color: #fff; }
+.dialog-box.dialog-narrator-intro .dialog-text { color: #fff; }
+.dialog-box.dialog-narrator-intro .dialog-answer-submit { background: #540D1B; color: #fff; border-color: #540D1B; }
+.narrator-figure {
+    position: absolute;
+    left: -130px;
+    bottom: -5px;
+    height: 240px;
+    width: auto;
+    z-index: 5;
+    pointer-events: none;
+    user-select: none;
+}

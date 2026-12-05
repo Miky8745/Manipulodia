@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { SMS_EVENT, addOutgoingSms, addSms, loadSms, markSenderRead, type Sms } from '../instagram/sms';
-import { replyBySms, smsPersona } from '../instagram/dm';
+import { rateContact, replyBySms, smsPersona } from '../instagram/dm';
 import { playerCharacter } from './player';
 import { PersonAvatar } from './PersonAvatar';
 import { useTypeToFocus } from './useTypeToFocus';
 import { linkify } from './linkify';
+import { ContactRatingCard } from '../components/ContactRatingCard';
+import { chatEnded } from '../instagram/judge';
 import './sms.css';
 
 const clock = (t: number) => new Date(t).toLocaleTimeString('cs-CZ', { hour: '2-digit', minute: '2-digit' });
@@ -63,6 +65,7 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
             const reply = await replyBySms(persona, playerCharacter().gender, history);
             addSms(thread.name, reply, true);
             markSenderRead(thread.name);
+            rateContact(persona, playerCharacter().gender);
         }
         catch (err)
         {
@@ -85,9 +88,10 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
                     {pending && <div className="sms-bubble them"><span className="sms-typing">píše…</span></div>}
                     {error && <div className="sms-error">{error}</div>}
                     {!persona && <div className="sms-noreply">Na tohoto odesílatele nelze odpovědět.</div>}
+                    {persona && <ContactRatingCard id={persona.id} ended={chatEnded(persona.id, 'sms')} />}
                     <div ref={bottomRef} />
                 </div>
-                {persona && (
+                {persona && !chatEnded(persona.id, 'sms') && (
                     <div className="sms-input">
                         <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') void submit(); }} placeholder="Napiš SMS" disabled={pending} />
                         <button onClick={() => void submit()} disabled={pending || !input.trim()} aria-label="Odeslat">➤</button>
