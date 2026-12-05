@@ -5,6 +5,7 @@ import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { CHARACTERS, CharacterId } from './characters';
 import { currentNick } from './session';
+import { withBase } from './basePath';
 
 function PostavaPage()
 {
@@ -14,7 +15,7 @@ function PostavaPage()
     const doHry = () => {
         const params = new URLSearchParams({ postava });
         if (prezdivka) params.set('prezdivka', prezdivka);
-        window.location.href = `/play?${params.toString()}`;
+        window.location.href = withBase(`/play?${params.toString()}`);
     };
 
     return (

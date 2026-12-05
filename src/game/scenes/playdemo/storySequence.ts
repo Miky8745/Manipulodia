@@ -8,7 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
-import { requestChat, type ChatMessage, type ChatTool } from '../../../ai/chatApi';
+import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
 
@@ -119,19 +119,36 @@ const CLASS_BLOCKED = /(prasew*|hovadw*|debilw*|idiotw*|blbw*|whole|the|and|you
 // Where Pepa sits in class.jpg (fractions of the picture).
 const PEPA = { x: 0.29, y: 0.42 };
 
+// Index of the explanation page that starts with "A co Pepa?": the close-up on Pepa begins with it.
+const CLASS_PEPA_PAGE = 2;
+
+// Portraits of the classroom dialogs, like the old man's: crops of the school pictures (the boy who spoke last).
+const boyPortrait = (text: string) => ({
+    portraitUrl: class3StoryUrl,
+    portraitClass: text.trimEnd().split(String.fromCharCode(10)).pop()?.startsWith('Radek') ? 'dialog-portrait-radek' : 'dialog-portrait-kuba'
+});
+const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portrait-pepa' };
+
 const CLASS_SPEAKER = 'Kuba a Radek';
 const CLASS_OPENING = 'Kuba: Čau, ty jsi ten novej, že jo?\nRadek: Jsme Kuba a Radek. Nechceš se s námi kamarádit?';
 
 // After the score: what happened and what a bystander (like Pepa) should do. One page per Enter / click.
-const CLASS_EXPLANATION: string[] = [
-    'Kluci se nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když jsi odmítl(a), začali tlačit a nakonec vyhrožovat. Tomu se říká vydírání a je to druh šikany.',
-    'Není to tvoje vina. Nemusíš platit, mlčet ani se bát. Když ti někdo vyhrožuje, že něco prozradí, neplať a ukaž to dospělému.',
-    'A co Pepa? Všechno viděl a mlčel. Když uvidíš něco takového, nezůstávej stranou. Svěř se dospělému, třeba učiteli, rodiči nebo školnímu poradci. Říct to není práskání, je to pomoc.'
+const CLASS_EXPLANATION: ((nick: string) => string)[] = [
+    n => `${n}kluci se nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když jsi odmítl(a), začali tlačit a nakonec vyhrožovat. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
+    n => `${n}není to tvoje vina. Nemusíš platit, mlčet ani se bát. Když ti někdo vyhrožuje, že něco prozradí, neplať a ukaž to dospělému.`.replace(/^./, c => (n ? c : c.toUpperCase())),
+    n => `A co Pepa? Všechno viděl a mlčel. Když uvidíš něco takového, ${n ? n + ', ' : ''}nezůstávej stranou. Svěř se dospělému, třeba učiteli, rodiči nebo školnímu poradci. Říct to není práskání, je to pomoc.`
 ];
 
 function isCzechText (text: string): boolean
 {
     return ALLOWED_REPLY_CHARS.test(text);
+}
+
+// System prompt of a scene with the nickname rules: the character knows the nickname only after the player wrote it.
+function scenePrompt (base: string, conversation: ChatMessage[]): string
+{
+    const told = conversation.filter(m => m.role === 'user').map(m => m.content);
+    return [base.trim(), nickInstruction(told), scoreAddressInstruction()].filter(Boolean).join(String.fromCharCode(10, 10));
 }
 
 // The park bench cutscene, shown once each time the player steps into the
@@ -236,6 +253,7 @@ export class StorySequence
         {
             EventBus.emit('story-dialog-state', {
                 open: true,
+                raised: mode === 'class',
                 speaker: dialog.speaker,
                 text: dialog.text,
                 character: this.host.characterId()
@@ -257,7 +275,7 @@ export class StorySequence
     {
         if (!this.storyImage) return;
 
-        // Classroom: intro dialog -> class2 (3 s, or skip) -> class3, which stays until it is dismissed.
+        // Classroom: intro dialog -> class2 (0.75 s, or skip) -> class3, which stays until it is dismissed.
         if (this.mode === 'class')
         {
             if (this.classStep === 0) this.showClassFrame(1);
@@ -300,22 +318,22 @@ export class StorySequence
         this.storyImageSprite.setDisplaySize(width, height);
         EventBus.emit('story-dialog-state', { open: false });
 
-        if (step === 1) this.classTimer = this.host.scene.time.delayedCall(3000, () => this.showClassFrame(2));
-        else this.startClassChat();
+        if (step === 1) this.classTimer = this.host.scene.time.delayedCall(750, () => this.showClassFrame(2));
+        else this.classTimer = this.host.scene.time.delayedCall(750, () => this.startClassChat());
     }
 
     // class3 stays on screen while the player talks to the two boys (the AI plays both).
     private startClassChat ()
     {
         this.classConversation = [
-            { role: 'system', content: vydiraciSystemPrompt.trim() },
+            { role: 'system', content: scenePrompt(vydiraciSystemPrompt, []) },
             { role: 'assistant', content: CLASS_OPENING }
         ];
-        EventBus.emit('story-dialog-state', { open: true, speaker: CLASS_SPEAKER, text: CLASS_OPENING, askOpenAnswer: true });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: CLASS_SPEAKER, text: CLASS_OPENING, askOpenAnswer: true, ...boyPortrait(CLASS_OPENING) });
     }
 
-    // The explanation is told over the original classroom picture, zoomed in (close-up) on Pepa, who watched it all.
-    private zoomOnPepa ()
+    // The explanation is told over the original classroom picture (not zoomed).
+    private showClassPicture ()
     {
         const sprite = this.storyImageSprite;
         if (!sprite) return;
@@ -323,6 +341,15 @@ export class StorySequence
         const { width, height } = this.host.scene.scale;
         sprite.setTexture('class-story');
         sprite.setDisplaySize(width, height);
+    }
+
+    // Only when the text turns to Pepa ("A co Pepa?") the picture zooms in (close-up) on him.
+    private zoomOnPepa ()
+    {
+        const sprite = this.storyImageSprite;
+        if (!sprite) return;
+
+        const { width, height } = this.host.scene.scale;
         const baseX = sprite.scaleX;
         const baseY = sprite.scaleY;
         const zoom = 3;
@@ -340,9 +367,10 @@ export class StorySequence
             this.close();
             return;
         }
-        if (page === 0) this.zoomOnPepa();
+        if (page === 0) this.showClassPicture();
+        else if (page === CLASS_PEPA_PAGE) this.zoomOnPepa();
         this.classStep++;
-        EventBus.emit('story-dialog-state', { open: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page] });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), ...PEPA_PORTRAIT });
     }
 
     // The player answers the two boys: same flow as with the old man, ending with the score and the explanation.
@@ -350,14 +378,19 @@ export class StorySequence
     {
         if (this.mode !== 'class' || this.classStep !== 2) return;
 
-        EventBus.emit('story-dialog-state', { open: true, speaker: this.host.characterLabel(), text, character: this.host.characterId(), askOpenAnswer: true, busy: true });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: this.host.characterLabel(), text, character: this.host.characterId(), askOpenAnswer: true, busy: true });
         this.classConversation.push({ role: 'user', content: text });
+        this.classConversation[0] = { role: 'system', content: scenePrompt(vydiraciSystemPrompt, this.classConversation) };
 
         let reply = 'Kuba: Počkej, něco se zaseklo.';
         let exit: ExitScoreArgs | undefined;
         try
         {
-            ({ reply, exit } = await this.fetchValidReply(this.classConversation, CLASS_EXIT_TOOL));
+            // A hung or cold-starting backend must never leave the input locked: give up after 25 s and show the fallback line.
+            ({ reply, exit } = await Promise.race([
+                this.fetchValidReply(this.classConversation, CLASS_EXIT_TOOL),
+                new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), 25000))
+            ]));
         }
         catch { /* keep the fallback line */ }
 
@@ -367,11 +400,11 @@ export class StorySequence
         if (exit)
         {
             this.classStep = 3;
-            EventBus.emit('story-dialog-state', { open: true, speaker: 'Konec scény', text: exit.reason, score: exit.score });
+            EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Konec scény', text: exit.reason, score: exit.score, ...boyPortrait(reply || CLASS_OPENING) });
             return;
         }
 
-        EventBus.emit('story-dialog-state', { open: true, speaker: CLASS_SPEAKER, text: reply, askOpenAnswer: true });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: CLASS_SPEAKER, text: reply, askOpenAnswer: true, ...boyPortrait(reply) });
     }
 
     private playDedaFrame (index: number)
@@ -421,7 +454,7 @@ export class StorySequence
 
         const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
         this.dedaConversation = [
-            { role: 'system', content: starikSystemPrompt.trim() },
+            { role: 'system', content: scenePrompt(starikSystemPrompt, []) },
             { role: 'assistant', content: openingLine }
         ];
         EventBus.emit('story-dialog-state', {
@@ -491,6 +524,7 @@ export class StorySequence
         });
 
         this.dedaConversation.push({ role: 'user', content: text });
+        this.dedaConversation[0] = { role: 'system', content: scenePrompt(starikSystemPrompt, this.dedaConversation) };
 
         let reply: string;
         let exit: ExitScoreArgs | undefined;

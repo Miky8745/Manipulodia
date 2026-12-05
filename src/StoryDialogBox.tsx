@@ -15,6 +15,7 @@ interface StoryDialogState
     askOpenAnswer?: boolean;
     busy?: boolean;
     score?: number;
+    raised?: boolean;
 }
 
 export function StoryDialogBox ()
@@ -60,7 +61,7 @@ export function StoryDialogBox ()
     };
 
     return (
-        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''}`}>
+        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''}`}>
             {state.portraitUrl ? (
                 <div
                     className={`dialog-portrait ${state.portraitClass ?? ''}`}
