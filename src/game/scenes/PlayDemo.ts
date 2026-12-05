@@ -24,6 +24,7 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
+import { markMini } from './progressBridge';
 import { TaskMarks, SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
@@ -37,6 +38,8 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
+// The bench at the top of the maze (picture pixels): reaching it marks it as visited (its "!" disappears).
+const MAZE_BENCH: BorderBox = { x: 1330, y: 20, width: 230, height: 170 };
 const AREA_CHARACTER_SCALE_MULTIPLIER = 3;   // the pen
 const MAZE_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
@@ -105,6 +108,8 @@ export class PlayDemo extends Scene
     private bedButton?: Phaser.GameObjects.Container;
     private atBed = false;
     private borders: BorderBox[] = [];
+    // The outside spawn box (spawn.txt), kept around for the "unstuck" button's main-map case.
+    private mainSpawn?: BorderBox;
 
     private debugTool!: DebugBorderTool;
     private story!: StorySequence;
@@ -200,6 +205,7 @@ export class PlayDemo extends Scene
         this.moveToDigitalReverseSound = this.sound.add(this.buildReversedAudio('move-to-digital', 'move-to-digital-reverse'));
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
+        this.mainSpawn = sceneBorders.spawn;
         if (sceneBorders.spawn)
         {
             const spawn = this.toScreenCoords(
@@ -325,6 +331,45 @@ export class PlayDemo extends Scene
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
+
+        // "Unstuck" button: teleport the player back to the spawn point of whichever
+        // section they're currently in (same position each section's applyEnter* already
+        // uses) without swapping background/borders — just in case they wedged themselves
+        // into the collision geometry somewhere unreachable.
+        const onUnstuckRequest = () =>
+        {
+            if (this.transitioning || this.inOnlineWorld) return;
+            if (this.inClass)
+            {
+                this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+            }
+            else if (this.inTree)
+            {
+                const start = this.toScreenCoords(780, 640);
+                this.player.setPosition(start.x, start.y - FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER);
+            }
+            else if (this.area)
+            {
+                const start = this.area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
+                this.player.setPosition(start.x, start.y - FOOT_OFFSET * (this.area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
+            }
+            else if (this.inRoom)
+            {
+                this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+            }
+            else if (this.mainSpawn)
+            {
+                const spawn = this.toScreenCoords(
+                    this.mainSpawn.x + this.mainSpawn.width / 2,
+                    this.mainSpawn.y + this.mainSpawn.height / 2
+                );
+                this.player.setPosition(spawn.x, spawn.y - FOOT_OFFSET);
+            }
+            else return;
+            this.applyCharacterScale();
+        };
+        EventBus.on('unstuck-request', onUnstuckRequest);
+        this.events.once('shutdown', () => EventBus.off('unstuck-request', onUnstuckRequest));
 
         const onEnterOnlineWorldRequest = () =>
         {
@@ -1055,6 +1100,7 @@ export class PlayDemo extends Scene
         const sceneKey: SceneKey = this.inOnlineWorld ? 'online' : this.area ?? (this.inTree ? 'tree' : this.inClass ? 'class' : this.inRoom ? 'room' : 'main');
         const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
         const busy = this.story.active || this.mom.active || this.hayStory.active || this.transitioning;
+        if (this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier())) markMini('lavicka');
         this.taskMarks.update(sceneKey, this.time.now, busy);
         if (this.sectionFlow.update(sceneKey, busy, atPark))
         {

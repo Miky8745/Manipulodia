@@ -17,6 +17,7 @@ import { GameCompleteModal } from '../components/GameCompleteModal';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { TouchControls } from '../components/TouchControls';
 import { FullscreenButton } from '../components/buttons/FullscreenButton';
+import { UnstuckButton } from '../components/buttons/UnstuckButton';
 import { useStageFit } from '../lib/useStageFit';
 import { playerCharacter } from '../apps/player';
 import { currentNick, resetGameState } from '../lib/session';
@@ -115,6 +116,7 @@ function PlayPage()
                 <MomTalkButton />
                 <MazeButton />
                 <FullscreenButton />
+                <UnstuckButton />
                 <NotificationBar />
                 <GameCompleteModal />
             </div>

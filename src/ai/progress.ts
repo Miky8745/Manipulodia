@@ -126,7 +126,7 @@ export const isTaskDone = (id: TaskId) => !!load()[id];
 
 // Mini-games without a score (the old woman among the rabbits, the mum in the tree house): just "seen / done".
 const MINI_KEY = 'manipulodia-mini-v1';
-export type MiniId = 'babka' | 'mamka';
+export type MiniId = 'babka' | 'mamka' | 'lavicka';
 export function markMini (id: MiniId)
 {
     try
