@@ -39,7 +39,8 @@ const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
 // The bench at the top of the maze (picture pixels): reaching it marks it as visited (its "!" disappears).
-const MAZE_BENCH: BorderBox = { x: 1180, y: 0, width: 580, height: 250 };
+// Only the walkable path strip right below the bench (between the top hedge, ending at y=53, and the hedge at y=110).
+const MAZE_BENCH: BorderBox = { x: 1330, y: 53, width: 320, height: 57 };
 const AREA_CHARACTER_SCALE_MULTIPLIER = 3;   // the pen
 const MAZE_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
