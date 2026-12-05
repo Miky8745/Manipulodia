@@ -1355,6 +1355,15 @@ html.scroll-locked, html.scroll-locked body {
     transform: translateX(4px);
 }
 
+.dialog-choice-button:disabled,
+.dialog-choice-button:disabled:hover,
+.dialog-choice-button:disabled:active {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: rgba(127, 216, 255, 0.16);
+    transform: none;
+}
+
 .dialog-choice-button:active {
     background: rgba(91, 194, 232, 0.4);
     transform: translateX(4px) scale(0.98);
