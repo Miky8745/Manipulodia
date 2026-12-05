@@ -162,3 +162,11 @@
 .gg-ad { color: #202124; font-weight: 700; }
 .gg-result h3 { margin: 2px 0 4px; font-size: 18px; font-weight: 400; color: #1a0dab; }
 .gg-result p { margin: 0; color: #4d5156; line-height: 1.5; }
+.gg-link { cursor: pointer; }
+.gg-link:hover h3 { text-decoration: underline; }
+.gg-article { padding: 4px 18px 28px; line-height: 1.55; }
+.gg-article-url { display: block; color: #4d5156; margin: 6px 0 0; }
+.gg-article h2 { margin: 4px 0 10px; font: 400 26px/1.2 Georgia, serif; border-bottom: 1px solid #a2a9b1; padding-bottom: 6px; }
+.gg-article h3 { margin: 18px 0 6px; font: 400 20px/1.3 Georgia, serif; border-bottom: 1px solid #eaecf0; padding-bottom: 3px; }
+.gg-article ul, .gg-article ol { margin: 6px 0; padding-left: 22px; }
+.gg-article li { margin: 4px 0; }
