@@ -335,8 +335,8 @@ function NavodPage ()
                         <div className="nv-legend">
                             {uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Pro lepší zážitek si zapni celou obrazovku tlačítkem v pravém horním rohu mapy.</p>
-                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte tlačítko zpět ani nerestartujte stránku!</p>
+                                    <p className="nv-hint">Pro lepší herní zážitek si zapni režim celé obrazovky pomocí fn + f11 nebo na mobilním zařízení pomocí tlačítka v pravém horním rohu v mapě.</p>
+                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte v prohlížeči tlačítko zpět ani nerestartujte stránku!</p>
                                     <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
                                 </>
                             )}
