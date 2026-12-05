@@ -61,6 +61,8 @@ export class PlayDemo extends Scene
     private transitioning = false;
     private atComputer = false;
     private atTreeEntry = false;
+    // Mikuláš, a static NPC standing in front of the blackboard in the classroom, facing the camera.
+    private classMikulas?: Phaser.GameObjects.Sprite;
     private inOnlineWorld = false;
     private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
@@ -531,8 +533,19 @@ export class PlayDemo extends Scene
         this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
+        this.showClassMikulas();
         // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
         EventBus.emit('room-state', false);
+    }
+
+    // Mikuláš stands on the floor in front of the blackboard (picture pixels), facing the camera (frame 0 = front idle pose).
+    private showClassMikulas ()
+    {
+        const scale = (TARGET_CHARACTER_HEIGHT * CLASS_CHARACTER_SCALE_MULTIPLIER) / CONTENT_HEIGHT.mikulas;
+        const feet = this.toScreenCoords(1050, 480);
+        this.classMikulas = this.add.sprite(feet.x, feet.y - FOOT_OFFSET * CLASS_CHARACTER_SCALE_MULTIPLIER, 'mikulas', 0)
+            .setScale(scale)
+            .setDepth(feet.y / 1000);
     }
 
     private applyEnterArea (area: 'pen' | 'maze')
@@ -590,6 +603,8 @@ export class PlayDemo extends Scene
         this.mom.hide();
         this.treeCats.hide();
         this.penRabbits.hide();
+        this.classMikulas?.destroy();
+        this.classMikulas = undefined;
         this.player.setDepth(0);
         this.inClass = false;
         this.inTree = false;
@@ -932,6 +947,8 @@ export class PlayDemo extends Scene
         if (this.inClass)
         {
             const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            // Whoever stands lower is drawn in front (Mikuláš is sorted the same way).
+            this.player.setDepth(footY / 1000);
             if (this.classExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
             {
                 this.leaveRoom();
