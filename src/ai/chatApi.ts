@@ -84,3 +84,4 @@ export async function requestReply (messages: ChatMessage[]): Promise<string>
 // Nickname helpers re-exported here, so the game scenes get them through the import they already have.
 export { nickInstruction, scoreAddressInstruction, addressPrefix, playerNick } from './nick';
 export { reportTask } from './progress';
+export { playerGender } from '../lib/session';

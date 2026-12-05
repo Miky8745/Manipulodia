@@ -8,7 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
-import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask } from '../../../ai/chatApi';
+import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask, playerGender } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
 
@@ -119,7 +119,7 @@ const CLASS_BLOCKED = /(prasew*|hovadw*|debilw*|idiotw*|blbw*|whole|the|and|you
 // Where Pepa sits in class.jpg (fractions of the picture).
 const PEPA = { x: 0.29, y: 0.42 };
 
-// Index of the explanation page that starts with "A co ty?": the close-up on Pepa begins with it.
+// Index of the explanation page that starts with "A co Pepa?": the close-up on Pepa begins with it.
 const CLASS_PEPA_PAGE = 2;
 
 // Portraits of the classroom dialogs, like the old man's: crops of the school pictures (the boy who spoke last).
@@ -132,6 +132,9 @@ const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portr
 
 const CLASS_SPEAKER = 'Kuba a Radek';
 const CLASS_OPENING = 'Kuba: Čau, ty jsi kámoš s Pepou, ne?\nRadek: Vyřiď mu, ať nám zejtra něco přinese. Od tebe to bude znít líp.';
+
+// Czech endings of the player's own lines: the first argument for a boy, the second for a girl.
+const byGender = (boy: string, girl: string) => (playerGender() === 'f' ? girl : boy);
 
 // After the score: what happened to Pepa and what a bystander (the player, in this scene) should do. One page per Enter / click.
 const CLASS_EXPLANATION: ((nick: string) => string)[] = [
@@ -463,7 +466,7 @@ export class StorySequence
     {
         if (!this.reachedDeda3 || this.narratorAutoCloseTimer || this.dedaFinished) return;
 
-        const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
+        const openingLine = `Ahoj, ${byGender('neviděl', 'neviděla')} jsi mého psa? Pomůžeš mi ho najít?`;
         this.dedaConversation = [
             { role: 'system', content: scenePrompt(starikSystemPrompt, []) },
             { role: 'assistant', content: openingLine }
