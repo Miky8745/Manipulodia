@@ -230,7 +230,7 @@ function NavodPage ()
         try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); localStorage.setItem('manipulodia-chalet-pending', '1'); } catch { /* storage blocked */ }
         const q = new URLSearchParams({ postava: postava.id });
         if (prezdivka) q.set('prezdivka', prezdivka);
-        window.location.href = withBase(`/play?${q.toString()}`);
+        window.location.href = withBase(`/gamemode?${q.toString()}`);
     };
 
     // Static camera: a fixed cut-out of the un-scaled map around the start point; the player moves, not the map.
@@ -249,14 +249,9 @@ function NavodPage ()
         return () => window.clearInterval(id);
     }, [vyzkouseno]);
     const [dosahl, setDosahl] = useState(false);
-    // Stage 0: a note about the fullscreen button; it goes away with "Dále" or as soon as fullscreen is switched on.
+    // Stage 0: a note about the fullscreen button; it goes away only with the "Dále" button.
     const [uvod, setUvod] = useState(true);
     canMove.current = !uvod;
-    useEffect(() => {
-        const onFs = () => { if (document.fullscreenElement) setUvod(false); };
-        document.addEventListener('fullscreenchange', onFs);
-        return () => document.removeEventListener('fullscreenchange', onFs);
-    }, []);
     useEffect(() => { if (atTarget) setDosahl(true); }, [atTarget]);
 
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
@@ -334,14 +329,15 @@ function NavodPage ()
                             {uvod && !dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Pro lepší zážitek si zapni celou obrazovku tlačítkem v pravém horním rohu mapy.</p>
+                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte tlačítko zpět ani nerestartujte stránku!</p>
                                     <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
                                 </>
                             )}
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Postavou pohybuješ na počítači pomocí kláves W A S D nebo šipek.</p>
-                                    <p className="nv-hint nv-task">Bez klávesnice pomocí joysticku.</p>
-                                    <p className="nv-hint nv-task">Zajdi za postavou v pravo.</p>
+                                    <p className="nv-hint nv-task">Na mobilu pomocí joysticku.</p>
+                                    <p className="nv-hint nv-task">Zajdi za postavou vpravo.</p>
                                 </>
                             )}
                             {(dosahl || vyzkouseno) && <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>}

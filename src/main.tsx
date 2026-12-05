@@ -8,6 +8,7 @@ import PostavaPage from './pages/PostavaPage.tsx';
 import WelcomePage from './pages/WelcomePage.tsx';
 import ZaciPage from './pages/ZaciPage.tsx';
 import NavodPage from './pages/NavodPage.tsx';
+import GamemodePage from './pages/GamemodePage.tsx';
 import KonecPage from './pages/KonecPage.tsx';
 import UcitelPrehledPage from './pages/UcitelPrehledPage.tsx';
 import DialogPage from './pages/DialogPage.tsx';
@@ -68,6 +69,10 @@ else if (path === '/dialog')
 else if (path === '/konec')
 {
     root.render(<KonecPage />);
+}
+else if (path === '/gamemode')
+{
+    root.render(<GamemodePage />);
 }
 else if (path === '/navod')
 {
