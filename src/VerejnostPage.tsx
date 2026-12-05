@@ -4,6 +4,7 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { rememberRole } from './session';
+import { withBase } from './basePath';
 
 function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
 {
@@ -20,7 +21,7 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
         rememberRole(basePath === '/zaci' ? 'zaci' : 'verejnost', prezdivka.trim());
 
         const params = new URLSearchParams({ prezdivka: prezdivka.trim() });
-        window.location.href = `${basePath}/postava?${params.toString()}`;
+        window.location.href = withBase(`${basePath}/postava?${params.toString()}`);
     };
 
     return (

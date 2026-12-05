@@ -13,6 +13,7 @@ import {
     initialCharacter,
     preloadCharacterSheets
 } from './playdemo/characterSheets';
+import { withBase } from '../../basePath';
 import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
@@ -214,7 +215,7 @@ export class PlayDemo extends Scene
         EventBus.on('leave-online-world-request', onLeaveOnlineWorldRequest);
         this.events.once('shutdown', () => EventBus.off('leave-online-world-request', onLeaveOnlineWorldRequest));
 
-        const onOpenSnapchat = () => { if (this.inRoom && this.atBed && !this.transitioning) window.location.href = `/snapchat?postava=${this.character}`; };
+        const onOpenSnapchat = () => { if (this.inRoom && this.atBed && !this.transitioning) window.location.href = withBase(`/snapchat?postava=${this.character}`); };
         EventBus.on('open-snapchat-request', onOpenSnapchat);
         this.events.once('shutdown', () => EventBus.off('open-snapchat-request', onOpenSnapchat));
 
@@ -448,7 +449,7 @@ export class PlayDemo extends Scene
     private createOnlineHotspots ()
     {
         this.destroyOnlineHotspots();
-        const open = (app: string) => () => { window.location.href = `/${app}?postava=${this.character}`; };
+        const open = (app: string) => () => { window.location.href = withBase(`/${app}?postava=${this.character}`); };
 
         // 3x3 grid of the internet.jpg desktop: column x = 365 / 562 / 758, row y = 174 / 370 / 566.
         const apps: [string, number, number][] = [
