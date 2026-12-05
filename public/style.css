@@ -1544,3 +1544,29 @@ body {
 .trida-overlay-qr { height: 68vh; width: 68vh; max-width: 90vw; max-height: 90vw; image-rendering: pixelated; background: #fff; border-radius: 8px; }
 .trida-overlay-code { font-family: 'Press Start 2P', monospace; font-size: min(9vh, 12vw); letter-spacing: 0.2em; color: #0ec3c9; text-shadow: 4px 4px 0 #000; }
 .trida-overlay-hint { font-family: 'VT323', monospace; font-size: 22px; color: #b8bdd6; }
+
+/* First-time tutorial (/navod) */
+.nv-bg { overflow-y: auto; align-items: flex-start; }
+.nv-panel { width: min(720px, 96vw); margin: 16px auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; }
+.nv-steps { display: flex; gap: 14px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; font-size: 22px; color: #8a90ab; }
+.nv-steps .nv-current { color: #0ec3c9; }
+.nv-steps .nv-done { color: #3ddc84; }
+.nv-hint { margin: 0; font-size: 24px; min-height: 56px; }
+.nv-arena { position: relative; align-self: center; max-width: 100%; overflow: hidden; background: #1a1f36; border: 4px solid #f2f2f2;
+    background-image: linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px); background-size: 32px 32px; }
+.nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
+.nv-desk { position: absolute; display: flex; align-items: center; justify-content: center; font-size: 40px; background: #3b3f5c; border: 3px solid #f2f2f2; }
+.nv-desk-glow { box-shadow: 0 0 18px 6px #0ec3c9; border-color: #0ec3c9; }
+.nv-pc-btn { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); }
+.nv-dialog { position: absolute; left: 16px; right: 16px; bottom: 12px; padding: 12px 16px; background: #000; border: 4px solid #f2f2f2; cursor: pointer; }
+.nv-dialog p { margin: 0 0 6px; font-size: 24px; }
+.nv-dialog small { color: #0ec3c9; font-size: 18px; }
+.nv-notice { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); display: flex; gap: 12px; align-items: center; padding: 8px 14px; font-family: 'VT323', monospace; font-size: 22px; color: #fff; background: #25d366; border: 3px solid #fff; cursor: pointer; text-align: left; }
+.nv-notice small { opacity: 0.85; }
+.nv-pad { display: none; align-self: center; gap: 8px; }
+@media (pointer: coarse) { .nv-pad { display: flex; } }
+.nv-pad-btn { min-width: 56px; touch-action: none; }
+.nv-legend h2 { margin: 6px 0; font-size: 26px; color: #0ec3c9; font-weight: normal; }
+.nv-legend ul { margin: 0; padding-left: 20px; font-size: 22px; line-height: 1.25; }
+.nv-legend li { margin-bottom: 4px; }
+.nv-warn { color: #ff7b7b; }

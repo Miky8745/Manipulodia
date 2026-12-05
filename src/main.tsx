@@ -7,6 +7,7 @@ import VerejnostPage from './VerejnostPage.tsx';
 import PostavaPage from './PostavaPage.tsx';
 import WelcomePage from './WelcomePage.tsx';
 import ZaciPage from './ZaciPage.tsx';
+import NavodPage from './NavodPage.tsx';
 import UcitelPrehledPage from './UcitelPrehledPage.tsx';
 import DialogPage from './DialogPage.tsx';
 import InstagramPage from './InstagramPage.tsx';
@@ -60,6 +61,10 @@ else if (path === '/instagram')
 else if (path === '/dialog')
 {
     root.render(<DialogPage />);
+}
+else if (path === '/navod')
+{
+    root.render(<NavodPage />);
 }
 else if (path === '/welcome')
 {
