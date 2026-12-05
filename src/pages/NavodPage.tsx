@@ -4,7 +4,7 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS, isCharacterId } from '../lib/characters';
-import { currentNick } from '../lib/session';
+import { currentNick, rememberedRole } from '../lib/session';
 import { withBase } from '../lib/basePath';
 
 export const NAVOD_SEEN_KEY = 'manipulodia-navod-v1';
@@ -230,6 +230,13 @@ function NavodPage ()
         try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); } catch { /* storage blocked */ }
         const q = new URLSearchParams({ postava: postava.id });
         if (prezdivka) q.set('prezdivka', prezdivka);
+        // Students (/zaci) go straight into the story mode; everybody else picks the game mode first.
+        if (rememberedRole() === 'zaci')
+        {
+            try { localStorage.setItem('manipulodia-chalet-pending', '1'); } catch { /* storage blocked */ }
+            window.location.href = withBase(`/play?${q.toString()}`);
+            return;
+        }
         window.location.href = withBase(`/gamemode?${q.toString()}`);
     };
 
