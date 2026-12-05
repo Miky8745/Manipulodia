@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { withBase } from './basePath';
 import { apiFetch } from './apiFetch';
 import { generateTridaId } from './trida';
+import { WelcomeBackButton } from './WelcomeBackButton';
 
 export type Kategorie = '10-12' | '13-15';
 
@@ -61,6 +62,7 @@ function UcitelPage()
     return (
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel ucitel-panel-wide">
+                <WelcomeBackButton />
                 <h1 className="ucitel-title">Manipulodia - učitelé</h1>
 
                 <label className="ucitel-label">Kategorie</label>

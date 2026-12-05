@@ -8,6 +8,7 @@ import { withBase } from './basePath';
 import { apiFetch } from './apiFetch';
 import { normalizeTrida, TRIDA_KEY, PLAYER_ID_KEY } from './trida';
 import TridaScanner, { canScanQr } from './TridaScanner';
+import { WelcomeBackButton } from './WelcomeBackButton';
 
 function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
 {
@@ -117,6 +118,7 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
     return (
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel ucitel-panel-wide">
+                <WelcomeBackButton />
                 <h1 className="ucitel-title">Manipulodia - {jeZak ? 'žáci' : 'veřejnost'}</h1>
 
                 {zadavamPin ? (

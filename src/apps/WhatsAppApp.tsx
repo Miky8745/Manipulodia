@@ -1,11 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
-import { DM_USERS, type useDmThreads } from '../instagram/dm';
-import { PersonAvatar } from './PersonAvatar';import { useTypeToFocus } from './useTypeToFocus';
+import { Fragment, useEffect, useRef, useState } from 'react';
+import { DM_USERS as ALL_DM_USERS, isOnWhatsApp, type useDmThreads } from '../instagram/dm';
+import { PersonAvatar } from './PersonAvatar';
+import { useTypeToFocus } from './useTypeToFocus';
+import { MAMKA_HISTORY, MAMKA_ID, MAMKA_LINK_TITLE, MAMKA_NAME, clockOf, dayLabel, mamkaText, useMamka } from './mamka';
+import { playerCharacter } from './player';
+import { withBase } from '../basePath';
 
 // WhatsApp chat with the same AI personas as Instagram: same names, and the AI remembers what was said elsewhere.
 export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof useDmThreads>; initialId?: string | null })
 {
-    const [openId, setOpenId] = useState<string | null>(initialId && DM_USERS.some(u => u.id === initialId) ? initialId : null);
+    // Contacts that are on WhatsApp so far (Eliška and Marek only after they wrote that they wrote there).
+    const DM_USERS = ALL_DM_USERS.filter(u => isOnWhatsApp(u.id));
+    const player = playerCharacter();
+    const mamka = useMamka(player.label);
+    const [openId, setOpenId] = useState<string | null>(initialId && (initialId === MAMKA_ID || DM_USERS.some(u => u.id === initialId)) ? initialId : null);
     const [input, setInput] = useState('');
     const bottomRef = useRef<HTMLDivElement | null>(null);
     const active = DM_USERS.find(u => u.id === openId) ?? null;
@@ -13,7 +21,7 @@ export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof u
     const inputRef = useRef<HTMLInputElement | null>(null);
     useTypeToFocus(inputRef, active !== null, dm.pending !== null);
 
-    useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [thread?.msgs]);
+    useEffect(() => { bottomRef.current?.scrollIntoView({ block: 'end' }); }, [thread?.msgs, openId, mamka.delivered]);
     // Opened from a notice: the conversation counts as read.
     const { markRead } = dm;
     useEffect(() => { if (openId) markRead(openId); }, [openId, thread?.msgs.length, markRead]);
@@ -25,10 +33,61 @@ export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof u
         setInput('');
     };
 
+    // Opened Mamka's chat counts as read.
+    const { markRead: markMamkaRead } = mamka;
+    useEffect(() => { if (openId === MAMKA_ID) markMamkaRead(); }, [openId, markMamkaRead]);
+
+    if (openId === MAMKA_ID)
+    {
+        return (
+            <div className="wa-chat">
+                <div className="wa-chat-head">
+                    <button className="app-back" onClick={() => setOpenId(null)}>←</button>
+                    <PersonAvatar id={MAMKA_ID} size={34} />
+                    <div><b>{MAMKA_NAME}</b><small>online</small></div>
+                </div>
+                <div className="wa-thread">
+                    {MAMKA_HISTORY.map((m, i) => (
+                        <Fragment key={i}>
+                            {(i === 0 || MAMKA_HISTORY[i - 1].daysAgo !== m.daysAgo) && <div className="wa-day">{dayLabel(m.daysAgo)}</div>}
+                            <div className={`wa-bubble ${m.from}`}>{m.text}<time className="wa-time">{m.time}</time></div>
+                        </Fragment>
+                    ))}
+                    {mamka.delivered && (
+                        <>
+                            <div className="wa-day">Dnes</div>
+                            <div className="wa-bubble them">
+                                {mamkaText(player.label)}
+                                <br />
+                                <a className="msg-link" href={withBase(`/google?${new URLSearchParams({ postava: player.id, clanek: 'manipulace' }).toString()}`)}>{MAMKA_LINK_TITLE}</a>
+                                <time className="wa-time">{clockOf(mamka.deliveredAt ?? Date.now())}</time>
+                            </div>
+                        </>
+                    )}
+                    <div ref={bottomRef} />
+                </div>
+                <div className="wa-input">
+                    <input placeholder="Mamka teď nemůže odpovídat" disabled />
+                    <button disabled aria-label="Odeslat">➤</button>
+                </div>
+            </div>
+        );
+    }
+
     if (!active || !thread)
     {
         return (
             <div className="wa-list">
+                {(
+                    <button className="wa-row" onClick={() => setOpenId(MAMKA_ID)}>
+                        <PersonAvatar id={MAMKA_ID} size={48} />
+                        <div className="wa-row-text">
+                            <b>{MAMKA_NAME}</b>
+                            <span className={mamka.unread ? 'unread' : ''}>{mamka.delivered ? MAMKA_LINK_TITLE : MAMKA_HISTORY[MAMKA_HISTORY.length - 1].text}</span>
+                        </div>
+                        {mamka.unread && <i className="wa-dot">1</i>}
+                    </button>
+                )}
                 {DM_USERS.map(u => {
                     const t = dm.store[u.id];
                     const last = t.msgs[t.msgs.length - 1];

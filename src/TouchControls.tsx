@@ -45,9 +45,25 @@ export function TouchControls ()
         const nx = length > 0 ? (dx / length) * (clamped / radius) : 0;
         const ny = length > 0 ? (dy / length) * (clamped / radius) : 0;
 
-        setStick(nx, ny);
+        // nx/ny are real on-screen directions, but the stick (and the whole
+        // game world) sits inside #app, which is itself rotated 90deg CW on
+        // a coarse-pointer portrait phone (see the play-app media query in
+        // style.css). A CSS `translate` on the stick is applied in its own
+        // local, pre-rotation space, so it gets rotated again by that
+        // ancestor — meaning on-screen nx/ny has to be un-rotated (the
+        // inverse of the CSS's 90deg CW) before use, both for the visual
+        // translate and for the movement vector sent to the game, or the
+        // stick/character end up moving perpendicular to the thumb.
+        const rotated = window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches;
+        const [lx, ly] = rotated ? [ny, -nx] : [nx, ny];
+
+        setStick(lx, ly);
         const magnitude = Math.sqrt(nx * nx + ny * ny);
-        EventBus.emit('touch-move', magnitude < DEADZONE ? { x: 0, y: 0 } : { x: nx, y: ny });
+        if (magnitude < DEADZONE) {
+            EventBus.emit('touch-move', { x: 0, y: 0 });
+            return;
+        }
+        EventBus.emit('touch-move', { x: lx, y: ly });
     };
 
     const release = (event: React.PointerEvent<HTMLDivElement>) => {
