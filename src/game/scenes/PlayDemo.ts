@@ -56,7 +56,7 @@ export class PlayDemo extends Scene
     private player!: Phaser.GameObjects.Sprite;
     private background!: Phaser.GameObjects.Image;
     private backgroundScale = 1;
-    private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;   // the arrow keys move the player like W A S D
+    private cursors!: { left: Phaser.Input.Keyboard.Key, right: Phaser.Input.Keyboard.Key, up: Phaser.Input.Keyboard.Key, down: Phaser.Input.Keyboard.Key };   // the arrow keys move the player like W A S D
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
     // Fed by the on-screen joystick (TouchControls); combined with the WASD
     // keys in update() so touch is a drop-in alternative, not a separate path.
@@ -158,6 +158,7 @@ export class PlayDemo extends Scene
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
+        this.load.audio('alza-sfx', withBase('/assets/sfx/alza.mp3'));
         this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
@@ -290,7 +291,9 @@ export class PlayDemo extends Scene
         this.debugTool.create();
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
-        this.cursors = this.input.keyboard!.createCursorKeys();
+        // No key capture (2nd argument false): captured keys get preventDefault, which would stop the arrows moving the
+        // text cursor and the space bar typing in the answer field of the dialogs.
+        this.cursors = this.input.keyboard!.addKeys({ left: 'LEFT', right: 'RIGHT', up: 'UP', down: 'DOWN' }, false) as typeof this.cursors;
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
