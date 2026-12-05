@@ -56,12 +56,11 @@ function NavodPage ()
     // Same sprite logic as in the game: rows down / up / left (right = left mirrored), 8 fps walk cycle.
     const [anim, setAnim] = useState({ facing: 'down' as 'down' | 'up' | 'left', flip: false, moving: false });
     // Box editor (same as in the game): B toggles, drag = new box, right click = delete, Z = undo, X = export txt.
-    // A random other character (never the player's) waits in the target area.
-    const [npc] = useState(() => {
-        const others = CHARACTERS.filter(c => c.id !== postava.id);
-        return others[Math.floor(Math.random() * others.length)];
-    });
-    const npcSpot = LOADED_TARGET.length > 0 ? { x: LOADED_TARGET[0].x + LOADED_TARGET[0].w / 2, y: LOADED_TARGET[0].y + LOADED_TARGET[0].h / 2 } : null;
+    // Luďa waits for a girl, Nicol for a boy; they stand in the bottom corner of the target area.
+    const npc = CHARACTERS.find(c => c.id === (postava.gender === 'f' ? 'luda' : 'nicol')) ?? CHARACTERS[0];
+    const npcW = Math.round(CHAR_H * npc.aspect);
+    const t0 = LOADED_TARGET[0];
+    const npcSpot = t0 ? { x: t0.x + t0.w - npcW / 2, y: t0.y + t0.h } : null;
     const [vyzkouseno, setVyzkouseno] = useState(false);
     const [editing, setEditing] = useState(false);
     const [boxes, setBoxes] = useState<Box[]>(LOADED_BOXES);
