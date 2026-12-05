@@ -30,7 +30,7 @@ const MARKS: Mark[] = [
 
 export class TaskMarks
 {
-    private items: { mark: Mark; box: Phaser.GameObjects.Container; hidden: boolean }[] = [];
+    private items: { mark: Mark; box: Phaser.GameObjects.Container; hidden: boolean; removed: boolean }[] = [];
     private lastCheck = 0;
 
     constructor (private scene: Scene, private toScreen: (x: number, y: number) => { x: number; y: number }) {}
@@ -41,22 +41,23 @@ export class TaskMarks
         {
             const label = this.scene.add.text(0, 0, '!', {
                 fontFamily: '"Arial Black", Impact, sans-serif',
-                fontSize: '58px',
+                fontSize: '26px',
                 fontStyle: 'bold',
                 color: '#e11d1d',
                 stroke: '#ffffff',
-                strokeThickness: 9
+                strokeThickness: 5
             }).setOrigin(0.5, 1);
             const box = this.scene.add.container(0, 0, [label]).setDepth(500).setVisible(false);
             // Levitating: slow float up and down, with a small pulse.
-            this.scene.tweens.add({ targets: label, y: -14, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
-            this.scene.tweens.add({ targets: label, scale: 1.12, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
-            this.items.push({ mark, box, hidden: false });
+            this.scene.tweens.add({ targets: label, y: -6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
+            this.scene.tweens.add({ targets: label, scale: 1.1, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+            this.items.push({ mark, box, hidden: false, removed: false });
         }
     }
 
     // Called every frame: positions follow the current picture, task state is re-read twice a second.
-    update (current: SceneKey, now: number)
+    // While a task dialog is open (busy) the marks are hidden; once a task is solved its mark is deleted for good.
+    update (current: SceneKey, now: number, busy = false)
     {
         if (now - this.lastCheck > 500)
         {
@@ -65,7 +66,17 @@ export class TaskMarks
         }
         for (const it of this.items)
         {
-            const show = it.mark.scene === current && !it.hidden;
+            if (it.hidden && !it.removed)
+            {
+                it.removed = true;
+                this.scene.tweens.killTweensOf(it.box.list);
+                it.box.destroy();
+            }
+        }
+        for (const it of this.items)
+        {
+            if (it.removed) continue;
+            const show = it.mark.scene === current && !it.hidden && !busy;
             it.box.setVisible(show);
             if (show)
             {

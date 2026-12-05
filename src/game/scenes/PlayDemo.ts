@@ -1050,9 +1050,9 @@ export class PlayDemo extends Scene
 
         this.story.update(this.player.x, this.player.y);
         const sceneKey: SceneKey = this.inOnlineWorld ? 'online' : this.area ?? (this.inTree ? 'tree' : this.inClass ? 'class' : this.inRoom ? 'room' : 'main');
-        this.taskMarks.update(sceneKey, this.time.now);
         const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
         const busy = this.story.active || this.mom.active || this.hayStory.active || this.transitioning || this.inOnlineWorld;
+        this.taskMarks.update(sceneKey, this.time.now, busy);
         if (this.sectionFlow.update(sceneKey, busy, atPark))
         {
             // Section finished: after a moment the player is sent back out of the picture.
