@@ -230,7 +230,7 @@ function NavodPage ()
         try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); } catch { /* storage blocked */ }
         const q = new URLSearchParams({ postava: postava.id });
         if (prezdivka) q.set('prezdivka', prezdivka);
-        window.location.href = withBase(`/play?${q.toString()}`);
+        window.location.href = withBase(`/gamemode?${q.toString()}`);
     };
 
     // Static camera: a fixed cut-out of the un-scaled map around the start point; the player moves, not the map.
@@ -334,6 +334,7 @@ function NavodPage ()
                             {uvod && !dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Pro lepší zážitek si zapni celou obrazovku tlačítkem v pravém horním rohu mapy.</p>
+                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte tlačítko zpět ani nerestartujte stránku!</p>
                                     <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
                                 </>
                             )}
