@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import users from './dm-users.json';
-import { addSms, loadSms, type Sms } from './sms';
+import { addSms, clearSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
 import { requestReply, type ChatMessage } from '../ai/chatApi';
 import { nickInstruction } from '../ai/nick';
@@ -470,11 +470,15 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
 
     const unreadCount = Object.values(store).filter(t => t.unread).length;
 
+    // The only "Vymazat zprávy" button (Instagram's DM inbox) wipes every channel at once - Instagram,
+    // WhatsApp and SMS all hold the same conversations under the hood, so clearing just one would leave
+    // the others with stale threads and ratings for contacts that look freshly met again.
     const reset = () =>
     {
-        try { localStorage.removeItem(STORAGE_KEYS[channel]); } catch { /* storage blocked */ }
-        const users = channel === 'ig' ? DM_USERS.filter(u => isOnInstagram(u.id)) : DM_USERS;
-        clearContactRatings(users.map(u => u.id));
+        try { localStorage.removeItem(STORAGE_KEYS.ig); } catch { /* storage blocked */ }
+        try { localStorage.removeItem(STORAGE_KEYS.wa); } catch { /* storage blocked */ }
+        clearSms();
+        clearContactRatings(DM_USERS.map(u => u.id));
         setStore(seed(player, channel));
     };
 
