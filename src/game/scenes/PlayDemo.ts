@@ -18,6 +18,7 @@ import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
+import { NpcManager } from './playdemo/npcs';
 import { unreadSmsCount, isHacked, currentNick } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -72,6 +73,7 @@ export class PlayDemo extends Scene
     private debugTool!: DebugBorderTool;
     private story!: StorySequence;
     private cat!: CatInteraction;
+    private npcs!: NpcManager;
 
     constructor ()
     {
@@ -135,6 +137,22 @@ export class PlayDemo extends Scene
         this.cat.setCatZones(sceneBorders.catPetting);
         this.cat.setMeowArea(sceneBorders.meowArea);
         this.cat.create();
+
+        // 1-3 street NPCs (never the player's own character) that wander the main map and pause in npc_street.txt areas.
+        this.npcs = new NpcManager({
+            scene: this,
+            playerCharacter: this.character,
+            stopAreas: sceneBorders.npcStreet,
+            pathAreas: sceneBorders.npcPath,
+            targetHeight: TARGET_CHARACTER_HEIGHT,
+            footOffset: FOOT_OFFSET,
+            // NPCs may only stand where the avatar could AND their feet are inside the cesta_pro_noc.txt path areas.
+            canStandAt: (x, y) => this.canStandAt(x, y)
+                && sceneBorders.npcPath.some(box => this.boxContainsScreenPoint(box, x, y + FOOT_OFFSET)),
+            toScreenCoords: (x, y) => this.toScreenCoords(x, y),
+            getPlayer: () => this.player
+        });
+        this.npcs.create();
 
         this.story = new StorySequence({
             scene: this,
@@ -597,6 +615,11 @@ export class PlayDemo extends Scene
 
     update (_time: number, delta: number)
     {
+        // NPCs live on the main map only; they keep walking during transitions but are hidden indoors / online.
+        const outside = !this.inRoom && !this.inOnlineWorld;
+        this.npcs.setActive(outside);
+        if (outside && !this.debugTool.active) this.npcs.update(delta);
+
         if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active) return;
 
         const dt = delta / 1000;
