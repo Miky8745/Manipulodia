@@ -15,6 +15,7 @@ import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 import treeEntryText from '/src/bounding_boxes/tree_entry.txt?raw';
 import treeIndoorText from '/src/bounding_boxes/tree_indoor.txt?raw';
 import treeExitText from '/src/bounding_boxes/tree_exit.txt?raw';
+import treeSpawnText from '/src/bounding_boxes/tree_spawn.txt?raw';
 import treeTalkText from '/src/bounding_boxes/tree_rozhovortrigger.txt?raw';
 import penEntryText from '/src/bounding_boxes/pen_entry.txt?raw';
 import penIndoorText from '/src/bounding_boxes/pen_indoor.txt?raw';
@@ -60,6 +61,8 @@ export interface SceneBorders
     treeExit: BorderBox[];
     // Standing here in the tree house shows the "Konverzovat s mamkou Elišky" button.
     treeTalk: BorderBox[];
+    // Where the player appears after leaving the tree house.
+    treeSpawn: BorderBox;
     // Every line of pen_entry.txt is an entry area; the pen can be entered from any of them.
     penEntries: BorderBox[];
     penIndoor: BorderBox[];
@@ -94,6 +97,7 @@ export function loadSceneBorders (): SceneBorders
         treeIndoor: parseBorders(treeIndoorText),
         treeExit: parseBorders(treeExitText),
         treeTalk: parseBorders(treeTalkText),
+        treeSpawn: parseBorders(treeSpawnText)[0],
         penEntries: parseBorders(penEntryText),
         penIndoor: parseBorders(penIndoorText),
         penExit: parseBorders(penExitText),

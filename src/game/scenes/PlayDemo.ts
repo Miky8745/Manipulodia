@@ -83,6 +83,7 @@ export class PlayDemo extends Scene
     private treeBorders: BorderBox[] = [];
     private treeExit: BorderBox[] = [];
     private treeTalk: BorderBox[] = [];
+    private treeSpawn?: BorderBox;
     private atTreeTalk = false;
     // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
     private area: 'pen' | 'maze' | null = null;
@@ -170,6 +171,7 @@ export class PlayDemo extends Scene
         this.treeBorders = sceneBorders.treeIndoor;
         this.treeExit = sceneBorders.treeExit;
         this.treeTalk = sceneBorders.treeTalk;
+        this.treeSpawn = sceneBorders.treeSpawn;
         this.penEntries = sceneBorders.penEntries;
         this.mazeSpawn = sceneBorders.mazeSpawn;
         this.penBorders = sceneBorders.penIndoor;
@@ -663,8 +665,11 @@ export class PlayDemo extends Scene
         this.player.setPosition(exitPoint.x, exitPoint.y);
         if (fromTree)
         {
-            // Back at the foot of the ladder, in the free strip between the tree and the sandbox.
-            const foot = this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
+            // Back outside: in the middle of the tree_spawn area (fallback: the foot of the ladder).
+            const spawn = this.treeSpawn;
+            const foot = spawn
+                ? this.toScreenCoords(spawn.x + spawn.width / 2, spawn.y + spawn.height / 2)
+                : this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
             this.player.setPosition(foot.x, foot.y - FOOT_OFFSET);
         }
 
