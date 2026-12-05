@@ -42,6 +42,8 @@ const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
 // The bench at the top of the maze (picture pixels): reaching it marks it as visited (its "!" disappears).
 // The walkable top-right corner of the maze path (right of the bench): the top strip meets the right-hand corridor.
+// The hay in the rabbit hutch, where granny's scene starts (picture pixels).
+const HAY_BOX: BorderBox = { x: 1020, y: 320, width: 680, height: 540 };
 const MAZE_BENCH: BorderBox = { x: 1540, y: 53, width: 160, height: 150 };
 const AREA_CHARACTER_SCALE_MULTIPLIER = 3;   // the pen
 const MAZE_CHARACTER_SCALE_MULTIPLIER = 2;
@@ -287,7 +289,7 @@ export class PlayDemo extends Scene
             }
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
-        this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y), () => this.characterLabel(), () => this.character);
+        this.hayStory = new HayStory(this, [HAY_BOX], (box, x, y) => this.boxContainsScreenPoint(box, x, y), () => this.characterLabel(), () => this.character);
         this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
         this.introStory = new IntroStory(this);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
@@ -977,6 +979,7 @@ export class PlayDemo extends Scene
             case 'labyrint': return this.area === 'maze' ? MAZE_BENCH : outside ? this.mazeEntry : undefined;
             case 'park': return outside ? this.rampaZones[0] : undefined;
             case 'trida': return this.inClass ? this.classFlowerZones[0] : outside ? this.classEntry : undefined;
+            case 'kralikarna': return this.area === 'pen' ? HAY_BOX : outside ? this.penEntries[0] : undefined;
             case 'snap': return inHouse ? this.bedZones[0] : outside ? this.roomTrigger : undefined;
             case 'internet': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
             default: return undefined;
@@ -1014,7 +1017,7 @@ export class PlayDemo extends Scene
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
         // Where the player is (the story sections show their start / end pop-ups in the place of their task).
-        const location = this.area === 'maze' ? 'maze' : this.inClass ? 'class' : this.inOnlineWorld || this.inTree || this.area ? 'other' : this.inRoom ? 'room' : 'outside';
+        const location = this.area === 'maze' ? 'maze' : this.area === 'pen' ? 'pen' : this.inClass ? 'class' : this.inOnlineWorld || this.inTree || this.area ? 'other' : this.inRoom ? 'room' : 'outside';
         if (location !== this.lastLocation) { this.lastLocation = location; EventBus.emit('location', location); }
         // A mini-game / story scene is running: the task banner hides until it is over.
         const miniGame = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active;
@@ -1234,7 +1237,7 @@ export class PlayDemo extends Scene
 
         this.story.update(this.player.x, this.player.y);
         this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
-        this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
+        this.hayStory.update(this.area === 'pen' && this.sectionPlayable('kralikarna'), this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
 }

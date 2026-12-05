@@ -3,7 +3,7 @@ import babkaDalUrl from '/src/sprites/story/kralikarna/babka-dal.jpg';
 import babkaBlizUrl from '/src/sprites/story/kralikarna/babka-bliz.jpg';
 import { EventBus } from '../../EventBus';
 import type { BorderBox } from './borders';
-import { markMini, playerGender } from '../progressBridge';
+import { markMini, playerGender, reportTask } from '../progressBridge';
 
 export function preloadHayStory (scene: Scene)
 {
@@ -250,6 +250,7 @@ export class HayStory
             if (!option) return;
             this.step = 'result';
             const score = Math.max(-5, Math.min(5, option.base + this.delta));
+            reportTask('kralikarna', score, 5, `Babička v králíkárně: ${option.text}`);
             EventBus.emit('story-dialog-state', { open: true, speaker: 'Vypravěč', text: option.reply, narrator: 1, score });
         }
     }
