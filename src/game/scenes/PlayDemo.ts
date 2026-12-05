@@ -108,6 +108,8 @@ export class PlayDemo extends Scene
     private bedButton?: Phaser.GameObjects.Container;
     private atBed = false;
     private borders: BorderBox[] = [];
+    // The outside spawn box (spawn.txt), kept around for the "unstuck" button's main-map case.
+    private mainSpawn?: BorderBox;
 
     private debugTool!: DebugBorderTool;
     private story!: StorySequence;
@@ -203,6 +205,7 @@ export class PlayDemo extends Scene
         this.moveToDigitalReverseSound = this.sound.add(this.buildReversedAudio('move-to-digital', 'move-to-digital-reverse'));
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
+        this.mainSpawn = sceneBorders.spawn;
         if (sceneBorders.spawn)
         {
             const spawn = this.toScreenCoords(
@@ -328,6 +331,45 @@ export class PlayDemo extends Scene
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
+
+        // "Unstuck" button: teleport the player back to the spawn point of whichever
+        // section they're currently in (same position each section's applyEnter* already
+        // uses) without swapping background/borders — just in case they wedged themselves
+        // into the collision geometry somewhere unreachable.
+        const onUnstuckRequest = () =>
+        {
+            if (this.transitioning || this.inOnlineWorld) return;
+            if (this.inClass)
+            {
+                this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+            }
+            else if (this.inTree)
+            {
+                const start = this.toScreenCoords(780, 640);
+                this.player.setPosition(start.x, start.y - FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER);
+            }
+            else if (this.area)
+            {
+                const start = this.area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
+                this.player.setPosition(start.x, start.y - FOOT_OFFSET * (this.area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
+            }
+            else if (this.inRoom)
+            {
+                this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+            }
+            else if (this.mainSpawn)
+            {
+                const spawn = this.toScreenCoords(
+                    this.mainSpawn.x + this.mainSpawn.width / 2,
+                    this.mainSpawn.y + this.mainSpawn.height / 2
+                );
+                this.player.setPosition(spawn.x, spawn.y - FOOT_OFFSET);
+            }
+            else return;
+            this.applyCharacterScale();
+        };
+        EventBus.on('unstuck-request', onUnstuckRequest);
+        this.events.once('shutdown', () => EventBus.off('unstuck-request', onUnstuckRequest));
 
         const onEnterOnlineWorldRequest = () =>
         {
