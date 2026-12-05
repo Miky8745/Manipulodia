@@ -903,6 +903,8 @@ body {
 
 /* Dialog box anchored inside the fixed-size (1024x768) game stage rather
    than the viewport, so it lines up with the other in-game HUD elements. */
+.story-dialog-box.story-dialog-raised { bottom: 150px; }
+
 .story-dialog-box {
     bottom: 24px;
     width: 760px;
@@ -1217,3 +1219,9 @@ body {
 /* /zaci and /verejnost: wider window so "Manipulodia - veřejnost" fits on one line (~19px per character). */
 .ucitel-panel.ucitel-panel-wide { width: 480px; max-width: calc(100vw - 32px); }
 .ucitel-panel-wide .ucitel-title { white-space: nowrap; }
+
+/* Classroom dialogs: portraits cropped from the school pictures (same box and look as the old man's). */
+.dialog-portrait-kuba, .dialog-portrait-radek, .dialog-portrait-pepa { background-repeat: no-repeat; image-rendering: auto; }
+.dialog-portrait-kuba { background-size: auto 260%; background-position: 29% 24%; }
+.dialog-portrait-radek { background-size: auto 260%; background-position: 72% 21%; }
+.dialog-portrait-pepa { background-size: auto 400%; background-position: 26% 43%; }
