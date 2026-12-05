@@ -94,6 +94,7 @@ export class PlayDemo extends Scene
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
+        this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
     }
@@ -646,7 +647,11 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active) return;
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active)
+        {
+            if (this.walkingSound.isPlaying) this.walkingSound.stop();
+            return;
+        }
 
         const dt = delta / 1000;
         let dx = 0;
