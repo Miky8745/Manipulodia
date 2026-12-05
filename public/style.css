@@ -2,13 +2,14 @@ body {
     margin: 0;
     padding: 0;
     color: rgba(255, 255, 255, 0.87);
-    background-color: #000000; 
+    background-color: #000000;
     font-family: Arial, Helvetica, sans-serif;
 }
 
 #app {
     width: 100%;
     height: 100vh;
+    height: 100dvh;
     overflow: hidden;
     display: flex;
     justify-content: center;
@@ -119,6 +120,15 @@ body {
     width: 1024px;
     height: 768px;
     flex-shrink: 0;
+    /* Scaled uniformly to fit the real viewport (see useStageFit), so it
+       never gets clipped on a phone screen. Everything inside — the canvas,
+       the HUD overlay buttons positioned in stage pixels — scales together,
+       so their coordinates stay correct at any screen size. */
+    transform: scale(var(--stage-scale, 1));
+    transform-origin: center center;
+    /* Dragging the on-screen joystick/interact button must not pan or
+       zoom the page itself. */
+    touch-action: none;
 }
 
 .leave-room-button {
@@ -1225,3 +1235,75 @@ body {
 .dialog-portrait-kuba { background-size: auto 260%; background-position: 29% 24%; }
 .dialog-portrait-radek { background-size: auto 260%; background-position: 72% 21%; }
 .dialog-portrait-pepa { background-size: auto 400%; background-position: 26% 43%; }
+
+/* On-screen touch controls (movement joystick + interact button) for
+   /play. Rendered as a sibling of .game-stage, not a child — a
+   transformed ancestor (the stage's scale-to-fit) would otherwise become
+   the containing block for `position: fixed`, so these have to sit
+   outside it to stay pinned to the real viewport at a constant size. */
+.touch-controls {
+    display: none;
+}
+
+@media (pointer: coarse) {
+    .touch-controls {
+        display: block;
+    }
+}
+
+.touch-joystick-base {
+    position: fixed;
+    left: max(22px, env(safe-area-inset-left));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    z-index: 20;
+    width: 128px;
+    height: 128px;
+    border-radius: 50%;
+    background: rgba(20, 20, 24, 0.45);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    touch-action: none;
+}
+
+.touch-joystick-stick {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.55);
+    border: 2px solid rgba(255, 255, 255, 0.8);
+    pointer-events: none;
+    transition: background 0.1s ease;
+}
+
+.touch-joystick-base.active .touch-joystick-stick {
+    background: rgba(14, 195, 201, 0.75);
+}
+
+.touch-interact-button {
+    position: fixed;
+    right: max(26px, env(safe-area-inset-right));
+    bottom: max(34px, env(safe-area-inset-bottom));
+    z-index: 20;
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(20, 20, 24, 0.5);
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    color: rgba(255, 255, 255, 0.9);
+    font-family: "Press Start 2p", monospace;
+    font-size: 0.65em;
+    letter-spacing: 1px;
+    cursor: pointer;
+    touch-action: none;
+}
+
+.touch-interact-button:active {
+    background: rgba(14, 195, 201, 0.55);
+    border-color: rgba(14, 195, 201, 0.8);
+}
