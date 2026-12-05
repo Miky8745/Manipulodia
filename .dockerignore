@@ -1,0 +1,14 @@
+node_modules
+dist
+dist-ssr
+.git
+.github
+.env
+.env.local
+*.log
+npm-debug.log*
+.vscode
+.idea
+.DS_Store
+server/data
+screenshot.png

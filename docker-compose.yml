@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    image: manipulodia:latest
+    env_file:
+      - .env
+    environment:
+      PORT: 3001
+    ports:
+      - "3001:3001"
+    volumes:
+      # Persists server/data/state.json (classes & students) across container restarts.
+      - server-data:/app/server/data
+    restart: unless-stopped
+
+volumes:
+  server-data:
