@@ -19,6 +19,15 @@ export function saveContactRating (id: string, rating: ContactRating)
     try { localStorage.setItem(RATING_KEY, JSON.stringify({ ...loadRatings(), [id]: rating })); } catch { /* storage blocked */ }
     window.dispatchEvent(new Event(CONTACT_SCORED_EVENT));
 }
+// When a conversation is wiped (see dm.ts's reset), its contact's score has to go with it, or
+// ContactRatingCard keeps showing a rating for a chat that no longer exists.
+export function clearContactRatings (ids: string[])
+{
+    const ratings = loadRatings();
+    for (const id of ids) delete ratings[id];
+    try { localStorage.setItem(RATING_KEY, JSON.stringify(ratings)); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(CONTACT_SCORED_EVENT));
+}
 export function useContactRating (id: string | undefined)
 {
     const [rating, setRating] = useState(() => (id ? contactRating(id) : null));
