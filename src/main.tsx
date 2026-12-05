@@ -13,11 +13,14 @@ import InstagramPage from './InstagramPage.tsx';
 import AppPage from './apps/AppPage.tsx';
 import SnapchatPage from './SnapchatPage.tsx';
 import LinkPage from './LinkPage.tsx';
-import { isHacked } from './hack.ts';
+import { isHacked, clearHacked } from './hack.ts';
 import { playerCharacter } from './apps/player.ts';
 import { APP_IDS, type AppId } from './apps/appIds.ts';
 
 const root = ReactDOM.createRoot(document.getElementById('root')!);
+
+// Starting the game over from the menus (welcome, role and avatar pages) gives a fresh, working PC again.
+if (['/welcome', '/zaci', '/zaci/postava', '/verejnost', '/verejnost/postava', '/ucitel'].includes(window.location.pathname)) clearHacked();
 
 // A hacked PC (fake prize link) has no working apps: every app page sends the player back to the locked computer.
 const isPcApp = APP_IDS.includes(window.location.pathname.slice(1) as AppId) || window.location.pathname === '/instagram';
