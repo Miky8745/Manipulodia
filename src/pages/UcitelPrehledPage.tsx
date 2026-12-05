@@ -102,22 +102,51 @@ function UcitelPrehledPage()
         }
     };
 
+    // Two-click confirmation instead of window.confirm (browsers can silently block native dialogs, which made the buttons look dead):
+    // the first click turns the button into "Opravdu?" for a few seconds, the second one does the job.
+    const [potvrdit, setPotvrdit] = useState<string | null>(null);
+    useEffect(() => {
+        if (!potvrdit) return;
+        const t = window.setTimeout(() => setPotvrdit(null), 4000);
+        return () => window.clearTimeout(t);
+    }, [potvrdit]);
+    const potvrzeno = (key: string) => {
+        if (potvrdit === key) { setPotvrdit(null); return true; }
+        setPotvrdit(key);
+        return false;
+    };
+
+    // A failed removal is reported instead of being swallowed; the list is re-read from the server afterwards.
+    const smazat = async (path: string) => {
+        try
+        {
+            const res = await apiFetch(path, { method: 'DELETE' });
+            if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+            setChyba(null);
+        }
+        catch
+        {
+            setChyba('Odebrání se nepodařilo, zkus to prosím znovu.');
+        }
+        await load();
+    };
+
     const odebrat = async (p: Player) => {
-        if (!window.confirm(`Odebrat hráče „${p.name}“ ze třídy?`)) return;
-        await apiFetch(`/api/players/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).catch(() => undefined);
+        if (!potvrzeno(`hrac-${p.id}`)) return;
         setPlayers(list => list.filter(x => x.id !== p.id));
+        await smazat(`/api/players/${encodeURIComponent(p.id)}`);
     };
 
     const odebratVsechny = async () => {
-        if (!window.confirm('Odebrat všechny hráče ze třídy?')) return;
-        await apiFetch(`/api/players?trida=${encodeURIComponent(trida)}`, { method: 'DELETE' }).catch(() => undefined);
+        if (!potvrzeno('vsichni')) return;
         setPlayers([]);
+        await smazat(`/api/players?trida=${encodeURIComponent(trida)}`);
     };
 
     // New game: the old class is closed (its students are removed) and a fresh class with a new code and QR opens.
     const resetovat = async () => {
-        if (!window.confirm('Resetovat třídu? Všichni hráči budou odebráni a vznikne nová třída s novým kódem.')) return;
-        await apiFetch(`/api/players?trida=${encodeURIComponent(trida)}`, { method: 'DELETE' }).catch(() => undefined);
+        if (!potvrzeno('reset')) return;
+        await smazat(`/api/players?trida=${encodeURIComponent(trida)}`);
         setPlayers([]);
         setHledat('');
         setTrida(generateTridaId());
@@ -239,8 +268,8 @@ function UcitelPrehledPage()
                     <button type="button" className="button" onClick={pracovniList} disabled={generuji}>
                         {generuji ? 'Připravuji PDF…' : 'Pracovní list (PDF)'}
                     </button>
-                    <button type="button" className="button" onClick={resetovat}>Resetovat</button>
-                    <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
+                    <button type="button" className="button" onClick={resetovat}>{potvrdit === 'reset' ? 'Opravdu? Klikni znovu' : 'Resetovat'}</button>
+                    <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>{potvrdit === 'vsichni' ? 'Opravdu? Klikni znovu' : 'Odebrat všechny'}</button>
                 </div>
 
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
@@ -306,7 +335,7 @@ function UcitelPrehledPage()
                                     >
                                         {certId === `${p.id}-certifikat` ? 'Píšu…' : 'Certifikát'}
                                     </button>
-                                    <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>Odebrat</button>
+                                    <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>{potvrdit === `hrac-${p.id}` ? 'Opravdu?' : 'Odebrat'}</button>
                                 </td>
                             </tr>
                         ))}
