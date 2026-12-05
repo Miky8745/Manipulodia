@@ -65,6 +65,8 @@ export class PlayDemo extends Scene
     private touchVector = { x: 0, y: 0 };
     // The closing sequence (Game completed! + narrator) freezes the player.
     private outroActive = false;
+    private lastLocation = '';
+    private lastMiniGame = false;
     private facing: Facing = 'down';
     private character: Character = initialCharacter();
 
@@ -317,8 +319,8 @@ export class PlayDemo extends Scene
         this.introStory.start();
 
         const onOutro = (on: boolean) => { this.outroActive = on; };
-        EventBus.on('outro-active', onOutro);
-        this.events.once('shutdown', () => EventBus.off('outro-active', onOutro));
+        EventBus.on('player-freeze', onOutro);
+        this.events.once('shutdown', () => EventBus.off('player-freeze', onOutro));
 
         const onTouchMove = (vector: { x: number, y: number }) => { this.touchVector = vector; };
         EventBus.on('touch-move', onTouchMove);
@@ -949,6 +951,13 @@ export class PlayDemo extends Scene
         const outside = !this.inRoom && !this.inOnlineWorld;
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
+
+        // Where the player is (the story sections show their start / end pop-ups in the place of their task).
+        const location = this.area === 'maze' ? 'maze' : this.inClass ? 'class' : this.inOnlineWorld || this.inTree || this.area ? 'other' : this.inRoom ? 'room' : 'outside';
+        if (location !== this.lastLocation) { this.lastLocation = location; EventBus.emit('location', location); }
+        // A mini-game / story scene is running: the task banner hides until it is over.
+        const miniGame = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active;
+        if (miniGame !== this.lastMiniGame) { this.lastMiniGame = miniGame; EventBus.emit('minigame-active', miniGame); }
 
         if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.introStory.active || this.outroActive)
         {

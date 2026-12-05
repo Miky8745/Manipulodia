@@ -30,6 +30,7 @@ export function GameCompleteModal ()
             if (document.querySelector('.story-dialog-box')) { timer = window.setTimeout(check, 800); return; }
             started.current = true;
             EventBus.emit('outro-active', true);
+            EventBus.emit('player-freeze', true);
             setStage('popup');
         };
         check();
