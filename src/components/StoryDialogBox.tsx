@@ -86,7 +86,7 @@ export function StoryDialogBox ()
     const showKeyboard = isMobile && !!state.askOpenAnswer && !state.busy;
 
     return (
-        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''}`}>
+        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''} ${showKeyboard ? 'dialog-box-fullscreen' : ''}`}>
             {state.portraitUrl ? (
                 <div
                     className={`dialog-portrait ${state.portraitClass ?? ''}`}
