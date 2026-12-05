@@ -230,7 +230,7 @@ export class StorySequence
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Vypravěč',
-                text: 'Postarší muž snižuje vzdálenost mezi vámi a ním'
+                text: 'Postarší muž snižuje vzdálenost mezi vámi'
             });
             this.awaitingNarratorDismiss = true;
             return;

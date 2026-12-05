@@ -9,6 +9,7 @@ export interface CatInteractionHost
     isInClass (): boolean;
     getPlayer (): Phaser.GameObjects.Sprite;
     boxContainsScreenPoint (box: BorderBox, x: number, y: number): boolean;
+    toScreenCoords (x: number, y: number): { x: number; y: number };
 }
 
 // The "Pohladit" (pet) button is an HTML component (PetCatButton) driven by
@@ -16,6 +17,7 @@ export interface CatInteractionHost
 export class CatInteraction
 {
     private catZones: BorderBox[] = [];
+    private meowArea?: BorderBox;
     private catButtonShown = false;
     private meowText!: Phaser.GameObjects.Text;
 
@@ -24,6 +26,12 @@ export class CatInteraction
     setCatZones (zones: BorderBox[])
     {
         this.catZones = zones;
+    }
+
+    // The "meow" text pops up in the middle of this area (meow_bounding.txt).
+    setMeowArea (area?: BorderBox)
+    {
+        this.meowArea = area;
     }
 
     create ()
@@ -40,7 +48,7 @@ export class CatInteraction
             color: '#ffffff',
             stroke: '#000000',
             strokeThickness: 8
-        }).setOrigin(0.5, 1).setDepth(501).setVisible(false);
+        }).setOrigin(0.5).setDepth(501).setVisible(false);
     }
 
     update ()
@@ -70,10 +78,14 @@ export class CatInteraction
     {
         const scene = this.host.scene;
         const player = this.host.getPlayer();
+        const a = this.meowArea;
+        const pos = a
+            ? this.host.toScreenCoords(a.x + a.width / 2, a.y + a.height / 2)
+            : { x: player.x, y: player.y - player.displayHeight / 2 - 160 };
 
         scene.tweens.killTweensOf(this.meowText);
         this.meowText
-            .setPosition(player.x, player.y - player.displayHeight / 2 - 160)
+            .setPosition(pos.x, pos.y)
             .setAlpha(1)
             .setVisible(true);
         scene.tweens.add({
