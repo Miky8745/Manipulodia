@@ -34,7 +34,7 @@ export class MazeStory
     private step: 'idle' | 'intro' | 'seq' | 'talk' = 'idle';
     private atBench = false;
 
-    constructor (private scene: Scene, private label: () => string, private characterId: () => string) {}
+    constructor (private scene: Scene, _label: () => string, _characterId: () => string) {}
 
     get active () { return this.step !== 'idle'; }
 
@@ -43,7 +43,7 @@ export class MazeStory
     {
         if (miniDone('lavicka') || this.step !== 'idle') return;
         this.step = 'intro';
-        EventBus.emit('story-dialog-state', { open: true, speaker: this.label(), text: INTRO(), character: this.characterId() });
+        EventBus.emit('story-dialog-state', { open: true, speaker: 'Vypravěč', text: INTRO(), narrator: 1 });
     }
 
     update (inMaze: boolean, inBench: boolean)

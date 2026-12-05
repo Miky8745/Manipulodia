@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { EventBus } from '../game/EventBus';
 import { CHARACTERS, isCharacterId } from '../lib/characters';
 import { VirtualKeyboard } from './VirtualKeyboard';
+import narrator1 from '../sprites/story/vypravec-1.png';
+import narrator2 from '../sprites/story/vypravec-2.png';
+import narrator3 from '../sprites/story/vypravec-3.png';
+import narrator4 from '../sprites/story/vypravec-4.png';
 import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
 
@@ -21,9 +25,13 @@ interface StoryDialogState
     nextButton?: boolean;
     // Last line of a conversation: a button (bottom right) with this label that closes the dialog straight away.
     okLabel?: string;
+    // 1 - 4: the intro window of a section, with this narrator picture standing left of it
+    narrator?: number;
 }
 
 const NEXT_DELAY_S = 10;
+// Narrator pictures (poses 1 - 4); a dialog gets the narrator window by setting `narrator`.
+const NARRATORS = [narrator1, narrator2, narrator3, narrator4];
 
 export function StoryDialogBox ()
 {
@@ -85,8 +93,10 @@ export function StoryDialogBox ()
 
     const showKeyboard = isMobile && !!state.askOpenAnswer && !state.busy;
 
+    const narratorImage = state.narrator ? NARRATORS[Math.min(3, Math.max(0, state.narrator - 1))] : undefined;
+
     return (
-        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''} ${state.speaker === 'Vypravěč' ? 'dialog-narrator' : ''} ${showKeyboard ? 'dialog-box-fullscreen' : ''}`}>
+        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''} ${state.speaker === 'Vypravěč' ? 'dialog-narrator' : ''} ${narratorImage ? 'dialog-narrator-intro' : ''} ${showKeyboard ? 'dialog-box-fullscreen' : ''}`}>
             {state.portraitUrl ? (
                 <div
                     className={`dialog-portrait ${state.portraitClass ?? ''}`}
@@ -98,6 +108,7 @@ export function StoryDialogBox ()
                     style={{ backgroundImage: `url(${character.sheetUrl})` }}
                 />
             )}
+            {narratorImage && <img className="narrator-figure" src={narratorImage} alt="" draggable={false} />}
             <div className="dialog-namebar">{state.speaker ?? ''}</div>
             <div className="dialog-text">{state.text ?? ''}</div>
             {typeof state.score === 'number' && (
