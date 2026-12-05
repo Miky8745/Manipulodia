@@ -1030,6 +1030,44 @@ html.scroll-locked, html.scroll-locked body {
     cursor: default;
 }
 
+/* While the on-screen keyboard (mobile only, see VirtualKeyboard.tsx) is up,
+   the dialog takes over the whole stage instead of floating as a small
+   bubble. .game-stage is uniformly scaled to fit the real screen (see
+   useStageFit), so a bigger box here means bigger, more forgiving keys once
+   that scale is applied — this is the whole point: "fat-finger" tolerance. */
+.dialog-box.dialog-box-fullscreen {
+    left: 16px;
+    right: 16px;
+    top: 16px;
+    bottom: 16px;
+    width: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+}
+.dialog-box.dialog-box-fullscreen.is-active {
+    transform: none;
+}
+.dialog-box.dialog-box-fullscreen .dialog-text {
+    flex: 0 0 auto;
+}
+.dialog-box.dialog-box-fullscreen .dialog-answer-row {
+    flex: 0 0 auto;
+}
+.dialog-box.dialog-box-fullscreen .virtual-keyboard {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+}
+.dialog-box.dialog-box-fullscreen .virtual-keyboard-row {
+    flex: 1 1 0;
+}
+.dialog-box.dialog-box-fullscreen .virtual-key {
+    height: auto;
+    font-size: 1.3em;
+}
+
 /* Narrator lines have no character portrait, so the panel doesn't need
    the left-hand gutter reserved for it. */
 .dialog-box.dialog-box-no-portrait {
@@ -1118,7 +1156,7 @@ html.scroll-locked, html.scroll-locked body {
 .virtual-key {
     flex: 1;
     min-width: 0;
-    height: 38px;
+    height: 44px;
     background-color: #04141f;
     color: #e8fbff;
     border: 2px solid rgba(198, 243, 255, 0.8);
@@ -1580,30 +1618,31 @@ html.scroll-locked, html.scroll-locked body {
     pointer-events: none;
     z-index: 4;
 }
-.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-.nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
+.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 12px); overflow-y: auto; }
+.nv-hint { margin: clamp(4px, 1.2vh, 10px) 0 0; font-size: clamp(16px, 3.2vh, 36px); line-height: 1.15; }
 .nv-pad { display: none; align-self: center; gap: 8px; }
 @media (pointer: coarse) { .nv-pad { display: flex; } }
 .nv-pad-btn { min-width: 56px; touch-action: none; }
-.nv-legend h2 { margin: 6px 0; font-size: 26px; color: #0ec3c9; font-weight: normal; }
-.nv-legend ul { margin: 0; padding-left: 20px; font-size: 26px; line-height: 1.3; }
+.nv-legend h2 { margin: 6px 0; font-size: clamp(14px, 2.3vh, 26px); color: #0ec3c9; font-weight: normal; }
+.nv-legend ul { margin: 0; padding-left: 20px; font-size: clamp(14px, 2.3vh, 26px); line-height: 1.3; }
 .nv-legend li { margin-bottom: 4px; }
 .nv-side .ucitel-start { margin-top: auto; }
-.nv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .nv-head .ucitel-title { margin: 0; }
-.nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
 
-/* On a coarse-pointer phone, #app.play-app (see that rule above) rotates the
-   whole tutorial 90deg so it renders as landscape even though the device is
-   held in portrait — same "force landscape" trick /play uses. Its on-screen
-   box has vh as its width and vw as its height, so .nv-window's 80vw/80vh
-   sizing is swapped here to match (mirrors useStageFit); the side-by-side
-   split layout is kept as-is since the rotated box is landscape-shaped,
-   same as it already is for real landscape phones/tablets. */
+/* On a coarse-pointer portrait phone, stack map-over-controls instead of the
+   side-by-side split (there isn't the width for it). Unlike /play's Phaser
+   canvas — a single rigid bitmap that scale() shrinks uniformly — this page
+   is plain DOM text/flex layout, so the 90deg "force landscape" trick (see
+   #app.play-app above) can't be reused here: rotating the whole tree rotates
+   every nowrap text node with it, and a nowrap button's width becomes its
+   on-screen HEIGHT post-rotation, blowing out its container's height budget
+   (that's what made the back button look "gigantic" and overflow the panel
+   when this page briefly also carried the play-app class — reverted). */
 @media (pointer: coarse) and (orientation: portrait) {
-    .nv-window { width: calc(var(--app-100vh, 100vh) * 0.6); height: 60vw; }
-    .nv-map { flex: 1 1 45%; }
-    .nv-side { flex: 1 1 55%; }
+    .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
+    .nv-split { flex-direction: column; gap: 8px; }
+    .nv-map { flex: 1 1 auto; min-height: 0; }
+    .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
 }
 
 
