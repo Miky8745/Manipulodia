@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { EventBus } from './game/EventBus';
-import '@fontsource/press-start-2p/latin-ext-400.css';
-import '@fontsource/press-start-2p/latin-400.css';
 
-// Appears when the avatar stands next to the bed: opens the Snapchat mini task (/snapchat).
+// The visible "Otevřít Snapchat" button is drawn inside the Phaser scene (so the avatar can stand in front of it).
+// This invisible DOM twin only exists so the Enter key (PlayPage's hud-enter) can find and press it.
 export function BedButton ()
 {
     const [visible, setVisible] = useState(false);
@@ -17,10 +16,6 @@ export function BedButton ()
     if (!visible) return null;
 
     return (
-        <div className="computer-button-frame bed-button-frame">
-            <button className="computer-button bed-button" onClick={() => EventBus.emit('open-snapchat-request')}>
-                Otevřít Snapchat
-            </button>
-        </div>
+        <button className="bed-button" style={{ display: 'none' }} onClick={() => EventBus.emit('open-snapchat-request')} />
     );
 }

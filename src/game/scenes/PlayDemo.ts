@@ -60,6 +60,8 @@ export class PlayDemo extends Scene
     private spaceEntres: BorderBox[] = [];
     // Standing next to the bed opens the Snapchat mini task (button + Enter).
     private bedZones: BorderBox[] = [];
+    private bedArea?: BorderBox;
+    private bedButton?: Phaser.GameObjects.Container;
     private atBed = false;
     private borders: BorderBox[] = [];
 
@@ -87,7 +89,7 @@ export class PlayDemo extends Scene
     {
         const { width, height } = this.scale;
 
-        this.background = this.add.image(width / 2, height / 2, 'background');
+        this.background = this.add.image(width / 2, height / 2, 'background').setDepth(-10);
         this.backgroundScale = Math.max(width / this.background.width, height / this.background.height);
         this.background.setScale(this.backgroundScale);
 
@@ -101,6 +103,7 @@ export class PlayDemo extends Scene
         this.classExit = sceneBorders.classExit;
         this.spaceEntres = sceneBorders.spaceEntres;
         this.bedZones = sceneBorders.bedZones;
+        this.bedArea = sceneBorders.bedArea;
 
         createCharacterAnimations(this);
 
@@ -236,7 +239,7 @@ export class PlayDemo extends Scene
 
         EventBus.emit('room-state', this.inRoom);
         EventBus.emit('computer-zone', this.atComputer && !this.inOnlineWorld);
-        EventBus.emit('bed-zone', this.atBed && this.inRoom && !this.inOnlineWorld);
+        this.emitBedZone(this.atBed && this.inRoom && !this.inOnlineWorld);
     }
 
     // Outside: 1x, in the house: 3x, in the classroom: 2x.
@@ -406,7 +409,7 @@ export class PlayDemo extends Scene
         this.atComputer = false;
         EventBus.emit('computer-zone', false);
         this.atBed = false;
-        EventBus.emit('bed-zone', false);
+        this.emitBedZone(false);
     }
 
     private applyEnterOnlineWorld ()
@@ -417,7 +420,7 @@ export class PlayDemo extends Scene
         this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
         this.background.setScale(this.backgroundScale);
         EventBus.emit('computer-zone', false);
-        EventBus.emit('bed-zone', false);
+        this.emitBedZone(false);
         EventBus.emit('online-world-state', true);
         if (isHacked()) this.showHackScreen();
         else this.createOnlineHotspots();
@@ -498,7 +501,7 @@ export class PlayDemo extends Scene
         this.background.setScale(this.backgroundScale);
         EventBus.emit('online-world-state', false);
         EventBus.emit('computer-zone', this.atComputer);
-        EventBus.emit('bed-zone', this.atBed);
+        this.emitBedZone(this.atBed);
     }
 
     // Screen/world coordinates -> pixel coordinates in the original,
@@ -510,6 +513,63 @@ export class PlayDemo extends Scene
             x: (x - this.background.x) / this.backgroundScale + this.background.width / 2,
             y: (y - this.background.y) / this.backgroundScale + this.background.height / 2
         };
+    }
+
+    // The "Otevřít Snapchat" button lives in the scene (depth -5: above the background, below the avatar), so the
+    // avatar is never covered by it. The hidden DOM button in BedButton only routes the Enter key.
+    private emitBedZone (visible: boolean)
+    {
+        this.bedButton?.destroy();
+        this.bedButton = undefined;
+        if (visible && this.bedArea)
+        {
+            const a = this.bedArea;
+            const c = this.toScreenCoords(a.x + a.width / 2, a.y + a.height / 2);
+            // Slightly larger than the area, like the other HUD buttons: dark glass panel + lighter button inside it.
+            const w = a.width * this.backgroundScale * 1.2;
+            const h = a.height * this.backgroundScale * 1.2;
+            const pad = Math.round(h * 0.13);
+            const steppedRect = (g: Phaser.GameObjects.Graphics, x: number, y: number, rw: number, rh: number, n: number) =>
+            {
+                const r = x + rw, bt = y + rh;
+                g.beginPath();
+                g.moveTo(x, y + 2 * n); g.lineTo(x, y + n); g.lineTo(x + n, y + n); g.lineTo(x + n, y); g.lineTo(x + 2 * n, y);
+                g.lineTo(r - 2 * n, y); g.lineTo(r - n, y); g.lineTo(r - n, y + n); g.lineTo(r, y + n); g.lineTo(r, y + 2 * n);
+                g.lineTo(r, bt - 2 * n); g.lineTo(r, bt - n); g.lineTo(r - n, bt - n); g.lineTo(r - n, bt); g.lineTo(r - 2 * n, bt);
+                g.lineTo(x + 2 * n, bt); g.lineTo(x + n, bt); g.lineTo(x + n, bt - n); g.lineTo(x, bt - n); g.lineTo(x, bt - 2 * n);
+                g.closePath();
+            };
+            const g = this.add.graphics();
+            steppedRect(g, -w / 2 + 3, -h / 2 + 3, w, h, 5);   // hard drop shadow
+            g.fillStyle(0x2f9bc9, 1).fillPath();
+            steppedRect(g, -w / 2, -h / 2, w, h, 5);           // dark glass panel
+            g.fillStyle(0x061c2c, 0.85).fillPath();
+            g.lineStyle(2, 0x7fd8ff, 0.6).strokePath();
+            const bw = w - 2 * pad, bh = h - 2 * pad;
+            const btn = this.add.graphics();
+            const draw = (alpha: number) =>
+            {
+                btn.clear();
+                steppedRect(btn, -bw / 2, -bh / 2, bw, bh, 5);
+                btn.fillStyle(0x7fd8ff, alpha).fillPath();
+            };
+            draw(0.38);
+            const label = this.add.text(0, 0, 'Otevřít Snapchat', {
+                fontFamily: '"Press Start 2P", monospace',
+                fontSize: `${Math.max(9, Math.round(bh * 0.2))}px`,
+                color: '#e8fbff',
+                align: 'center',
+                lineSpacing: 6,
+                wordWrap: { width: bw - 16 }
+            }).setOrigin(0.5).setShadow(0, 0, '#7fd8ff', 8, false, true);
+            const hit = this.add.rectangle(0, 0, bw, bh, 0xffffff, 0.001)
+                .setInteractive({ useHandCursor: true })
+                .on('pointerover', () => draw(0.52))
+                .on('pointerout', () => draw(0.38))
+                .on('pointerup', () => EventBus.emit('open-snapchat-request'));
+            this.bedButton = this.add.container(c.x, c.y, [g, btn, label, hit]).setDepth(-5);
+        }
+        EventBus.emit('bed-zone', visible);
     }
 
     private toScreenCoords (x: number, y: number)
@@ -622,7 +682,7 @@ export class PlayDemo extends Scene
             if (atBed !== this.atBed)
             {
                 this.atBed = atBed;
-                EventBus.emit('bed-zone', atBed);
+                this.emitBedZone(atBed);
             }
         }
 
