@@ -3,6 +3,7 @@ import users from './dm-users.json';
 import { addSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
 import { requestReply, type ChatMessage } from '../ai/chatApi';
+import { nickInstruction } from '../ai/nick';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -118,8 +119,36 @@ function crossChannelContext (user: DmUser, medium: Medium): string
     return `${where} Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
 }
 
-const buildSystem = (user: DmUser, player: Gender, medium: Medium) =>
-    `${RULES}\n\n${genderRules(user.gender, player)}\n\n${crossChannelContext(user, medium)}\n\nTvoje role: ${user.persona}\nTvé jméno: ${user.name}.`;
+// Everything the player ever wrote to this persona (all channels, plus the messages of the request being built).
+function playerTexts (user: DmUser, extra: Msg[]): string[]
+{
+    const texts = extra.filter(m => m.from === 'me').map(m => m.text);
+
+    for (const channel of ['ig', 'wa'] as Channel[])
+    {
+        try
+        {
+            const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS[channel]) ?? 'null') as Store | null;
+            for (const m of stored?.[user.id]?.msgs ?? []) if (m.from === 'me') texts.push(m.text);
+        }
+        catch { /* ignore broken storage */ }
+    }
+
+    for (const m of loadSms()) if (m.sender === user.name && m.from === 'me') texts.push(m.text);
+    return texts;
+}
+
+const buildSystem = (user: DmUser, player: Gender, medium: Medium, extra: Msg[] = []) =>
+    `${RULES}
+
+${genderRules(user.gender, player)}
+
+${crossChannelContext(user, medium)}
+
+${nickInstruction(playerTexts(user, extra))}
+
+Tvoje role: ${user.persona}
+Tvé jméno: ${user.name}.`;
 
 // ---- Messages that arrive on their own (the persona writes first) ----
 export const DM_EVENT = 'dm-store-changed';
@@ -144,7 +173,7 @@ export async function generateProactive (user: DmUser, player: Gender, medium: M
         ? loadSms().filter(m => m.sender === user.name).map(m => ({ from: m.from === 'me' ? 'me' as const : 'them' as const, text: m.text }))
         : load(player, medium)[user.id].msgs;
     const messages: ApiMessage[] = [
-        { role: 'system', content: buildSystem(user, player, medium) },
+        { role: 'system', content: buildSystem(user, player, medium, history) },
         ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
         { role: 'user', content: NUDGE[medium] }
     ];
@@ -164,7 +193,7 @@ const CLAIMS_SMS = /\b(?:posílám|posílá|odesílám|poslal|poslala|odeslal|od
 async function missingSmsText (user: DmUser, player: Gender, medium: Medium, conversation: Msg[]): Promise<string | null>
 {
     const messages: ApiMessage[] = [
-        { role: 'system', content: buildSystem(user, player, medium) },
+        { role: 'system', content: buildSystem(user, player, medium, conversation) },
         ...conversation.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
         { role: 'user', content: '(V chatu jsi právě napsal(a), že uživateli posíláš SMS, ale její text jsi nenapsal(a). Napiš text té SMS. Odpověz jen samotným textem SMS, česky a krátce.)' }
     ];
@@ -185,7 +214,7 @@ export const smsPersona = (sender: string) => DM_USERS.find(u => u.name === send
 export async function replyBySms (user: DmUser, player: Gender, thread: Sms[]): Promise<string>
 {
     const messages: ApiMessage[] = [
-        { role: 'system', content: buildSystem(user, player, 'sms') },
+        { role: 'system', content: buildSystem(user, player, 'sms', thread.map(m => ({ from: m.from === 'me' ? 'me' as const : 'them' as const, text: m.text }))) },
         ...thread.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text }))
     ];
 
@@ -268,7 +297,7 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
     {
         const igMsgs = load(player, 'ig')[user.id].msgs;
         const messages: ApiMessage[] = [
-            { role: 'system', content: buildSystem(user, player, 'wa') },
+            { role: 'system', content: buildSystem(user, player, 'wa', igMsgs) },
             ...igMsgs.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
             { role: 'user', content: `(${waHasHistory ? 'Uživatel tě na Instagramu znovu vyzval, ať mu napíšeš na WhatsApp. Napiš tam další zprávu' : 'Tato konverzace právě přešla z Instagramu na WhatsApp. Napiš ÚPLNĚ PRVNÍ zprávu na WhatsApp'}, tedy již na WhatsApp, ne na Instagram. Krátce naváž na to, o čem jste se bavili na Instagramu, a ať je jasné, že píšeš ty. Odpověz jen textem zprávy.)` }
         ];
@@ -340,7 +369,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
         try
         {
             const messages: ApiMessage[] = [
-                { role: 'system', content: buildSystem(user, player, channel) },
+                { role: 'system', content: buildSystem(user, player, channel, history) },
                 ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text }))
             ];
 

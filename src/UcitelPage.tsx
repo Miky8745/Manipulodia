@@ -3,6 +3,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
+import { withBase } from './basePath';
 
 export type Kategorie = '10-12' | '13-15';
 
@@ -31,13 +32,13 @@ function UcitelPage()
             kategorie,
             skola: skola.trim()
         });
-        window.location.href = `/ucitel/prehled?${params.toString()}`;
+        window.location.href = withBase(`/ucitel/prehled?${params.toString()}`);
     };
 
     return (
         <div id="app" className="ucitel-bg">
-            <div className="ucitel-panel">
-                <h1 className="ucitel-title">Manipulodia</h1>
+            <div className="ucitel-panel ucitel-panel-wide">
+                <h1 className="ucitel-title">Manipulodia - učitelé</h1>
 
                 <label className="ucitel-label">Kategorie</label>
                 <div className="ucitel-kategorie">

@@ -1,5 +1,7 @@
 // Single client for the /api/chat backend, shared by the Instagram/WhatsApp personas (dm.ts)
 // and the old man in the park (storySequence.ts).
+import { apiFetch } from '../apiFetch';
+
 export interface ChatMessage { role: 'system' | 'user' | 'assistant'; content: string; }
 
 // OpenAI-style function tool definition, forwarded as-is to the upstream API.
@@ -16,7 +18,7 @@ export interface ChatResult { content: string; toolCalls: ChatToolCall[]; }
 // Streams one full model reply (SSE collected into text + any tool calls). Throws on HTTP errors.
 export async function requestChat (messages: ChatMessage[], tools?: ChatTool[]): Promise<ChatResult>
 {
-    const response = await fetch('/api/chat', {
+    const response = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(tools ? { messages, tools } : { messages })
@@ -78,3 +80,6 @@ export async function requestReply (messages: ChatMessage[]): Promise<string>
 {
     return (await requestChat(messages)).content;
 }
+
+// Nickname helpers re-exported here, so the game scenes get them through the import they already have.
+export { nickInstruction, scoreAddressInstruction, addressPrefix, playerNick } from './nick';

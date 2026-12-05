@@ -4,6 +4,7 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { rememberRole } from './session';
+import { withBase } from './basePath';
 
 function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
 {
@@ -20,13 +21,13 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
         rememberRole(basePath === '/zaci' ? 'zaci' : 'verejnost', prezdivka.trim());
 
         const params = new URLSearchParams({ prezdivka: prezdivka.trim() });
-        window.location.href = `${basePath}/postava?${params.toString()}`;
+        window.location.href = withBase(`${basePath}/postava?${params.toString()}`);
     };
 
     return (
         <div id="app" className="ucitel-bg">
-            <div className="ucitel-panel">
-                <h1 className="ucitel-title">Manipulodia</h1>
+            <div className="ucitel-panel ucitel-panel-wide">
+                <h1 className="ucitel-title">Manipulodia - {basePath === '/zaci' ? 'žáci' : 'veřejnost'}</h1>
 
                 <label className="ucitel-label" htmlFor="verejnost-prezdivka">Přezdívka</label>
                 <input
@@ -48,7 +49,7 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
 
                 <button type="button" className="button ucitel-start" onClick={start}>
-                    Start
+                    Pokračovat
                 </button>
             </div>
         </div>

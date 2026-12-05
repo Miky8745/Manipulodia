@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react';
 import { CASES, TOOLS, allFindings, evaluate, type Case, type Tool } from './snapchat/cases';
 import { mediaUrl, fallbackGradient, creditFor } from './instagram/media';
 import { playerCharacter } from './apps/player';
+import { addressPrefix } from './ai/nick';
 import { PersonAvatar } from './apps/PersonAvatar';
+import { withBase } from './basePath';
 import './snapchat/snapchat.css';
 
 const DONE_KEY = 'snap-done-v1';
 const loadDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '{}'); } catch { return {}; } };
 const GUIDE_KEY = 'snap-guide-seen-v1';
-const backToRoom = () => { window.location.href = `/play?postava=${playerCharacter().id}&bed=1`; };
+const backToRoom = () => { window.location.href = withBase(`/play?postava=${playerCharacter().id}&bed=1`); };
 
 // Snapchat mini task opened at the bed: investigate the snaps of a new contact (Eliška or Marek), flag the warning
 // signs, decide who is really behind the account and what to do about it. Enter presses the highlighted button.
@@ -47,7 +49,7 @@ export default function SnapchatPage ()
                 </header>
                 {active ? <CaseView key={active.id} c={active} onStage={setStage} onFinish={points => finish(active, points)} onClose={() => { setActive(null); setStage('list'); }} /> : (
                     <div className="snap-list">
-                        <p className="snap-lead">Dva nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
+                        <p className="snap-lead">{addressPrefix() ? `${addressPrefix()}dva` : 'Dva'} nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
                         {CASES.map(c => (
                             <button key={c.id} className={`snap-row ${done[c.id] !== undefined ? 'is-done' : 'snap-primary'}`} onClick={() => setActive(c)}>
                                 <PersonAvatar id={c.id} size={48} />

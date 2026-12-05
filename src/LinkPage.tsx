@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
 import { setHacked } from './hack';
+import { addressPrefix } from './ai/nick';
 import { playerCharacter } from './apps/player';
+import { withBase } from './basePath';
 import './link.css';
 
 // The page a "prize" link from an SMS leads to: shown in a fake browser window, it says the device was hacked and then
@@ -11,7 +13,7 @@ export default function LinkPage ()
     const domain = (params.get('d') ?? 'odkaz.example').replace(/[^a-z0-9.-]/gi, '').slice(0, 80) || 'odkaz.example';
     // The click "hacks" the PC: back at the computer the player only sees the lock screen.
     useEffect(() => { setHacked(); }, []);
-    const goBack = () => { window.location.href = `/play?postava=${playerCharacter().id}&pc=room`; };
+    const goBack = () => { window.location.href = withBase(`/play?postava=${playerCharacter().id}&pc=room`); };
 
     // Enter = Zpět, like the other buttons of the game.
     useEffect(() => {
@@ -37,7 +39,7 @@ export default function LinkPage ()
                     </section>
 
                     <section className="lnk-explain">
-                        <h2>Klid, tohle byl jen nácvik 🛡</h2>
+                        <h2>Klid, {addressPrefix()}tohle byl jen nácvik 🛡</h2>
                         <p>Stránka je smyšlená a nic se ve skutečnosti nestalo. V hře ale tvůj počítač přestane fungovat, aby ses mohl(a) podívat, jak by to vypadalo doopravdy. Takhle ale vypadá podvodný odkaz z falešné výhry: stačí na něj kliknout a zkusit „vyzvednout cenu“.</p>
                         <h3>Čeho sis mohl(a) všimnout dřív</h3>
                         <ul>

@@ -4,16 +4,18 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { CHARACTERS, CharacterId } from './characters';
+import { currentNick } from './session';
+import { withBase } from './basePath';
 
 function PostavaPage()
 {
-    const prezdivka = new URLSearchParams(window.location.search).get('prezdivka') ?? '';
+    const prezdivka = currentNick();
     const [postava, setPostava] = useState<CharacterId>(CHARACTERS[0].id);
 
     const doHry = () => {
         const params = new URLSearchParams({ postava });
         if (prezdivka) params.set('prezdivka', prezdivka);
-        window.location.href = `/play?${params.toString()}`;
+        window.location.href = withBase(`/play?${params.toString()}`);
     };
 
     return (

@@ -3,6 +3,7 @@ import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useEffect, useState } from 'react';
+import { apiFetch } from './apiFetch';
 
 interface Player
 {
@@ -42,7 +43,7 @@ function UcitelPrehledPage()
             try
             {
                 const query = new URLSearchParams({ skola, kategorie });
-                const res = await fetch(`/api/players?${query.toString()}`);
+                const res = await apiFetch(`/api/players?${query.toString()}`);
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const data = await res.json();
                 if (!alive) return;
