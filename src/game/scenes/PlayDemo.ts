@@ -31,6 +31,7 @@ import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { Babka, BABKA_TEXTURE, BABKA_TEXTURE_URL, BABKA_FRAME_WIDTH, BABKA_FRAME_HEIGHT } from './playdemo/babka';
 import { Strejda, STREJDA_TEXTURE, STREJDA_TEXTURE_URL, STREJDA_FRAME_WIDTH, STREJDA_FRAME_HEIGHT } from './playdemo/strejda';
+import { Bully, BULLY_TEXTURE, BULLY_TEXTURE_URL, BULLY_FRAME_WIDTH, BULLY_FRAME_HEIGHT } from './playdemo/bully';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 import { miniDone, isTaskDone } from './progressBridge';
 
@@ -85,8 +86,6 @@ export class PlayDemo extends Scene
     private atTreeEntry = false;
     private atPenEntry = false;
     private atMazeEntry = false;
-    // Mikuláš, a static NPC standing in front of the blackboard in the classroom, facing the camera.
-    private classMikulas?: Phaser.GameObjects.Sprite;
     private inOnlineWorld = false;
     private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
@@ -137,6 +136,7 @@ export class PlayDemo extends Scene
     private penRabbits!: PenRabbits;
     private babka!: Babka;
     private strejda!: Strejda;
+    private bully!: Bully;
     private hayStory!: HayStory;
     private mazeStory!: MazeStory;
     private introStory!: IntroStory;
@@ -171,6 +171,7 @@ export class PlayDemo extends Scene
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         this.load.spritesheet(BABKA_TEXTURE, BABKA_TEXTURE_URL, { frameWidth: BABKA_FRAME_WIDTH, frameHeight: BABKA_FRAME_HEIGHT });
         this.load.spritesheet(STREJDA_TEXTURE, STREJDA_TEXTURE_URL, { frameWidth: STREJDA_FRAME_WIDTH, frameHeight: STREJDA_FRAME_HEIGHT });
+        this.load.spritesheet(BULLY_TEXTURE, BULLY_TEXTURE_URL, { frameWidth: BULLY_FRAME_WIDTH, frameHeight: BULLY_FRAME_HEIGHT });
         preloadTreeCats(this);
         preloadPenRabbits(this);
         preloadHayStory(this);
@@ -304,6 +305,7 @@ export class PlayDemo extends Scene
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.babka = new Babka(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * AREA_CHARACTER_SCALE_MULTIPLIER);
         this.strejda = new Strejda(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * MAZE_CHARACTER_SCALE_MULTIPLIER);
+        this.bully = new Bully(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * CLASS_CHARACTER_SCALE_MULTIPLIER);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
         this.story.parkLocked = () => !this.sectionPlayable('park');
@@ -676,19 +678,9 @@ export class PlayDemo extends Scene
         this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
-        this.showClassMikulas();
+        this.bully.show();
         // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
         EventBus.emit('room-state', false);
-    }
-
-    // Mikuláš stands on the floor in front of the blackboard (picture pixels), facing the camera (frame 0 = front idle pose).
-    private showClassMikulas ()
-    {
-        const scale = (TARGET_CHARACTER_HEIGHT * CLASS_CHARACTER_SCALE_MULTIPLIER) / CONTENT_HEIGHT.mikulas;
-        const feet = this.toScreenCoords(1050, 480);
-        this.classMikulas = this.add.sprite(feet.x, feet.y - FOOT_OFFSET * CLASS_CHARACTER_SCALE_MULTIPLIER, 'mikulas', 0)
-            .setScale(scale)
-            .setDepth(feet.y / 1000);
     }
 
     private applyEnterArea (area: 'pen' | 'maze')
@@ -755,8 +747,7 @@ export class PlayDemo extends Scene
         this.penRabbits.hide();
         this.babka.hide();
         this.strejda.hide();
-        this.classMikulas?.destroy();
-        this.classMikulas = undefined;
+        this.bully.hide();
         this.player.setDepth(0);
         this.inClass = false;
         this.inTree = false;
