@@ -168,6 +168,7 @@ export class StorySequence
     private atRampa = false;
     // Story mode: the park scene can't be repeated once its section is finished.
     parkLocked: () => boolean = () => false;
+    classLocked: () => boolean = () => false;
     // Touching the plant in the bottom right corner of the classroom shows the school picture with the intro dialog.
     private classFlowerZones: BorderBox[] = [];
     private atClassFlower = false;
@@ -229,7 +230,7 @@ export class StorySequence
         }
         this.atRampa = atRampa;
 
-        const atClassFlower = this.host.isInClass()
+        const atClassFlower = this.host.isInClass() && !this.classLocked()
             && this.classFlowerZones.some(zone => this.host.boxContainsScreenPoint(zone, playerX, playerY + this.host.getFootOffset()));
 
         if (atClassFlower && !this.atClassFlower)

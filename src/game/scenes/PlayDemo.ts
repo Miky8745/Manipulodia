@@ -293,7 +293,8 @@ export class PlayDemo extends Scene
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
-        this.story.parkLocked = () => this.sectionLocked('park');
+        this.story.parkLocked = () => !this.sectionPlayable('park');
+        this.story.classLocked = () => !this.sectionPlayable('trida');
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
@@ -695,7 +696,7 @@ export class PlayDemo extends Scene
         this.atPenEntry = false;
         EventBus.emit('maze-zone', false);
         EventBus.emit('pen-zone', false);
-        if (area === 'maze' && !miniDone('lavicka')) this.introWalkLeft = 160;
+        if (area === 'maze' && !miniDone('lavicka') && this.sectionPlayable('labyrint')) this.introWalkLeft = 160;
         EventBus.emit('room-state', false);
     }
 
@@ -953,8 +954,16 @@ export class PlayDemo extends Scene
         return story && !!SECTIONS.find(s => s.id === id)?.ids.every(isTaskDone);
     }
 
-    // The computer is the last section (internet: the SMS link and Instagram): locked once it is finished.
-    private pcLocked () { return this.sectionLocked('internet'); }
+    // Story mode: the sections run one after another. A section is playable once every earlier one is finished (and it isn't finished
+    // itself); the player may walk into the rooms any time, but the section inside only starts in its turn. Free play: always playable.
+    private sectionPlayable (id: string)
+    {
+        let story = false;
+        try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
+        if (!story) return true;
+        const index = SECTIONS.findIndex(s => s.id === id);
+        return index >= 0 && SECTIONS.slice(0, index).every(s => s.ids.every(isTaskDone)) && !this.sectionLocked(id);
+    }
 
     // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
     private taskMarkerTarget (): BorderBox | undefined
@@ -1205,7 +1214,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom && !this.inClass && !this.inTree && !this.area)
         {
-            const atComputer = !this.pcLocked() && this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            const atComputer = this.sectionPlayable('internet') && this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
             {
                 this.atComputer = atComputer;
@@ -1215,7 +1224,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld)
         {
-            const atBed = !this.sectionLocked('snap') && this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            const atBed = this.sectionPlayable('snap') && this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atBed !== this.atBed)
             {
                 this.atBed = atBed;
@@ -1224,7 +1233,7 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
-        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
+        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
         this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
