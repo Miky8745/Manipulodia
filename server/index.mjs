@@ -20,11 +20,14 @@ const app = express();
 
 // The GitHub Pages build (static, no backend of its own) calls this server cross-origin
 // as a fallback, so /api/* needs CORS headers - same-origin use (Render serving its own
-// dist/) doesn't send an Origin header and is unaffected.
+// dist/) doesn't send an Origin header and is unaffected. Local frontend-only dev
+// (`npm run dev-nolog` without the local API server) falls back the same way, from
+// whatever port Vite picks, so localhost/127.0.0.1 on any port is allowed too.
 const ALLOWED_ORIGINS = ['https://miky8745.github.io'];
+const isLocalDevOrigin = origin => /^https?:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
 app.use('/api', (req, res, next) => {
     const origin = req.headers.origin;
-    if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    if (origin && (ALLOWED_ORIGINS.includes(origin) || isLocalDevOrigin(origin))) {
         res.setHeader('Access-Control-Allow-Origin', origin);
         res.setHeader('Vary', 'Origin');
         res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PATCH, OPTIONS');
