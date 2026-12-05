@@ -3,7 +3,7 @@ import roomTriggerText from '../../../bounding_boxes/room.txt?raw';
 import classEntryText from '../../../bounding_boxes/class_entry.txt?raw';
 import house1BordersText from '../../../bounding_boxes/house_1.txt?raw';
 import spaceEntresText from '../../../bounding_boxes/space_entres.txt?raw';
-import bedZoneText from '/src/bounding_boxes/bed_zone.txt?raw';
+import bedZoneText from '/src/bounding_boxes/snapchat_trigger.txt?raw';
 import catPettingText from '../../../bounding_boxes/cat_petting.txt?raw';
 import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 
