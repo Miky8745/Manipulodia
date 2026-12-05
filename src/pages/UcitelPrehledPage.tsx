@@ -6,8 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/apiFetch';
 import { generateTridaId } from '../lib/trida';
 import { reviewStudent } from '../ai/review';
-import { certificateFilename, downloadCertificates, type CertificateInput } from '../lib/certificate';
-import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, type WorksheetFormat, type WorksheetLevel } from '../lib/worksheet';
+import { certificateFilename, downloadCertificates, type CertificateInput, type DocumentKind } from '../lib/certificate';
+import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, levelForCategory, type WorksheetFormat } from '../lib/worksheet';
 import TridaQr from '../components/TridaQr';
 
 interface Player
@@ -83,14 +83,17 @@ function UcitelPrehledPage()
         return () => clearInterval(timer);
     }, [load]);
 
-    const certifikat = async (p: Player) => {
+    // A student defended successfully when every task is solved and at least half of the possible points are earned.
+    const obhajil = (p: Player) => p.completedTasks >= total && (p.maxScore ?? 0) > 0 && p.score >= (p.maxScore ?? 0) * 0.5;
+
+    // One document (summary or certificate) of one student.
+    const stahnoutJednoho = async (p: Player, kind: DocumentKind) => {
         if (!p.results?.length) return;
-        setCertId(p.id);
+        setCertId(`${p.id}-${kind}`);
         try
         {
-            const gender = p.gender ?? 'm';
-            const review = await reviewStudent(p.name, gender, p.results);
-            await downloadCertificates(skola, [{ name: p.name, gender, sections: p.results, review }], certificateFilename(p.name));
+            const review = await reviewStudent(p.name, p.gender ?? 'm', p.results);
+            await downloadCertificates(skola, [{ name: p.name, kind, sections: p.results, review }], certificateFilename(p.name, kind));
         }
         finally
         {
@@ -119,14 +122,17 @@ function UcitelPrehledPage()
         setTrida(generateTridaId());
     };
 
-    // All diplomas of the class in one PDF (one page per student who solved something); the AI reviews run 3 at a time.
-    const [diplomy, setDiplomy] = useState<string | null>(null);
-    const stahnoutDiplomy = async () => {
-        const hraci = players.filter(p => p.results?.length);
-        if (hraci.length === 0) { window.alert('Zatím nikdo nic nevyřešil, není co vydat.'); return; }
+    // All summaries (everyone who solved something) or all certificates (only those who defended) in one PDF, one page per
+    // student; the AI reviews run 3 at a time.
+    const [diplomy, setDiplomy] = useState<DocumentKind | null>(null);
+    const [pokrok, setPokrok] = useState('');
+    const stahnoutVse = async (kind: DocumentKind) => {
+        const hraci = players.filter(p => p.results?.length && (kind === 'shrnuti' || obhajil(p)));
+        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo neobhájil, není komu vydat certifikát.'); return; }
+        setDiplomy(kind);
         const items: CertificateInput[] = [];
         let hotovo = 0;
-        setDiplomy(`0 / ${hraci.length}`);
+        setPokrok(`0 / ${hraci.length}`);
         try
         {
             for (let k = 0; k < hraci.length; k += 3)
@@ -135,12 +141,12 @@ function UcitelPrehledPage()
                     const gender = p.gender ?? 'm';
                     const sections = p.results!;
                     const review = await reviewStudent(p.name, gender, sections);
-                    setDiplomy(`${++hotovo} / ${hraci.length}`);
-                    return { name: p.name, gender, sections, review };
+                    setPokrok(`${++hotovo} / ${hraci.length}`);
+                    return { name: p.name, kind, sections, review };
                 }));
                 items.push(...dalsi);
             }
-            await downloadCertificates(skola, items, `diplomy-${trida}.pdf`);
+            await downloadCertificates(skola, items, `${kind === 'certifikat' ? 'certifikaty' : 'shrnuti'}-${trida}.pdf`);
         }
         finally
         {
@@ -149,18 +155,18 @@ function UcitelPrehledPage()
     };
 
     // Worksheet written by the AI for the chosen age group, saved in the chosen format.
-    // Menu: first the version (lighter / harder), then the format.
+    // The version follows the class category (10-12 = lighter, 13-15 = harder); the button only asks for the format.
+    const verze = levelForCategory(kategorie);
     const [nabidka, setNabidka] = useState(false);
-    const [verze, setVerze] = useState<WorksheetLevel | null>(null);
     const [generuji, setGeneruji] = useState(false);
-    const zavritNabidku = () => { setNabidka(false); setVerze(null); };
-    const pracovniList = async (level: WorksheetLevel, format: WorksheetFormat) => {
+    const zavritNabidku = () => setNabidka(false);
+    const pracovniList = async (format: WorksheetFormat) => {
         zavritNabidku();
         setGeneruji(true);
         try
         {
-            const list = await generateWorksheet(kategorie, level);
-            await downloadWorksheet(list, skola, level, format);
+            const list = await generateWorksheet(kategorie, verze);
+            await downloadWorksheet(list, skola, verze, format);
         }
         catch
         {
@@ -221,8 +227,11 @@ function UcitelPrehledPage()
                         <option value="progress">Řadit: postup</option>
                         <option value="score">Řadit: skóre</option>
                     </select>
-                    <button type="button" className="button" onClick={stahnoutDiplomy} disabled={players.length === 0 || diplomy !== null}>
-                        {diplomy ? `Píšu diplomy ${diplomy}` : 'Stáhnout diplomy (PDF)'}
+                    <button type="button" className="button" onClick={() => stahnoutVse('shrnuti')} disabled={players.length === 0 || diplomy !== null}>
+                        {diplomy === 'shrnuti' ? `Píšu shrnutí ${pokrok}` : 'Stáhnout shrnutí (PDF)'}
+                    </button>
+                    <button type="button" className="button" onClick={() => stahnoutVse('certifikat')} disabled={!players.some(obhajil) || diplomy !== null}>
+                        {diplomy === 'certifikat' ? `Píšu certifikáty ${pokrok}` : 'Stáhnout certifikáty (PDF)'}
                     </button>
                     <div className="prehled-menu">
                         <button type="button" className="button" onClick={() => (nabidka ? zavritNabidku() : setNabidka(true))} disabled={generuji}>
@@ -232,24 +241,10 @@ function UcitelPrehledPage()
                             <>
                                 <div className="prehled-menu-backdrop" onClick={zavritNabidku} />
                                 <div className="prehled-menu-list">
-                                    {verze === null ? (
-                                        <>
-                                            <div className="prehled-menu-title">Vyber verzi:</div>
-                                            {WORKSHEET_LEVELS.map(l => (
-                                                <button key={l.id} type="button" className="button" onClick={() => setVerze(l.id)}>
-                                                    {l.label}<small className="prehled-menu-hint">{l.hint}</small>
-                                                </button>
-                                            ))}
-                                        </>
-                                    ) : (
-                                        <>
-                                            <div className="prehled-menu-title">{WORKSHEET_LEVELS.find(l => l.id === verze)?.label} – stáhnout jako:</div>
-                                            {WORKSHEET_FORMATS.map(f => (
-                                                <button key={f.id} type="button" className="button" onClick={() => pracovniList(verze, f.id)}>{f.label}</button>
-                                            ))}
-                                            <button type="button" className="button" onClick={() => setVerze(null)}>← Zpět</button>
-                                        </>
-                                    )}
+                                    <div className="prehled-menu-title">{WORKSHEET_LEVELS.find(l => l.id === verze)?.label} – stáhnout jako:</div>
+                                    {WORKSHEET_FORMATS.map(f => (
+                                        <button key={f.id} type="button" className="button" onClick={() => pracovniList(f.id)}>{f.label}</button>
+                                    ))}
                                 </div>
                             </>
                         )}
@@ -268,13 +263,14 @@ function UcitelPrehledPage()
                             <th>Vyřešené úlohy</th>
                             <th>Body</th>
                             <th>Naposledy aktivní</th>
+                            <th className="prehled-cert-col">Cert.</th>
                             <th></th>
                         </tr>
                     </thead>
                     <tbody>
                         {zobrazeni.length === 0 && (
                             <tr>
-                                <td colSpan={6} className="prehled-empty">
+                                <td colSpan={7} className="prehled-empty">
                                     {players.length === 0 ? 'Zatím se nikdo nepřipojil.' : 'Nikdo neodpovídá hledání.'}
                                 </td>
                             </tr>
@@ -296,15 +292,29 @@ function UcitelPrehledPage()
                                 <td className="prehled-num">{p.completedTasks} / {total}</td>
                                 <td className="prehled-num">{p.score} / {p.maxScore ?? 0}</td>
                                 <td>{formatSeen(p.lastSeen)}</td>
+                                <td className="prehled-cert-col">
+                                    {obhajil(p)
+                                        ? <span className="prehled-cert-ok" title="Obhájil/a, může dostat certifikát">✔</span>
+                                        : <span className="prehled-cert-no" title="Zatím neobhájil/a">✖</span>}
+                                </td>
                                 <td>
                                     <button
                                         type="button"
                                         className="button prehled-remove"
-                                        onClick={() => certifikat(p)}
+                                        onClick={() => stahnoutJednoho(p, 'shrnuti')}
                                         disabled={!p.results?.length || certId !== null}
-                                        title={p.results?.length ? 'Stáhnout certifikát (PDF)' : 'Žák zatím nic nevyřešil'}
+                                        title={p.results?.length ? 'Stáhnout shrnutí (PDF)' : 'Žák zatím nic nevyřešil'}
                                     >
-                                        {certId === p.id ? 'Píšu…' : 'Stáhnout certifikát'}
+                                        {certId === `${p.id}-shrnuti` ? 'Píšu…' : 'Shrnutí'}
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className="button prehled-remove"
+                                        onClick={() => stahnoutJednoho(p, 'certifikat')}
+                                        disabled={!obhajil(p) || certId !== null}
+                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát dostane jen ten, kdo obhájí'}
+                                    >
+                                        {certId === `${p.id}-certifikat` ? 'Píšu…' : 'Certifikát'}
                                     </button>
                                     <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>Odebrat</button>
                                 </td>

@@ -18,6 +18,9 @@ export const WORKSHEET_LEVELS: { id: WorksheetLevel; label: string; hint: string
     { id: 'tezsi', label: 'Těžší verze', hint: 'náročnější otázky, vlastní úvaha' }
 ];
 
+// The class category decides the version: 10-12 gets the lighter one, 13-15 the harder one.
+export const levelForCategory = (kategorie: string): WorksheetLevel => (kategorie === '10-12' ? 'lehci' : 'tezsi');
+
 const LEVEL_PROMPT: Record<WorksheetLevel, string> = {
     lehci: 'LEHČÍ verze: krátké a jednoduché otázky, často s možnostmi nebo s nápovědou (např. "Co je správné: a) ... b) ..."), '
         + 'žáci odpovídají jednou až dvěma větami, konkrétní situace a jednoduchá slova.',

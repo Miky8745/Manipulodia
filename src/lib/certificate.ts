@@ -21,7 +21,10 @@ export function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: num
     return lines;
 }
 
-function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
+// "shrnuti" = the AI summary of a student's game; "certifikat" = the diploma for students who defended successfully.
+export type DocumentKind = 'shrnuti' | 'certifikat';
+
+function drawCertificate (name: string, kind: DocumentKind, school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
 {
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -38,12 +41,12 @@ function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sect
     ctx.textAlign = 'center';
     ctx.fillStyle = ACCENT;
     ctx.font = '40px "Press Start 2P", monospace';
-    ctx.fillText('CERTIFIKÁT', W / 2, 190);
+    ctx.fillText(kind === 'certifikat' ? 'CERTIFIKÁT' : 'SHRNUTÍ', W / 2, 190);
 
     ctx.fillStyle = INK;
     ctx.font = 'bold 66px Georgia, serif';
     // The wording is the same for everyone, so the past tense is written with both endings.
-    const headline = 'Úspěšně se bránil/a manipulaci';
+    const headline = kind === 'certifikat' ? 'Úspěšně se bránil/a manipulaci' : 'Shrnutí hry';
     ctx.fillText(headline, W / 2, 310);
 
     ctx.font = 'bold 80px Georgia, serif';
@@ -142,7 +145,7 @@ export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number
 export interface CertificateInput
 {
     name: string;
-    gender: 'm' | 'f';
+    kind: DocumentKind;
     sections: SectionResult[];
     review: CertificateReview;
 }
@@ -168,8 +171,8 @@ export function saveBlob (blob: Blob, filename: string)
 export async function downloadCertificates (school: string, items: CertificateInput[], filename: string)
 {
     await document.fonts.load('40px "Press Start 2P"').catch(() => undefined);
-    const pages = items.map(i => jpegOf(drawCertificate(i.name, i.gender, school, i.sections, i.review)));
+    const pages = items.map(i => jpegOf(drawCertificate(i.name, i.kind, school, i.sections, i.review)));
     saveBlob(pdfFromJpegs(pages, W, H), filename);
 }
 
-export const certificateFilename = (name: string) => `certifikat-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
+export const certificateFilename = (name: string, kind: DocumentKind) => `${kind === 'certifikat' ? 'certifikat' : 'shrnuti'}-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
