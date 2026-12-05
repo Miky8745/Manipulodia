@@ -984,6 +984,7 @@ export class PlayDemo extends Scene
             case 'labyrint': return this.area === 'maze' ? MAZE_BENCH : outside ? this.mazeEntry : undefined;
             case 'park': return outside ? this.rampaZones[0] : undefined;
             case 'trida': return this.inClass ? this.classFlowerZones[0] : outside ? this.classEntry : undefined;
+            case 'strom': return this.inTree ? this.treeTalk[0] : outside ? this.treeEntry : undefined;
             case 'kralikarna': return this.area === 'pen' ? HAY_BOX : outside ? this.penEntries[0] : undefined;
             case 'snap': return inHouse ? this.bedZones[0] : outside ? this.roomTrigger : undefined;
             case 'internet': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
@@ -1022,7 +1023,7 @@ export class PlayDemo extends Scene
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
         // Where the player is (the story sections show their start / end pop-ups in the place of their task).
-        const location = this.area === 'maze' ? 'maze' : this.area === 'pen' ? 'pen' : this.inClass ? 'class' : this.inOnlineWorld || this.inTree || this.area ? 'other' : this.inRoom ? 'room' : 'outside';
+        const location = this.area === 'maze' ? 'maze' : this.area === 'pen' ? 'pen' : this.inTree ? 'tree' : this.inClass ? 'class' : this.inOnlineWorld || this.inTree || this.area ? 'other' : this.inRoom ? 'room' : 'outside';
         if (location !== this.lastLocation) { this.lastLocation = location; EventBus.emit('location', location); }
         // A mini-game / story scene is running: the task banner hides until it is over.
         const miniGame = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active;
@@ -1188,7 +1189,7 @@ export class PlayDemo extends Scene
         }
 
         // "Konverzovat s mamkou Elišky": offered while the player stands in the tree_rozhovortrigger area.
-        const atTreeTalk = this.inTree && this.mom.canStart
+        const atTreeTalk = this.inTree && this.mom.canStart && this.sectionPlayable('strom')
             && this.treeTalk.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y + FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER));
         if (atTreeTalk !== this.atTreeTalk)
         {

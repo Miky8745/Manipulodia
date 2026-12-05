@@ -1,5 +1,5 @@
 import { Scene } from 'phaser';
-import { markMini } from '../progressBridge';
+import { markMini, reportTask } from '../progressBridge';
 import momSittingUrl from '/src/sprites/characters/mamka-sedi.png';
 import momIconUrl from '/src/sprites/characters/mamka-ikona.png';
 
@@ -140,6 +140,8 @@ export class MomChat
         this.open = false;
         this.step = 0;
         markMini('mamka');
+        // No score here (the mum only warns the player): the section counts as done once she has been listened to.
+        reportTask('strom', 0, 0, 'Rozhovor s mamkou Elišky ve stromovém domě: varování před účtem Eliška na Instagramu.');
         this.host.bus.emit('story-dialog-state', { open: false });
     }
 }

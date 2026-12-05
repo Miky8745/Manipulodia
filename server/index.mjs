@@ -126,7 +126,7 @@ app.get('/api/worksheets/:level', (req, res) => {
 });
 
 // ---- Players & progress (in-memory) ----
-const TOTAL_TASKS = 10;
+const TOTAL_TASKS = 11;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 
@@ -249,7 +249,7 @@ app.patch('/api/players/:id/progress', (req, res) => {
     if (gender === 'm' || gender === 'f') player.gender = gender;
     if (Array.isArray(results)) {
         const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
-        player.results = results.slice(0, 10).map((r) => ({
+        player.results = results.slice(0, 20).map((r) => ({
             id: str(r?.id, 30),
             title: str(r?.title, 80),
             points: Number.isFinite(r?.points) ? r.points : 0,

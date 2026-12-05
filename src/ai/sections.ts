@@ -5,7 +5,7 @@ export const GAMEMODE_KEY = 'manipulodia-gamemode';
 
 // Story sections in the order of the story. `loc` = where the task happens in the game scene (see PlayDemo's 'location' event);
 // a section without `loc` gets no start / end pop-up.
-export type GameLocation = 'maze' | 'outside' | 'class' | 'room' | 'pen' | 'other';
+export type GameLocation = 'maze' | 'outside' | 'class' | 'room' | 'pen' | 'tree' | 'other';
 export interface Section { id: string, ids: TaskId[], loc?: GameLocation, title: string, task: string }
 
 export const SECTIONS: Section[] = [
@@ -14,5 +14,6 @@ export const SECTIONS: Section[] = [
     { id: 'trida', ids: ['trida'], loc: 'class', title: 'Třída', task: 'Zajdi do školní třídy k Pepovi' },
     { id: 'snap', ids: ['snap-eliska', 'snap-marek'], loc: 'room', title: 'Snapchat', task: 'Zkontroluj Snapchat u postele v pokoji' },
     { id: 'kralikarna', ids: ['kralikarna'], loc: 'pen', title: 'Králíkárna', task: 'Zajdi do králíkárny za babičkou' },
+    { id: 'strom', ids: ['strom'], loc: 'tree', title: 'Stromový dům', task: 'Vylez do stromového domu za mamkou Elišky' },
     { id: 'internet', ids: ['odkaz', 'ig-eliska', 'ig-soutez', 'ig-marek'], loc: 'room', title: 'Internet', task: 'Zkus internet na počítači v pokoji' }
 ];
