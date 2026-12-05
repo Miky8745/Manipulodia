@@ -2,6 +2,7 @@ import { Scene } from 'phaser';
 import babkaDalUrl from '/src/sprites/story/kralikarna/babka-dal.jpg';
 import babkaBlizUrl from '/src/sprites/story/kralikarna/babka-bliz.jpg';
 import type { BorderBox } from './borders';
+import { markMini } from '../progressBridge';
 
 export function preloadHayStory (scene: Scene)
 {
@@ -41,6 +42,7 @@ export class HayStory
 
     private open ()
     {
+        markMini('babka');
         const { width, height } = this.scene.scale;
         const backdrop = this.scene.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.75);
         const image = this.scene.add.image(width / 2, height / 2, 'babka-dal').setDisplaySize(width, height);

@@ -117,3 +117,24 @@ export function startHeartbeat ()
     syncProgress();
     window.setInterval(syncProgress, HEARTBEAT_MS);
 }
+
+// Is this (scored) task already solved? Used by the red "!" markers in the game world.
+export const isTaskDone = (id: TaskId) => !!load()[id];
+
+// Mini-games without a score (the old woman among the rabbits, the mum in the tree house): just "seen / done".
+const MINI_KEY = 'manipulodia-mini-v1';
+export type MiniId = 'babka' | 'mamka';
+export function markMini (id: MiniId)
+{
+    try
+    {
+        const m = JSON.parse(localStorage.getItem(MINI_KEY) ?? '{}');
+        m[id] = true;
+        localStorage.setItem(MINI_KEY, JSON.stringify(m));
+    }
+    catch { /* storage blocked */ }
+}
+export function miniDone (id: MiniId)
+{
+    try { return !!JSON.parse(localStorage.getItem(MINI_KEY) ?? '{}')[id]; } catch { return false; }
+}

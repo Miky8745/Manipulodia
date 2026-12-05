@@ -6,6 +6,7 @@ import { ComputerButton } from '../components/buttons/ComputerButton';
 import { BedButton } from '../components/buttons/BedButton';
 import { OnlineWorldButton } from '../components/buttons/OnlineWorldButton';
 import { StoryDialogBox } from '../components/StoryDialogBox';
+import { SectionNotice } from '../components/SectionNotice';
 import { PetCatButton } from '../components/buttons/PetCatButton';
 import { TreeHouseButton } from '../components/buttons/TreeHouseButton';
 import { PenButton } from '../components/buttons/PenButton';
@@ -107,6 +108,7 @@ function PlayPage()
                 <BedButton />
                 <OnlineWorldButton />
                 <StoryDialogBox />
+                <SectionNotice />
                 <PetCatButton />
                 <TreeHouseButton />
                 <PenButton />

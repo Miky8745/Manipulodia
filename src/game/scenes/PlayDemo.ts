@@ -24,6 +24,7 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
+import { TaskMarks, SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
@@ -113,6 +114,9 @@ export class PlayDemo extends Scene
     private treeCats!: TreeCats;
     private penRabbits!: PenRabbits;
     private hayStory!: HayStory;
+    private taskMarks!: TaskMarks;
+    private sectionFlow = new SectionFlow(data => EventBus.emit(SECTION_NOTICE_EVENT, data));
+    private rampaZones: BorderBox[] = [];
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -262,8 +266,11 @@ export class PlayDemo extends Scene
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
         this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y));
+        this.taskMarks = new TaskMarks(this, (x, y) => this.toScreenCoords(x, y));
+        this.taskMarks.create();
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.story.setRampaZones(sceneBorders.rampa);
+        this.rampaZones = sceneBorders.rampa;
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
         this.debugTool = new DebugBorderTool({
@@ -1045,6 +1052,15 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
+        const sceneKey: SceneKey = this.inOnlineWorld ? 'online' : this.area ?? (this.inTree ? 'tree' : this.inClass ? 'class' : this.inRoom ? 'room' : 'main');
+        const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
+        const busy = this.story.active || this.mom.active || this.hayStory.active || this.transitioning || this.inOnlineWorld;
+        this.taskMarks.update(sceneKey, this.time.now, busy);
+        if (this.sectionFlow.update(sceneKey, busy, atPark))
+        {
+            // Section finished: after a moment the player is sent back out of the picture.
+            this.time.delayedCall(1600, () => { if (this.inRoom && !this.transitioning && !this.inOnlineWorld) this.leaveRoom(); });
+        }
         this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
