@@ -30,6 +30,7 @@
     "dev:all": "concurrently -n web,api -c cyan,magenta \"npm:dev-nolog\" \"npm:server\""
   },
   "dependencies": {
+    "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/press-start-2p": "^5.3.0",
     "@fontsource/vt323": "^5.3.0",
     "dotenv": "^16.4.7",

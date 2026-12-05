@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/apiFetch';
 import { generateTridaId } from '../lib/trida';
 import { reviewStudent } from '../ai/review';
-import { certificateFilename, downloadCertificates, type CertificateInput, type DocumentKind } from '../lib/certificate';
+import { certificateFilename, downloadCertificates, downloadDiplomas, type CertificateInput, type DocumentKind } from '../lib/certificate';
 import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, levelForCategory, type WorksheetFormat } from '../lib/worksheet';
 import TridaQr from '../components/TridaQr';
 
@@ -27,6 +27,7 @@ interface Player
 type SortKey = 'joined' | 'name' | 'progress' | 'score';
 
 const POLL_MS = 3000;
+const CERT_THRESHOLD = 0.55;
 const ONLINE_MS = 25000; // the students' heartbeat is 10 s
 
 function formatSeen (ts: number): string
@@ -83,12 +84,13 @@ function UcitelPrehledPage()
         return () => clearInterval(timer);
     }, [load]);
 
-    // A student defended successfully when every task is solved and at least half of the possible points are earned.
-    const obhajil = (p: Player) => p.completedTasks >= total && (p.maxScore ?? 0) > 0 && p.score >= (p.maxScore ?? 0) * 0.5;
+    // The certificate is available once the student has more than 55 % of the points possible for the tasks solved so far.
+    const obhajil = (p: Player) => (p.maxScore ?? 0) > 0 && p.score / p.maxScore > CERT_THRESHOLD;
 
     // One document (summary or certificate) of one student.
     const stahnoutJednoho = async (p: Player, kind: DocumentKind) => {
         if (!p.results?.length) return;
+        if (kind === 'certifikat') { await downloadDiplomas([p.name], certificateFilename(p.name, kind)); return; }
         setCertId(`${p.id}-${kind}`);
         try
         {
@@ -128,7 +130,12 @@ function UcitelPrehledPage()
     const [pokrok, setPokrok] = useState('');
     const stahnoutVse = async (kind: DocumentKind) => {
         const hraci = players.filter(p => p.results?.length && (kind === 'shrnuti' || obhajil(p)));
-        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo neobhájil, není komu vydat certifikát.'); return; }
+        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo nemá víc než 55 % bodů, není komu vydat certifikát.'); return; }
+        if (kind === 'certifikat')
+        {
+            await downloadDiplomas(hraci.map(p => p.name), `certifikaty-${trida}.pdf`);
+            return;
+        }
         setDiplomy(kind);
         const items: CertificateInput[] = [];
         let hotovo = 0;
@@ -146,7 +153,7 @@ function UcitelPrehledPage()
                 }));
                 items.push(...dalsi);
             }
-            await downloadCertificates(skola, items, `${kind === 'certifikat' ? 'certifikaty' : 'shrnuti'}-${trida}.pdf`);
+            await downloadCertificates(skola, items, `shrnuti-${trida}.pdf`);
         }
         finally
         {
@@ -294,8 +301,8 @@ function UcitelPrehledPage()
                                 <td>{formatSeen(p.lastSeen)}</td>
                                 <td className="prehled-cert-col">
                                     {obhajil(p)
-                                        ? <span className="prehled-cert-ok" title="Obhájil/a, může dostat certifikát">✔</span>
-                                        : <span className="prehled-cert-no" title="Zatím neobhájil/a">✖</span>}
+                                        ? <span className="prehled-cert-ok" title="Má víc než 55 % bodů, může dostat certifikát">✔</span>
+                                        : <span className="prehled-cert-no" title="Zatím nemá víc než 55 % bodů">✖</span>}
                                 </td>
                                 <td>
                                     <button
@@ -312,7 +319,7 @@ function UcitelPrehledPage()
                                         className="button prehled-remove"
                                         onClick={() => stahnoutJednoho(p, 'certifikat')}
                                         disabled={!obhajil(p) || certId !== null}
-                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát dostane jen ten, kdo obhájí'}
+                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát jde vytisknout, až bude mít hráč víc než 55 % bodů'}
                                     >
                                         {certId === `${p.id}-certifikat` ? 'Píšu…' : 'Certifikát'}
                                     </button>
