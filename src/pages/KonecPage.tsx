@@ -2,17 +2,18 @@ import '@fontsource/press-start-2p/latin-ext-400.css';
 import '@fontsource/press-start-2p/latin-400.css';
 import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { loadSections } from '../ai/progress';
-import { reviewStudent } from '../ai/review';
+import { reviewStudent, type CertificateReview } from '../ai/review';
 import { CERT_THRESHOLD, certificateFilename, downloadCertificates, downloadDiplomas } from '../lib/certificate';
 import { playerNick } from '../ai/nick';
 import { playerCharacter } from '../apps/player';
 import { restartPlatform } from '../lib/session';
+import { downloadWorksheet, loadWorksheet, WORKSHEET_LEVELS, type WorksheetLevel } from '../lib/worksheet';
 import { withBase } from '../lib/basePath';
 
-// "Game completed": how the player did (chart per section), the certificate when more than 55 % of the points were
-// earned, and the AI summary as a PDF.
+// The end page (pupil and public): how the player did (total ring + a bar per section), the summary, the certificate when more
+// than 55 % of the points were earned, the summary as a PDF and the worksheet.
 function KonecPage()
 {
     const name = playerNick() || 'Hráč';
@@ -21,14 +22,32 @@ function KonecPage()
     const max = sections.reduce((a, s) => a + s.max, 0);
     const percent = max > 0 ? Math.round((got / max) * 100) : 0;
     const mamCert = max > 0 && got / max > CERT_THRESHOLD;
+    const girl = playerCharacter().gender === 'f';
     const [pise, setPise] = useState(false);
+    const [review, setReview] = useState<CertificateReview | null>(null);
+    const [list, setList] = useState<WorksheetLevel | null>(null);
+
+    // The written summary is shown on the page too (the AI writes it; without a model the notes of the game are used).
+    useEffect(() => {
+        let alive = true;
+        reviewStudent(name, playerCharacter().gender, sections).then(r => { if (alive) setReview(r); });
+        return () => { alive = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const pracovniList = async (level: WorksheetLevel) => {
+        setList(level);
+        try { await downloadWorksheet(await loadWorksheet(level), '', level); }
+        catch { window.alert('Pracovní list se nepodařilo vytvořit. Zkus to prosím znovu.'); }
+        finally { setList(null); }
+    };
 
     const shrnuti = async () => {
         setPise(true);
         try
         {
-            const review = await reviewStudent(name, playerCharacter().gender, sections);
-            await downloadCertificates('', [{ name, kind: 'shrnuti', sections, review }], certificateFilename(name, 'shrnuti'));
+            const done = review ?? await reviewStudent(name, playerCharacter().gender, sections);
+            await downloadCertificates('', [{ name, kind: 'shrnuti', sections, review: done }], certificateFilename(name, 'shrnuti'));
         }
         finally
         {
@@ -42,10 +61,15 @@ function KonecPage()
         <div id="app" className="ucitel-bg nv-bg">
             <div className="ucitel-panel konec-panel">
                 <h1 className="ucitel-title">Hra dokončena</h1>
-                <p className="konec-lead">{name}, prošel/a jsi všechny situace. Tady je, jak ti to šlo.</p>
+                <p className="konec-lead">{name}, {girl ? 'dohrála' : 'dohrál'} jsi hru. Tady je, jak ti to šlo.</p>
 
                 <div className="konec-total">
-                    <b>{got} / {max}</b> bodů <span>({percent} %)</span>
+                    <svg className="konec-ring" viewBox="0 0 120 120" role="img" aria-label={`Celkem ${percent} % bodů`}>
+                        <circle cx="60" cy="60" r="50" fill="none" stroke="#1c2038" strokeWidth="14" />
+                        <circle cx="60" cy="60" r="50" fill="none" stroke={mamCert ? '#3ddc84' : '#0ec3c9'} strokeWidth="14" strokeDasharray={`${(Math.max(0, Math.min(100, percent)) / 100) * 314} 314`} transform="rotate(-90 60 60)" />
+                        <text x="60" y="68" textAnchor="middle" fontSize="24" fill="#f2f2f2" fontFamily="'Press Start 2P', monospace">{percent}%</text>
+                    </svg>
+                    <div><b>{got} / {max}</b> bodů <span>({percent} %)</span></div>
                 </div>
 
                 <div className="konec-chart" role="img" aria-label="Graf bodů za jednotlivé situace">
@@ -60,6 +84,11 @@ function KonecPage()
                     ))}
                 </div>
 
+                <div className="konec-summary">
+                    <h2>Shrnutí</h2>
+                    <p>{review ? review.summary : 'Píšu shrnutí…'}</p>
+                </div>
+
                 {mamCert
                     ? <p className="konec-ok">✔ Máš víc než {Math.round(CERT_THRESHOLD * 100)} % bodů, certifikát je tvůj.</p>
                     : <p className="konec-no">✖ Na certifikát je potřeba víc než {Math.round(CERT_THRESHOLD * 100)} % bodů. Zkus hru projít znovu.</p>}
@@ -71,6 +100,11 @@ function KonecPage()
                     <button type="button" className="button" disabled={pise} onClick={shrnuti}>
                         {pise ? 'Píšu shrnutí…' : 'Stáhnout shrnutí (PDF)'}
                     </button>
+                    {WORKSHEET_LEVELS.map(l => (
+                        <button key={l.id} type="button" className="button" disabled={list !== null} onClick={() => pracovniList(l.id)} title={l.hint}>
+                            {list === l.id ? 'Připravuji PDF…' : `Pracovní list: ${l.id === 'lehci' ? '10–12 let' : '13–15 let'}`}
+                        </button>
+                    ))}
                     <button type="button" className="button" onClick={zpet}>Zpět do hry</button>
                     <button type="button" className="button" onClick={restartPlatform}>Hrát znovu</button>
                 </div>

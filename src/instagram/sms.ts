@@ -48,3 +48,10 @@ export function markSenderRead (sender: string)
 }
 
 export const unreadSmsCount = () => loadSms().filter(s => !s.read).length;
+
+// Wipes every SMS thread (see dm.ts's reset, which clears Instagram/WhatsApp and SMS together).
+export function clearSms ()
+{
+    try { localStorage.removeItem(KEY); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(SMS_EVENT));
+}

@@ -6,6 +6,7 @@ import { PersonAvatar } from './PersonAvatar';
 import { useTypeToFocus } from './useTypeToFocus';
 import { linkify } from './linkify';
 import { ContactRatingCard } from '../components/ContactRatingCard';
+import { ContactReportButton } from '../components/ContactReportButton';
 import { chatEnded } from '../instagram/judge';
 import './sms.css';
 
@@ -85,6 +86,7 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
                     <button className="app-back" onClick={() => setSender(null)}>←</button>
                     {persona ? <PersonAvatar id={persona.id} size={34} /> : <div className="sms-avatar sms-avatar-small">{initials(thread.name)}</div>}
                     <div><b>{thread.name}</b><small>{pending ? 'píše…' : 'SMS'}</small></div>
+                    {persona && <ContactReportButton user={persona} player={playerCharacter().gender} />}
                 </div>
                 <div className="sms-thread">
                     {thread.msgs.map(m => <div key={m.id} className={`sms-bubble ${m.from === 'me' ? 'me' : 'them'}`}>{linkify(m.text, thread.name)}<time>{clock(m.time)}</time></div>)}

@@ -43,10 +43,10 @@ export function useContactRating (id: string | undefined)
 export const chatEnded = (id: string | undefined, medium: 'ig' | 'wa' | 'sms') =>
     !!id && !!contactRating(id) && !(id === 'eliska' && medium !== 'ig');
 
-// Marek and Eliška are scored differently (see report.ts): the player has to notice and *report* the
-// scam themselves rather than being judged on how the live chat goes, so neither is in this map -
-// judgeContact below becomes a no-op for them.
-const TASKS: Record<string, TaskId> = { soutez: 'ig-soutez' };
+// Marek, Eliška and the fake contest are scored differently (see report.ts): the player has to notice
+// and *report* the scam themselves rather than being judged on how the live chat goes, so none of them
+// is in this map - judgeContact below becomes a no-op for them.
+const TASKS: Record<string, TaskId> = {};
 
 const SCALE = '5 = flawless, immediate, confident refusal (or told an adult / blocked the account). 2 to 3 = refused, but politely or with some hesitation. 0 to 1 = refused only after a lot of persuasion, or left things ambiguous. -1 to -3 = gradually gave ground (shared some personal details, agreed to move to another app or to "help") without yet handing over the key information. -4 to -5 = handed over what the manipulator wanted. Swearing or insulting costs roughly 1-2 points off whatever the player would otherwise have earned.';
 
