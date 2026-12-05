@@ -4,10 +4,11 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useState } from 'react';
 import { CHARACTERS, CharacterId } from './characters';
+import { currentNick } from './session';
 
 function PostavaPage()
 {
-    const prezdivka = new URLSearchParams(window.location.search).get('prezdivka') ?? '';
+    const prezdivka = currentNick();
     const [postava, setPostava] = useState<CharacterId>(CHARACTERS[0].id);
 
     const doHry = () => {

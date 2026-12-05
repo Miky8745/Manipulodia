@@ -16,7 +16,9 @@ import LinkPage from './LinkPage.tsx';
 import { isHacked, clearHacked } from './hack.ts';
 import { playerCharacter } from './apps/player.ts';
 import { APP_IDS, type AppId } from './apps/appIds.ts';
+import { storeNickFromUrl } from './session.ts';
 
+storeNickFromUrl();
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 
 // Starting the game over from the menus (welcome, role and avatar pages) gives a fresh, working PC again.
