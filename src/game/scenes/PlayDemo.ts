@@ -293,6 +293,8 @@ export class PlayDemo extends Scene
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
+        this.story.parkLocked = () => !this.sectionPlayable('park');
+        this.story.classLocked = () => !this.sectionPlayable('trida');
         this.story.setRampaZones(sceneBorders.rampa);
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
@@ -694,7 +696,7 @@ export class PlayDemo extends Scene
         this.atPenEntry = false;
         EventBus.emit('maze-zone', false);
         EventBus.emit('pen-zone', false);
-        if (area === 'maze' && !miniDone('lavicka')) this.introWalkLeft = 160;
+        if (area === 'maze' && !miniDone('lavicka') && this.sectionPlayable('labyrint')) this.introWalkLeft = 160;
         EventBus.emit('room-state', false);
     }
 
@@ -944,6 +946,25 @@ export class PlayDemo extends Scene
         EventBus.emit('bed-zone', visible);
     }
 
+    // Story mode: a finished section can't be entered again.
+    private sectionLocked (id: string)
+    {
+        let story = false;
+        try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
+        return story && !!SECTIONS.find(s => s.id === id)?.ids.every(isTaskDone);
+    }
+
+    // Story mode: the sections run one after another. A section is playable once every earlier one is finished (and it isn't finished
+    // itself); the player may walk into the rooms any time, but the section inside only starts in its turn. Free play: always playable.
+    private sectionPlayable (id: string)
+    {
+        let story = false;
+        try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
+        if (!story) return true;
+        const index = SECTIONS.findIndex(s => s.id === id);
+        return index >= 0 && SECTIONS.slice(0, index).every(s => s.ids.every(isTaskDone)) && !this.sectionLocked(id);
+    }
+
     // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
     private taskMarkerTarget (): BorderBox | undefined
     {
@@ -957,7 +978,7 @@ export class PlayDemo extends Scene
             case 'park': return outside ? this.rampaZones[0] : undefined;
             case 'trida': return this.inClass ? this.classFlowerZones[0] : outside ? this.classEntry : undefined;
             case 'snap': return inHouse ? this.bedZones[0] : outside ? this.roomTrigger : undefined;
-            case 'instagram': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
+            case 'internet': return inHouse ? this.spaceEntres[0] : outside ? this.roomTrigger : undefined;
             default: return undefined;
         }
     }
@@ -1115,7 +1136,7 @@ export class PlayDemo extends Scene
         {
             this.enterRoom();
         }
-        else if (!this.inRoom && this.classEntry && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        else if (!this.inRoom && this.classEntry && !this.sectionLocked('trida') && this.boxContainsScreenPoint(this.classEntry, this.player.x, this.player.y + FOOT_OFFSET))
         {
             this.enterClass();
         }
@@ -1131,7 +1152,7 @@ export class PlayDemo extends Scene
             EventBus.emit('pen-zone', atPenEntry);
         }
         // The maze works the same way: "Vstoupit do bludiště" while the player touches the entry area.
-        const atMazeEntry = !this.inRoom && !this.transitioning && !!this.mazeEntry
+        const atMazeEntry = !this.inRoom && !this.transitioning && !!this.mazeEntry && !this.sectionLocked('labyrint')
             && this.boxContainsScreenPoint(this.mazeEntry, this.player.x, this.player.y + FOOT_OFFSET);
         if (atMazeEntry !== this.atMazeEntry)
         {
@@ -1193,7 +1214,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom && !this.inClass && !this.inTree && !this.area)
         {
-            const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            const atComputer = this.sectionPlayable('internet') && this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
             {
                 this.atComputer = atComputer;
@@ -1203,7 +1224,7 @@ export class PlayDemo extends Scene
 
         if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld)
         {
-            const atBed = this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
+            const atBed = this.sectionPlayable('snap') && this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atBed !== this.atBed)
             {
                 this.atBed = atBed;
@@ -1212,7 +1233,7 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
-        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
+        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
         this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
