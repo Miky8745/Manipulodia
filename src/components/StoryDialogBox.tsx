@@ -105,6 +105,14 @@ export function StoryDialogBox ()
                     Skóre: {state.score > 0 ? `+${state.score}` : state.score} / 5
                 </div>
             )}
+            {/* Every window without any other button gets "Pokračovat", which does what Enter does (next window). */}
+            {!state.askOpenAnswer && !state.nextButton && !state.okLabel && (
+                <div className="dialog-next-row">
+                    <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('hud-enter')}>
+                        Pokračovat
+                    </button>
+                </div>
+            )}
             {state.okLabel && (
                 <div className="dialog-next-row">
                     <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('story-dialog-ok')}>

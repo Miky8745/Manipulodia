@@ -66,6 +66,7 @@ function NavodPage ()
     const [pos, setPos] = useState(START);   // feet position in map coordinates
     const keys = useRef(new Set<string>());
     const posRef = useRef(pos);
+    const canMove = useRef(false);   // walking is locked until the instruction about W A S D is shown
     const stickRef = useRef({ x: 0, y: 0 });   // joystick direction, -1..1
     const joyBase = useRef<HTMLDivElement>(null);
     const joyKnob = useRef<HTMLDivElement>(null);
@@ -115,6 +116,7 @@ function NavodPage ()
         let raf = 0;
         const tick = () => {
             let dx = 0, dy = 0;
+            if (!canMove.current) { setAnim(a => (a.moving ? { ...a, moving: false } : a)); raf = requestAnimationFrame(tick); return; }
             for (const k of keys.current) { dx += MOVE_KEYS[k][0]; dy += MOVE_KEYS[k][1]; }
             // The on-screen joystick (touch devices) overrides the keys while it is held; its strength sets the speed.
             const st = stickRef.current;
@@ -247,6 +249,7 @@ function NavodPage ()
     const [dosahl, setDosahl] = useState(false);
     // Stage 0: a note about the fullscreen button; it goes away with "Dále" or as soon as fullscreen is switched on.
     const [uvod, setUvod] = useState(true);
+    canMove.current = !uvod;
     useEffect(() => {
         const onFs = () => { if (document.fullscreenElement) setUvod(false); };
         document.addEventListener('fullscreenchange', onFs);
