@@ -179,7 +179,7 @@ function InstagramPage ()
             <NotificationBar />
             <ContactScoreToast />
             <div className="ig-phone">
-                {messagesOpen ? <MessagesView dm={dm} initialId={initialThread} onClose={() => setMessagesOpen(false)} /> : requestsOpen ? <RequestsView onClose={() => setRequestsOpen(false)} answers={answers} setAnswer={(id, a) => setAnswers(prev => ({ ...prev, [id]: a }))} /> : (<>
+                {messagesOpen ? <MessagesView dm={dm} player={player.gender} initialId={initialThread} onClose={() => setMessagesOpen(false)} /> : requestsOpen ? <RequestsView onClose={() => setRequestsOpen(false)} answers={answers} setAnswer={(id, a) => setAnswers(prev => ({ ...prev, [id]: a }))} /> : (<>
                 <header className="ig-header">
                     <button className="ig-back ig-back-pc" onClick={() => { window.location.href = withBase(`/play?postava=${player.id}&pc=1`); }}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SMS_EVENT, addOutgoingSms, addSms, loadSms, markSenderRead, type Sms } from '../instagram/sms';
-import { rateContact, replyBySms, smsPersona } from '../instagram/dm';
+import { rateContact, replyBySms, seedContestSms, smsPersona } from '../instagram/dm';
 import { playerCharacter } from './player';
 import { PersonAvatar } from './PersonAvatar';
 import { useTypeToFocus } from './useTypeToFocus';
@@ -16,7 +16,10 @@ const initials = (name: string) => name.split(/\s+/).map(w => w[0]).slice(0, 2).
 // and the player can answer: the AI persona behind that name (e.g. Eliška) writes back as a text.
 export function SmsApp ({ initialSender = null }: { initialSender?: string | null })
 {
-    const [list, setList] = useState<Sms[]>(loadSms);
+    // The fake contest's "you won!" text is waiting here the first time the SMS app is opened,
+    // same as how Eliška is already waiting in Instagram's DMs. Seeded before the first read of
+    // loadSms() (not in an effect) so it's already in `list` on the very first render.
+    const [list, setList] = useState<Sms[]>(() => { seedContestSms(playerCharacter().gender); return loadSms(); });
     const [sender, setSender] = useState<string | null>(initialSender);
     const [input, setInput] = useState('');
     const [pending, setPending] = useState(false);
@@ -65,7 +68,7 @@ export function SmsApp ({ initialSender = null }: { initialSender?: string | nul
             const reply = await replyBySms(persona, playerCharacter().gender, history);
             addSms(thread.name, reply, true);
             markSenderRead(thread.name);
-            rateContact(persona, playerCharacter().gender);
+            rateContact(persona);
         }
         catch (err)
         {

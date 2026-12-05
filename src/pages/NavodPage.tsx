@@ -14,6 +14,7 @@ import { parseBorders } from '../game/scenes/playdemo/borders';
 import navodTargetText from '../bounding_boxes/navod_target.txt?raw';
 import { FullscreenButton } from '../components/buttons/FullscreenButton';
 import mainMapUrl from '../sprites/environments/main.jpg';
+import { GAMEMODE_KEY } from '../ai/sections';
 
 const MAP_W = 1920;
 const MAP_H = 1280;
@@ -233,7 +234,13 @@ function NavodPage ()
         // Students (/zaci) go straight into the story mode; everybody else picks the game mode first.
         if (rememberedRole() === 'zaci')
         {
-            try { localStorage.setItem('manipulodia-chalet-pending', '1'); } catch { /* storage blocked */ }
+            // Exactly what "Příběhovka" + "Do hry" in the Gamemode window does.
+            try
+            {
+                localStorage.setItem(GAMEMODE_KEY, 'pribehovka');
+                localStorage.setItem('manipulodia-chalet-pending', '1');
+            }
+            catch { /* storage blocked */ }
             window.location.href = withBase(`/play?${q.toString()}`);
             return;
         }
@@ -335,8 +342,8 @@ function NavodPage ()
                         <div className="nv-legend">
                             {uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Pro lepší zážitek si zapni celou obrazovku tlačítkem v pravém horním rohu mapy.</p>
-                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte tlačítko zpět ani nerestartujte stránku!</p>
+                                    <p className="nv-hint">Pro lepší herní zážitek si zapni režim celé obrazovky pomocí fn + f11 nebo na mobilním zařízení pomocí tlačítka v pravém horním rohu v mapě.</p>
+                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte v prohlížeči tlačítko zpět ani nerestartujte stránku!</p>
                                     <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
                                 </>
                             )}
