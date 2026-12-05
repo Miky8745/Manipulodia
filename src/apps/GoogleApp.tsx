@@ -83,9 +83,11 @@ function search (query: string): Result[]
 // Imitation of a search engine home page and results list for the in-game PC.
 export function GoogleApp ()
 {
-    const [input, setInput] = useState('');
-    const [query, setQuery] = useState<string | null>(null);
-    const [article, setArticle] = useState<Result | null>(null);
+    // ?clanek=manipulace (link in Mamka's WhatsApp message) opens the "Manipulace? Jak se bránit" page straight away.
+    const openManipulace = new URLSearchParams(window.location.search).get('clanek') === 'manipulace';
+    const [input, setInput] = useState(openManipulace ? 'manipulace' : '');
+    const [query, setQuery] = useState<string | null>(openManipulace ? 'manipulace' : null);
+    const [article, setArticle] = useState<Result | null>(openManipulace ? GENERIC[0] : null);
 
     const submit = (text = input) =>
     {

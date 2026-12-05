@@ -109,6 +109,30 @@ body {
     position: relative;
 }
 
+/* The 1024x768 stage is landscape-shaped (4:3), so on a portrait phone the
+   narrow viewport width is what caps --stage-scale (see useStageFit),
+   leaving most of the screen empty above/below the tiny stage. Rotating
+   the whole app 90deg swaps which viewport dimension does the capping —
+   the generous vh becomes the limiting "width" instead of the cramped vw —
+   so the stage renders noticeably larger. This is the standard CSS-only
+   "force landscape" trick: it doesn't touch the device's real orientation,
+   so as soon as the visitor actually turns their phone to landscape, this
+   query stops matching and the page falls back to the normal unrotated
+   layout. useStageFit and TouchControls account for this same rotation. */
+@media (pointer: coarse) and (orientation: portrait) {
+    #app.play-app {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        height: 100dvw;
+        transform-origin: top left;
+        transform: rotate(90deg) translateY(-100%);
+    }
+}
+
 /* #app centers its children via flexbox, so the 1024x768 canvas isn't
    pinned to the page's top-left — it floats wherever flex centers it.
    Overlay buttons positioned absolutely against #app would then land
@@ -172,6 +196,73 @@ body {
     background-color: #b3161b;
     filter: none;
     transform: translate(3px, 3px);
+}
+
+.fullscreen-button {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 36, 56, 0.78);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    cursor: pointer;
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve, matching the
+       other pixel-art HUD buttons. */
+    clip-path: polygon(
+        0 6px, 0 3px, 3px 3px, 3px 0, 6px 0,
+        34px 0, 37px 0, 37px 3px, 40px 3px, 40px 6px,
+        40px 34px, 40px 37px, 37px 37px, 37px 40px, 34px 40px,
+        6px 40px, 3px 40px, 3px 37px, 0 37px, 0 34px
+    );
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.fullscreen-button:hover {
+    background: rgba(14, 54, 82, 0.88);
+}
+
+.fullscreen-button:active {
+    filter: none;
+    transform: translate(2px, 2px);
+}
+
+/* A 7x7 grid of 3px "pixels" drawn with box-shadow (a single transparent
+   anchor span, each shadow layer placed at a grid cell), so the icon stays
+   crisp at any zoom without a bitmap asset. */
+.fullscreen-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+    transform: translate(-10.5px, -10.5px);
+}
+
+.fullscreen-icon-enter {
+    /* Four corner brackets pointing outward, toward the button's edges. */
+    box-shadow:
+        0px 0px 0 0 #e8fbff, 3px 0px 0 0 #e8fbff, 6px 0px 0 0 #e8fbff, 0px 3px 0 0 #e8fbff, 0px 6px 0 0 #e8fbff,
+        12px 0px 0 0 #e8fbff, 15px 0px 0 0 #e8fbff, 18px 0px 0 0 #e8fbff, 18px 3px 0 0 #e8fbff, 18px 6px 0 0 #e8fbff,
+        0px 12px 0 0 #e8fbff, 0px 15px 0 0 #e8fbff, 0px 18px 0 0 #e8fbff, 3px 18px 0 0 #e8fbff, 6px 18px 0 0 #e8fbff,
+        18px 12px 0 0 #e8fbff, 18px 15px 0 0 #e8fbff, 18px 18px 0 0 #e8fbff, 15px 18px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
+}
+
+.fullscreen-icon-exit {
+    /* Same four brackets, pulled inward toward the icon's centre. */
+    box-shadow:
+        0px 6px 0 0 #e8fbff, 3px 6px 0 0 #e8fbff, 6px 6px 0 0 #e8fbff, 6px 3px 0 0 #e8fbff, 6px 0px 0 0 #e8fbff,
+        18px 6px 0 0 #e8fbff, 15px 6px 0 0 #e8fbff, 12px 6px 0 0 #e8fbff, 12px 3px 0 0 #e8fbff, 12px 0px 0 0 #e8fbff,
+        0px 12px 0 0 #e8fbff, 3px 12px 0 0 #e8fbff, 6px 12px 0 0 #e8fbff, 6px 15px 0 0 #e8fbff, 6px 18px 0 0 #e8fbff,
+        18px 12px 0 0 #e8fbff, 15px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff, 12px 15px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
 }
 
 .online-world-leave-button {
@@ -877,7 +968,8 @@ body {
 .dialog-portrait {
     position: absolute;
     left: 14px;
-    bottom: 14px;
+    top: 50%;
+    transform: translateY(-50%);
     width: 112px;
     height: 150px;
     overflow: hidden;
@@ -988,6 +1080,71 @@ body {
 .dialog-answer-submit:active {
     background: rgba(91, 194, 232, 0.55);
     transform: translate(1px, 1px);
+}
+
+/* On-screen keyboard shown instead of the device's native one on mobile
+   (see VirtualKeyboard.tsx). Nested inside the dialog box, below the
+   answer row, growing it upward since the box is anchored by `bottom`. */
+.virtual-keyboard {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.virtual-keyboard-row {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+}
+
+.virtual-key {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    background-color: #04141f;
+    color: #e8fbff;
+    border: 2px solid rgba(198, 243, 255, 0.8);
+    box-shadow: inset 0 0 6px rgba(0, 0, 0, 0.4);
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 0.95em;
+    text-transform: none;
+    letter-spacing: 0.5px;
+    image-rendering: pixelated;
+    transition: none;
+}
+
+.virtual-key:active {
+    background-color: rgba(91, 194, 232, 0.55);
+}
+
+.virtual-key:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+.virtual-key-active {
+    background-color: rgba(127, 216, 255, 0.5);
+    border-color: #c6f3ff;
+}
+
+.virtual-key-wide {
+    flex: 1.6;
+}
+
+.virtual-key-space {
+    flex: 4;
+}
+
+.virtual-key-enter {
+    flex: 2;
+    background: linear-gradient(135deg, rgba(127, 216, 255, 0.5) 0%, rgba(47, 155, 201, 0.4) 60%, rgba(127, 216, 255, 0.5) 100%);
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+}
+
+.virtual-key-enter:active {
+    background: rgba(91, 194, 232, 0.55);
 }
 
 .dialog-portrait-you-glyph {
@@ -1333,3 +1490,31 @@ body {
 .prehled-top .prehled-head { flex-direction: column; align-items: flex-start; }
 .prehled-top .trida-box { margin: 0; }
 .prehled-top .trida-qr { width: 220px; height: 220px; }
+
+/* Backlit "← Zpět" button in the top-left corner of the window (panel) of /ucitel, /zaci and /verejnost. */
+.welcome-back-button {
+    align-self: flex-start;
+    margin-bottom: 4px;
+    padding: 10px 14px;
+    font-family: "Press Start 2P", monospace;
+    font-size: 12px;
+    line-height: 1;
+    letter-spacing: 1px;
+    color: #e8fbff;
+    text-decoration: none;
+    background: rgba(8, 36, 56, 0.85);
+    border: 2px solid #7fd8ff;
+    box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55), 3px 3px 0 #2f9bc9;
+    text-shadow: 0 0 6px rgba(127, 216, 255, 0.9);
+    image-rendering: pixelated;
+    cursor: pointer;
+    transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
+}
+.welcome-back-button:hover {
+    background: rgba(24, 90, 130, 0.95);
+    box-shadow: 0 0 20px 6px rgba(127, 216, 255, 0.9), 3px 3px 0 #2f9bc9;
+}
+.welcome-back-button:active {
+    transform: translate(3px, 3px);
+    box-shadow: 0 0 10px 2px rgba(127, 216, 255, 0.55);
+}

@@ -181,6 +181,12 @@ export class StorySequence
     constructor (private host: StorySequenceHost)
     {
         EventBus.on('story-dialog-answer', (text: string) => this.onAnswer(text));
+        // The on-screen "OK" button (TouchControls, mobile) has no keyboard to
+        // fall back on, so it must be able to dismiss/advance a story dialog
+        // itself rather than only pressing the HUD buttons PlayPage listens
+        // for. Mirrors the ESC/ENTER/SPACE keyboard shortcut and the backdrop
+        // click, both of which already just call advance().
+        EventBus.on('hud-enter', () => this.advance());
     }
 
     get active ()
