@@ -1655,7 +1655,6 @@ html.scroll-locked, html.scroll-locked body {
 .ucitel-panel .nv-click-btn { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; padding: 8px 12px; font-size: 28px; z-index: 5; background-color: #e53935; border-color: #ff8a80; color: #fff; }
 .ucitel-panel .nv-click-btn:hover { background-color: #ff5247; border-color: #fff; color: #fff; }
 .ucitel-panel .nv-click-btn:active { transform: none; box-shadow: 2px 2px 0 #000; }
-.nv-task { color: #0ec3c9; }
 .dialog-next-row { height: 40px; }
 .dialog-next-button { position: absolute; right: 14px; bottom: 12px; padding: 8px 20px; }
 .dialog-next-button:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -1694,3 +1693,7 @@ html.scroll-locked, html.scroll-locked body {
 /* A newly shown instruction blinks to red and back for 3 s (6 x 0.5 s) and ends in its own colour */
 @keyframes nv-blink { 50% { color: #ff3b3b; } }
 .nv-hint { animation: nv-blink 0.5s ease-in-out 6; }
+.nv-side .ucitel-start:disabled { opacity: 0.5; cursor: not-allowed; }
+/* "Do hry" blinks without stopping once it can be clicked */
+@keyframes nv-blink-btn { 50% { color: #ff3b3b; border-color: #ff3b3b; } }
+.nv-ready { animation: nv-blink-btn 0.5s ease-in-out infinite; }
