@@ -6,9 +6,11 @@ import { ComputerButton } from '../components/buttons/ComputerButton';
 import { BedButton } from '../components/buttons/BedButton';
 import { OnlineWorldButton } from '../components/buttons/OnlineWorldButton';
 import { StoryDialogBox } from '../components/StoryDialogBox';
+import { SectionNotice } from '../components/SectionNotice';
 import { PetCatButton } from '../components/buttons/PetCatButton';
 import { TreeHouseButton } from '../components/buttons/TreeHouseButton';
 import { PenButton } from '../components/buttons/PenButton';
+import { MomTalkButton } from '../components/buttons/MomTalkButton';
 import { MazeButton } from '../components/buttons/MazeButton';
 import { NotificationBar } from '../notify/NotificationBar';
 import { GameCompleteModal } from '../components/GameCompleteModal';
@@ -106,9 +108,11 @@ function PlayPage()
                 <BedButton />
                 <OnlineWorldButton />
                 <StoryDialogBox />
+                <SectionNotice />
                 <PetCatButton />
                 <TreeHouseButton />
                 <PenButton />
+                <MomTalkButton />
                 <MazeButton />
                 <FullscreenButton />
                 <NotificationBar />

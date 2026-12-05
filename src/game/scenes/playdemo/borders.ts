@@ -15,12 +15,18 @@ import rampaText from '../../../bounding_boxes/rampa.txt?raw';
 import treeEntryText from '/src/bounding_boxes/tree_entry.txt?raw';
 import treeIndoorText from '/src/bounding_boxes/tree_indoor.txt?raw';
 import treeExitText from '/src/bounding_boxes/tree_exit.txt?raw';
+// NB: the file is called pan_spawn.txt
+import penSpawnText from '/src/bounding_boxes/pan_spawn.txt?raw';
+import treeSpawnText from '/src/bounding_boxes/tree_spawn.txt?raw';
+import treeTalkText from '/src/bounding_boxes/tree_rozhovortrigger.txt?raw';
 import penEntryText from '/src/bounding_boxes/pen_entry.txt?raw';
 import penIndoorText from '/src/bounding_boxes/pen_indoor.txt?raw';
 import penExitText from '/src/bounding_boxes/pen_exit.txt?raw';
 import mazeEntryText from '/src/bounding_boxes/maze_entry.txt?raw';
 import mazeIndoorText from '/src/bounding_boxes/maze_indoor.txt?raw';
 import mazeExitText from '/src/bounding_boxes/maze_exit.txt?raw';
+// NB: the file really is called maze_spawn.txtt (double t)
+import mazeSpawnText from '/src/bounding_boxes/maze_spawn.txtt?raw';
 import classIndoorText from '/src/bounding_boxes/class_indoor.txt?raw';
 import classExitText from '/src/bounding_boxes/exit_classarea.txt?raw';
 import spawnText from '/src/bounding_boxes/spawn.txt?raw';
@@ -55,6 +61,12 @@ export interface SceneBorders
     treeEntry: BorderBox;
     treeIndoor: BorderBox[];
     treeExit: BorderBox[];
+    // Standing here in the tree house shows the "Konverzovat s mamkou Elišky" button.
+    treeTalk: BorderBox[];
+    // Where the player appears after leaving the tree house.
+    treeSpawn: BorderBox;
+    // Where the player appears after leaving the pen.
+    penSpawn: BorderBox;
     // Every line of pen_entry.txt is an entry area; the pen can be entered from any of them.
     penEntries: BorderBox[];
     penIndoor: BorderBox[];
@@ -62,6 +74,8 @@ export interface SceneBorders
     mazeEntry: BorderBox;
     mazeIndoor: BorderBox[];
     mazeExit: BorderBox[];
+    // Where the player appears after leaving the maze.
+    mazeSpawn: BorderBox;
     spawn?: BorderBox;
     house1: BorderBox[];
     spaceEntres: BorderBox[];
@@ -86,12 +100,16 @@ export function loadSceneBorders (): SceneBorders
         treeEntry: parseBorders(treeEntryText)[0],
         treeIndoor: parseBorders(treeIndoorText),
         treeExit: parseBorders(treeExitText),
+        treeTalk: parseBorders(treeTalkText),
+        treeSpawn: parseBorders(treeSpawnText)[0],
+        penSpawn: parseBorders(penSpawnText)[0],
         penEntries: parseBorders(penEntryText),
         penIndoor: parseBorders(penIndoorText),
         penExit: parseBorders(penExitText),
         mazeEntry: parseBorders(mazeEntryText)[0],
         mazeIndoor: parseBorders(mazeIndoorText),
         mazeExit: parseBorders(mazeExitText),
+        mazeSpawn: parseBorders(mazeSpawnText)[0],
         spawn: parseBorders(spawnText)[0],
         house1: parseBorders(house1BordersText),
         spaceEntres: parseBorders(spaceEntresText),
