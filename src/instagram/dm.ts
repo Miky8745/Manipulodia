@@ -80,7 +80,7 @@ function load (player: Gender, channel: Channel): Store
         {
             const fresh = seed(player, channel);
             // A thread that only holds its opener is re-seeded, so it matches the current avatar's gender.
-            for (const [id, thread] of Object.entries(stored)) if (thread.msgs.length > 1) fresh[id] = thread;
+            for (const [id, thread] of Object.entries(stored)) if (thread.msgs.length > 1 || (fresh[id] && thread.msgs[0]?.text !== fresh[id].msgs[0].text)) fresh[id] = thread;
             return fresh;
         }
     }
@@ -113,7 +113,7 @@ function crossChannelContext (user: DmUser, medium: Medium): string
 
     const where = medium === 'sms'
         ? 'Tohle je klasická SMS v telefonu, ne chat na WhatsAppu ani na Instagramu. Nikdy nepiš, že píšeš na WhatsApp nebo Instagram, ani že tu zprávu posíláš tam; o jiných sítích mluv jen jako o tom, co už proběhlo dřív.'
-        : `Tato konverzace probíhá výhradně na ${MEDIUM_NAMES[medium]}: tady a teď uživateli píšeš na ${MEDIUM_NAMES[medium]}, ne na žádné jiné síti. Na jiné síti (${medium === 'ig' ? 'WhatsApp' : 'Instagram'}) ti uživatel píše jen tehdy, když ho tam sám výslovně pozveš; jinak nikdy netvrď, že si píšete jinde, a nezaměňuj, kde se zrovna bavíte.`;
+        : `Tato konverzace probíhá výhradně na ${MEDIUM_NAMES[medium]}: tady a teď uživateli píšeš na ${MEDIUM_NAMES[medium]}, ne na žádné jiné síti. Na jiné síti (${medium === 'ig' ? 'WhatsApp' : 'Instagram'}) ti uživatel píše jen tehdy, když ho tam sám výslovně pozveš; jinak nikdy netvrď, že si píšete jinde, a nezaměňuj, kde se zrovna bavíte.${medium === 'ig' ? ' Když tě uživatel požádá, ať mu napíšeš na WhatsApp (nebo to navrhneš ty), krátce souhlas a napiš, že mu tam hned píšeš; nežádej od něj telefonní číslo a nenabízej SMS místo WhatsAppu.' : ''}`;
 
     return `${where} Jsi stále tatáž osoba na všech kanálech (Instagram, SMS, TikTok, WhatsApp), vždy pod jménem ${user.name}. Uživatel tě už zná odjinud, a když to dává smysl, dej najevo, že jsi to ty (například že jsi mu psal(a) na jiné síti). ${parts.length ? 'Co už se stalo jinde: ' + parts.join('. ') + '.' : ''}`;
 }
@@ -223,20 +223,50 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
 
 // The persona asked the player to continue on WhatsApp (in an Instagram chat): pop up an incoming WhatsApp message
 // that opens its thread. Once per persona and session, so a repeated mention does not spam notices.
-const WA_NOTICE_KEY = 'wa-invite-notice-v1';
 const MENTIONS_WA = /whats\s?app/i;
 
-function inviteToWhatsApp (user: DmUser, player: Gender, channel: Channel, visibleReply: string)
+// The player asked for WhatsApp (or the persona suggested it) in the Instagram chat: the SAME persona now writes
+// first on WhatsApp, continuing the Instagram conversation, and a notice opens that thread.
+// Returns true when the move was started (the caller then sends no SMS for this reply: the contact switches to WhatsApp).
+function moveToWhatsApp (user: DmUser, player: Gender, channel: Channel, playerText: string, visibleReply: string): boolean
 {
-    if (channel !== 'ig' || !MENTIONS_WA.test(visibleReply)) return;
+    if (channel !== 'ig' || !(MENTIONS_WA.test(playerText) || MENTIONS_WA.test(visibleReply))) return false;
 
-    let done: string[] = [];
-    try { done = JSON.parse(sessionStorage.getItem(WA_NOTICE_KEY) ?? '[]'); } catch { /* ignore broken storage */ }
-    if (done.includes(user.id)) return;
-    try { sessionStorage.setItem(WA_NOTICE_KEY, JSON.stringify([...done, user.id])); } catch { /* storage blocked */ }
+    void writeFirstWhatsAppMessage(user, player);
+    return true;
+}
 
+async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
+{
+    const waSeed = openerFor(user, player, 'wa');
+    const waBefore = load(player, 'wa')[user.id].msgs;
+    const waHasHistory = waBefore.length > 1 || waBefore[0]?.text !== waSeed;
+    let text: string | null = null;
+    try
+    {
+        const igMsgs = load(player, 'ig')[user.id].msgs;
+        const messages: ApiMessage[] = [
+            { role: 'system', content: buildSystem(user, player, 'wa') },
+            ...igMsgs.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
+            { role: 'user', content: `(${waHasHistory ? 'Uživatel tě na Instagramu znovu vyzval, ať mu napíšeš na WhatsApp. Napiš tam další zprávu' : 'Tato konverzace právě přešla z Instagramu na WhatsApp. Napiš ÚPLNĚ PRVNÍ zprávu na WhatsApp'}, tedy již na WhatsApp, ne na Instagram. Krátce naváž na to, o čem jste se bavili na Instagramu, a ať je jasné, že píšeš ty. Odpověz jen textem zprávy.)` }
+        ];
+        for (let attempt = 1; attempt <= PROACTIVE_ATTEMPTS && !text; attempt++)
+        {
+            const candidate = await requestReply(messages);
+            if (isCleanReply(candidate)) text = hideMarkers(candidate).trim();
+        }
+    }
+    catch { /* API not reachable: fall back to the fixed WhatsApp opener below */ }
+
+    // Same contact, same thread: the WhatsApp chat of this persona gets the message (replacing the generic opener).
+    const store = load(player, 'wa');
+    const msgs = store[user.id].msgs;
+    const first = text ?? waSeed;
+    const keep = waHasHistory ? msgs : [];
+    store[user.id] = { msgs: [...keep, { from: 'them', text: first }], unread: true };
+    try { localStorage.setItem(STORAGE_KEYS.wa, JSON.stringify(store)); } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event(DM_EVENT));
-    notify({ app: 'whatsapp', title: user.name, text: openerFor(user, player, 'wa'), thread: user.id });
+    notify({ app: 'whatsapp', title: user.name, text: first, thread: user.id });
 }
 
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
@@ -312,10 +342,12 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                 patchLast(id, m => ({ ...m, text: visible }));
 
                 // The AI said it texted the player: deliver the SMS under the same name.
-                deliverSms(user, player, channel, reply, [...history, { from: 'them', text: visible }]);
-
-                // The AI told the player to write on WhatsApp: an incoming WhatsApp message opens it.
-                inviteToWhatsApp(user, player, channel, visible);
+                // The player asked for WhatsApp (or the AI proposed it): the same contact writes there, so no SMS detour.
+                if (!moveToWhatsApp(user, player, channel, content, visible))
+                {
+                    // The AI said it texted the player: deliver the SMS under the same name.
+                    deliverSms(user, player, channel, reply, [...history, { from: 'them', text: visible }]);
+                }
             }
         }
         catch (err)
