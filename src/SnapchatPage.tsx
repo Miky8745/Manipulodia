@@ -93,6 +93,9 @@ function GuideDrawer ({ stage }: { stage: Stage })
     );
 }
 
+// The options are shown in a random order, so the right answer is not always in the same place.
+const shuffled = <T,>(items: T[]): T[] => items.map(item => ({ item, key: Math.random() })).sort((a, b) => a.key - b.key).map(x => x.item);
+
 type Step = 'snaps' | 'verdict' | 'result';
 
 function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage: Stage) => void; onFinish: (points: number) => void; onClose: () => void })
@@ -104,6 +107,7 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
     const [flagged, setFlagged] = useState<Set<string>>(new Set());
     const [identity, setIdentity] = useState<string | null>(null);
     const [actions, setActions] = useState<Set<string>>(new Set());
+    const [order] = useState(() => ({ identities: shuffled(c.identities), actions: shuffled(c.actions) }));
 
     useEffect(() => { onStage(step); }, [step, onStage]);
 
@@ -140,11 +144,11 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
         return (
             <div className="snap-body">
                 <h3 className="snap-h">Co je {c.name.split(' ')[0]} zač?</h3>
-                {c.identities.map(i => (
+                {order.identities.map(i => (
                     <button key={i.id} className={`snap-choice ${identity === i.id ? 'on' : ''}`} onClick={() => setIdentity(i.id)}>{i.text}</button>
                 ))}
                 <h3 className="snap-h">Co uděláš? <small>(vyber víc možností)</small></h3>
-                {c.actions.map(a => (
+                {order.actions.map(a => (
                     <button key={a.id} className={`snap-choice ${actions.has(a.id) ? 'on' : ''}`} onClick={() => setActions(s => toggle(s, a.id))}>{a.text}</button>
                 ))}
                 <button className="snap-btn snap-primary" disabled={!ready} onClick={() => { onFinish(evaluate(c, flagged, identity, actions).points); setStep('result'); }}>Vyhodnotit</button>

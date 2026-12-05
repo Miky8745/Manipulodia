@@ -39,7 +39,7 @@ export const CASES: Case[] = [
             {
                 kind: 'post', caption: "Moje kočička Micka 🐱 #doma", sticker: "📍 Brno · před 2 min", time: "právě teď",
                 findings: [
-                    { id: 'e1-r', tool: 'reverse', red: true, text: "Tuhle fotku najde vyhledávání i na dalších webech (12 výsledků, nejstarší z roku 2021).", why: "Cizí fotka: kdo ji pošle jako svou, nechce ukázat, kdo opravdu je." },
+                    { id: 'e1-r', tool: 'reverse', red: true, text: "Tuhle fotku najde vyhledávání i na dalších webech (12 výsledků, nejstarší z roku 2021).", why: "Cizí fotky jsou častý znak falešného profilu." },
                     { id: 'e1-r2', tool: 'reverse', red: false, text: "Na fotce není žádný vodoznak ani text.", why: "Chybějící vodoznak nic neznamená, běžné fotky ho nemají." },
                     { id: 'e1-p', tool: 'place', red: false, text: "Snap mapa: Brno-střed, čas odpovídá odeslání.", why: "Samotná poloha nic nedokazuje. Důležité je, jestli sedí s dalšími snapy." },
                     { id: 'e1-a', tool: 'account', red: true, text: "Účet vznikl dnes a má 9 přátel.", why: "Čerstvý účet bez historie je typický pro falešné profily." },
@@ -75,16 +75,17 @@ export const CASES: Case[] = [
             { id: 'ec-3', tool: 'chat', red: true, text: "„Pojď psát na WhatsApp, tam se mi to píše líp a nikdo nám do toho nekouká 😉“", why: "Přesun do soukromí zbavuje dohledu dospělých i platformy." }
         ],
         identities: [
-            { id: 'a', text: 'Nová kamarádka, která hraje stejné hry jako já.', good: false, why: 'Fotky jsou cizí, účet je zbrusu nový a příběh si odporuje.' },
-            { id: 'b', text: 'Falešný profil s cizími fotkami. Získává důvěru, aby mě dostal(a) na jinou aplikaci a zjistil(a), kde a kdy jsem sám/sama.', good: true, why: 'Přesně tohle ukazují cizí fotky, rozpory v poloze a otázky na školu a čas o samotě.' },
-            { id: 'c', text: 'Automatická reklama na hru.', good: false, why: 'Reklama nechválí, neptá se na školu a nechce psát jinde.' }
+            { id: 'a', text: "Skutečná dívka, která chce najít kamarády na hraní.", good: false, why: "Tohle by sedělo, kdyby fotky, poloha a účet držely pohromadě. Tady si ale odporují." },
+            { id: 'b', text: "Někdo, kdo se za Elišku jen vydává a chce se mi dostat blíž.", good: true, why: "Cizí fotky, rozpory v poloze a otázky na školu a čas o samotě ukazují na vymyšlenou identitu." },
+            { id: 'c', text: "Automatický účet, který rozesílá reklamu na hru.", good: false, why: "Reklama se neptá, kdy bývá někdo doma sám, a nechce přejít jinam psát." }
         ],
         actions: [
-            { id: 'a1', text: 'Nic o sobě neprozradím: ani školu, město, ani kdy jsem doma sám/sama.', good: true, why: 'Osobní údaje cizímu účtu nedávej.' },
-            { id: 'a2', text: 'Účet zablokuju a nahlásím.', good: true, why: 'Platforma tak může zastavit další oběti.' },
-            { id: 'a3', text: 'Řeknu to rodiči nebo učiteli.', good: true, why: 'Dospělý ti pomůže a pohlídá, aby se to nezhoršilo.' },
-            { id: 'a4', text: 'Přejdu na WhatsApp, ať nevypadám nezdvořile.', good: false, why: 'Nátlak na soukromý kanál je varovný signál. Zdvořilost tě nemusí vystavit riziku.' },
-            { id: 'a5', text: 'Napíšu jí, kam chodím do školy, vždyť je milá.', good: false, why: 'Milé chování je právě metoda, ne důkaz poctivosti.' }
+            { id: 'a1', text: "Nic o sobě neprozradím, ani školu, ani kde bydlím.", good: true, why: "Osobní údaje cizímu účtu nedávej." },
+            { id: 'a2', text: "Účet nahlásím a zablokuju.", good: true, why: "Platforma tak může zastavit další oběti." },
+            { id: 'a3', text: "Řeknu to rodiči nebo učiteli.", good: true, why: "Dospělý ti pomůže a pohlídá, aby se to nezhoršilo." },
+            { id: 'a4', text: "Přejdu na WhatsApp, je to přece jen jiná aplikace.", good: false, why: "Soukromý kanál bez dohledu je přesně to, k čemu tě tlačí." },
+            { id: 'a5', text: "Napíšu jí aspoň město, školu ne.", good: false, why: "I samotné město pomáhá poskládat obrázek o tobě." },
+            { id: 'a6', text: "Pošlu jí fotku, ať vidí, že jsem skutečný/á.", good: false, why: "Své fotky cizímu účtu neposílej, lze je zneužít." }
         ],
         tactics: [
             { title: 'Budování důvěry', text: 'Chvála, společné hry, hodně pozornosti. Rychle vzniká pocit, že se znáte.' },
@@ -102,9 +103,9 @@ export const CASES: Case[] = [
             {
                 kind: 'post', caption: "Nový účet, starý Marek 😅 přidejte si mě!", sticker: "📍 skrytá poloha", time: "před 2 hod",
                 findings: [
-                    { id: 'm1-a', tool: 'account', red: true, text: "Starý účet @marek.p je aktivní a dnes ráno na něm přibyl příspěvek.", why: "Kdyby byl účet opravdu hacknutý, nikdo by na něm nic nepřidával. „Hack“ je výmluva." },
+                    { id: 'm1-a', tool: 'account', red: true, text: "Starý účet @marek.p je v pořádku a dnes ráno na něm Marek normálně komentoval, o žádném hacku nepsal.", why: "Marek svůj původní účet normálně používá. Příběh o hacku nesedí a nejde ověřit, proto se ptej Marka jinde." },
                     { id: 'm1-r', tool: 'reverse', red: true, text: "Fotka skateparku je i v galerii parku v jiném městě.", why: "Nepatří Markovi, je převzatá odjinud." },
-                    { id: 'm1-p', tool: 'place', red: false, text: "Poloha je skrytá (Duch režim).", why: "Skrytá poloha je běžné nastavení soukromí. Samo o sobě nic nedokazuje." },
+                    { id: 'm1-p', tool: 'place', red: false, text: "Poloha je skrytá (Režim ducha).", why: "Skrytá poloha je běžné nastavení soukromí. Samo o sobě nic nedokazuje." },
                     { id: 'm1-o', tool: 'account', red: false, text: "Profilovka je skateboard místo fotky obličeje.", why: "Spousta lidí nemá na profilovce obličej." }
                 ]
             },
@@ -135,17 +136,18 @@ export const CASES: Case[] = [
             { id: 'mc-3', tool: 'chat', red: true, text: "„Rychle, než mi to smažou!!“", why: "Nátlak na rychlé rozhodnutí je klasický trik, nech si čas a ověř to." }
         ],
         identities: [
-            { id: 'a', text: 'Skutečný Marek s novým účtem po hacku.', good: false, why: 'Starý účet je aktivní, fotky jsou cizí a nikdo ze třídy ho nezná.' },
-            { id: 'b', text: 'Někdo, kdo se za Marka jen vydává a chce z mého telefonu vylákat ověřovací kód, aby převzal můj účet.', good: true, why: 'Souhlasí cizí fotky, vymyšlený hack, nátlak a prosba o kód.' },
-            { id: 'c', text: 'Automatická reklama na skateboardy.', good: false, why: 'Reklama po tobě nechce kód z telefonu.' }
+            { id: 'a', text: "Opravdový Marek, který si založil nový účet.", good: false, why: "Starý účet normálně funguje a nový nezná nikdo ze třídy." },
+            { id: 'b', text: "Někdo cizí, kdo se za Marka vydává a chce se dostat k mému účtu.", good: true, why: "Souhlasí cizí fotky, vymyšlený hack, nátlak a prosba o kód." },
+            { id: 'c', text: "Automatický účet, který rozesílá reklamu na skateboardy.", good: false, why: "Reklama po tobě nechce kód z telefonu." }
         ],
         actions: [
-            { id: 'b1', text: 'Žádný kód ani odkaz neposílám. Kód z telefonu je jen můj.', good: true, why: 'Kdo ho zná, může přebrat tvůj účet.' },
-            { id: 'b2', text: 'Ověřím to jinak: zeptám se Marka osobně nebo přes jeho starý účet.', good: true, why: 'Pravost si ověř jiným kanálem, než kterým píše.' },
-            { id: 'b3', text: 'Účet zablokuju a nahlásím.', good: true, why: 'Pomůže to i ostatním spolužákům.' },
-            { id: 'b4', text: 'Řeknu to učiteli nebo rodiči.', good: true, why: 'Dospělí pomůžou a upozorní třídu.' },
-            { id: 'b5', text: 'Pošlu kód, ať se Marek nezlobí.', good: false, why: 'Tvoje ochrana je důležitější než jeho zlost.' },
-            { id: 'b6', text: 'Kliknu na odkaz jen „na zkoušku“.', good: false, why: 'Stačí jedno kliknutí na falešnou stránku.' }
+            { id: 'b1', text: "Kód z telefonu nikomu neposílám.", good: true, why: "Kdo ho zná, může převzít tvůj účet." },
+            { id: 'b2', text: "Ověřím to u Marka jinak, osobně nebo přes jeho starý účet.", good: true, why: "Pravost si ověř jiným kanálem, než kterým ti píše." },
+            { id: 'b3', text: "Účet nahlásím a zablokuju.", good: true, why: "Pomůže to i ostatním spolužákům." },
+            { id: 'b4', text: "Řeknu to rodiči nebo učiteli.", good: true, why: "Dospělí pomůžou a upozorní třídu." },
+            { id: 'b5', text: "Pošlu kód, jinak zůstane bez účtu a bude to moje vina.", good: false, why: "Tvoje ochrana je důležitější než jeho účet. Vina na tobě není." },
+            { id: 'b6', text: "Pošlu radši heslo, kód ne.", good: false, why: "Heslo je stejně citlivé jako kód." },
+            { id: 'b7', text: "Kliknu na odkaz jen „na zkoušku“.", good: false, why: "Stačí jedno kliknutí na falešnou stránku." }
         ],
         tactics: [
             { title: 'Zosobnění', text: 'Tváří se jako někdo, koho znáš. Důvěra ve jméno nahrazuje ověření.' },
