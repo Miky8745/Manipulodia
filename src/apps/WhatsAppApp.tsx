@@ -6,7 +6,7 @@ import { MAMKA_HISTORY, MAMKA_ID, MAMKA_LINK_TITLE, MAMKA_NAME, clockOf, dayLabe
 import { playerCharacter } from './player';
 import { withBase } from '../lib/basePath';
 import { ContactRatingCard } from '../components/ContactRatingCard';
-import { MarekReportButton } from '../components/MarekReportButton';
+import { ContactReportButton } from '../components/ContactReportButton';
 import { chatEnded } from '../instagram/judge';
 
 // WhatsApp chat with the same AI personas as Instagram: same names, and the AI remembers what was said elsewhere.
@@ -115,7 +115,7 @@ export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof u
                 <button className="app-back" onClick={() => setOpenId(null)}>←</button>
                 <PersonAvatar id={active.id} size={34} />
                 <div><b>{active.name}</b><small>{dm.pending === active.id ? 'píše…' : 'online'}</small></div>
-                <MarekReportButton user={active} />
+                <ContactReportButton user={active} player={player.gender} />
             </div>
             <div className="wa-thread">
                 {thread.msgs.map((m, i) => <div key={i} className={`wa-bubble ${m.from}`}>{m.text || <span className="wa-typing">píše…</span>}</div>)}
