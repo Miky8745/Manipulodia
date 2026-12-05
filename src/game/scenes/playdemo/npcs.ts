@@ -25,6 +25,12 @@ const STOP_MS: [number, number] = [8000, 15000];
 const ARRIVE_DISTANCE = 6;
 const CELL = 6;   // A* grid cell size in pixels (paths can be thin, so keep it small)
 
+// Alzak NPCs play their jingle from their own position. It never reaches full volume and dies off
+// sharply with distance, so it's inaudible once the player is more than two character-heights away.
+const ALZA_VOLUME = 0.5;
+const ALZA_RANGE_HEIGHTS = 2;
+const ALZA_FALLOFF_POWER = 4;
+
 type Facing = 'down' | 'up' | 'left';
 
 type Point = { x: number; y: number };
@@ -40,6 +46,8 @@ interface Npc
     travelMs: number;
     // Index in stopAreas of the area the NPC last rested in / is heading to (so the next one is a different one).
     area: number;
+    // Only set on 'alzak' NPCs - their looping jingle, never the player's.
+    sound?: Phaser.Sound.WebAudioSound;
 }
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
@@ -67,6 +75,11 @@ export class NpcManager
             const sprite = this.host.scene.add.sprite(0, 0, character, 0);
             sprite.setScale(this.host.targetHeight / CONTENT_HEIGHT[character]);
             const npc: Npc = { path: [], sprite, character, facing: 'down', target: null, waitMs: 0, travelMs: 0, area: -1 };
+            if (character === 'alzak')
+            {
+                npc.sound = this.host.scene.sound.add('alza-sfx', { loop: true, volume: 0 }) as Phaser.Sound.WebAudioSound;
+                npc.sound.play();
+            }
             this.placeRandomly(npc);
             this.npcs.push(npc);
         }
@@ -78,6 +91,11 @@ export class NpcManager
         {
             npc.sprite.setVisible(active);
             if (!active) npc.sprite.anims.stop();
+            if (npc.sound)
+            {
+                if (active) { if (!npc.sound.isPlaying) npc.sound.play(); }
+                else npc.sound.stop();
+            }
         }
     }
 
@@ -89,7 +107,16 @@ export class NpcManager
             this.step(npc, deltaMs);
             // Whoever is lower on the screen is in front.
             npc.sprite.setDepth(npc.sprite.y < player.y ? -1 : 1);
+            if (npc.sound) this.updateAlzaVolume(npc, player);
         }
+    }
+
+    private updateAlzaVolume (npc: Npc, player: Phaser.GameObjects.Sprite)
+    {
+        const distance = Math.hypot(npc.sprite.x - player.x, npc.sprite.y - player.y);
+        const range = this.host.targetHeight * ALZA_RANGE_HEIGHTS;
+        const t = Math.min(1, Math.max(0, 1 - distance / range));
+        npc.sound!.setVolume(ALZA_VOLUME * Math.pow(t, ALZA_FALLOFF_POWER));
     }
 
     private placeRandomly (npc: Npc)

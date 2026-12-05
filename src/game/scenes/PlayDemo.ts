@@ -157,6 +157,7 @@ export class PlayDemo extends Scene
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
+        this.load.audio('alza-sfx', withBase('/assets/sfx/alza.mp3'));
         this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
