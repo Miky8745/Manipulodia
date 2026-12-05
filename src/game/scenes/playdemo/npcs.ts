@@ -21,7 +21,7 @@ const MIN_NPCS = 1;
 const MAX_NPCS = 3;
 const NPC_SPEED = 70;
 const GIVE_UP_MS = 20000;   // not at the destination area after this long -> head for a different area
-const STOP_MS: [number, number] = [2500, 6000];
+const STOP_MS: [number, number] = [8000, 15000];
 const ARRIVE_DISTANCE = 6;
 const CELL = 6;   // A* grid cell size in pixels (paths can be thin, so keep it small)
 
