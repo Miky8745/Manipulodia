@@ -30,6 +30,7 @@ import { SECTIONS, GAMEMODE_KEY } from '../../ai/sections';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { Babka, BABKA_TEXTURE, BABKA_TEXTURE_URL, BABKA_FRAME_WIDTH, BABKA_FRAME_HEIGHT } from './playdemo/babka';
+import { Strejda, STREJDA_TEXTURE, STREJDA_TEXTURE_URL, STREJDA_FRAME_WIDTH, STREJDA_FRAME_HEIGHT } from './playdemo/strejda';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 import { miniDone, isTaskDone } from './progressBridge';
 
@@ -132,6 +133,7 @@ export class PlayDemo extends Scene
     private treeCats!: TreeCats;
     private penRabbits!: PenRabbits;
     private babka!: Babka;
+    private strejda!: Strejda;
     private hayStory!: HayStory;
     private mazeStory!: MazeStory;
     private introStory!: IntroStory;
@@ -165,6 +167,7 @@ export class PlayDemo extends Scene
         this.load.image('maze-background', mazeBackgroundUrl);
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         this.load.spritesheet(BABKA_TEXTURE, BABKA_TEXTURE_URL, { frameWidth: BABKA_FRAME_WIDTH, frameHeight: BABKA_FRAME_HEIGHT });
+        this.load.spritesheet(STREJDA_TEXTURE, STREJDA_TEXTURE_URL, { frameWidth: STREJDA_FRAME_WIDTH, frameHeight: STREJDA_FRAME_HEIGHT });
         preloadTreeCats(this);
         preloadPenRabbits(this);
         preloadHayStory(this);
@@ -175,6 +178,7 @@ export class PlayDemo extends Scene
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
         this.load.audio('alza-sfx', withBase('/assets/sfx/alza.mp3'));
+        this.load.audio('alza2-sfx', withBase('/assets/sfx/alza2.mp3'));
         this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
@@ -295,6 +299,7 @@ export class PlayDemo extends Scene
         this.introStory = new IntroStory(this);
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.babka = new Babka(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * AREA_CHARACTER_SCALE_MULTIPLIER);
+        this.strejda = new Strejda(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * MAZE_CHARACTER_SCALE_MULTIPLIER);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
         this.story.parkLocked = () => !this.sectionPlayable('park');
@@ -695,6 +700,7 @@ export class PlayDemo extends Scene
         this.player.setPosition(start.x, start.y - FOOT_OFFSET * (area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
         this.applyCharacterScale();
         if (area === 'pen') { this.penRabbits.show(); this.babka.show(); }
+        if (area === 'maze') this.strejda.show();
         // Hide the "Vstoupit..." buttons: update() is paused during the intro walk and would never reset them.
         this.atMazeEntry = false;
         this.atPenEntry = false;
@@ -744,6 +750,7 @@ export class PlayDemo extends Scene
         this.treeCats.hide();
         this.penRabbits.hide();
         this.babka.hide();
+        this.strejda.hide();
         this.classMikulas?.destroy();
         this.classMikulas = undefined;
         this.player.setDepth(0);
