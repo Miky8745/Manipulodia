@@ -28,6 +28,7 @@ const MARKS: Mark[] = [
     { scene: 'online', x: 632, y: 170, done: internetDone },                 // the Instagram tile in the internet                      // by the bed in the house
     { scene: 'class', x: 1495, y: 1085, done: () => isTaskDone('trida') },  // the lunch box in the classroom
     { scene: 'tree', x: 428, y: 388, done: () => miniDone('mamka') },       // the mum
+    { scene: 'maze', x: 1442, y: 30, done: () => miniDone('lavicka') },      // the bench in the maze
     { scene: 'pen', x: 1350, y: 318, done: () => miniDone('babka') }        // the hay
 ];
 

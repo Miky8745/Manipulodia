@@ -7,7 +7,7 @@ import { apiFetch } from '../lib/apiFetch';
 import { generateTridaId } from '../lib/trida';
 import { reviewStudent } from '../ai/review';
 import { CERT_THRESHOLD, certificateFilename, downloadCertificates, downloadDiplomas, type CertificateInput, type DocumentKind } from '../lib/certificate';
-import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, levelForCategory, type WorksheetFormat } from '../lib/worksheet';
+import { downloadWorksheet, loadWorksheet, levelForCategory } from '../lib/worksheet';
 import TridaQr from '../components/TridaQr';
 
 interface Player
@@ -163,16 +163,13 @@ function UcitelPrehledPage()
     // Worksheet written by the AI for the chosen age group, saved in the chosen format.
     // The version follows the class category (10-12 = lighter, 13-15 = harder); the button only asks for the format.
     const verze = levelForCategory(kategorie);
-    const [nabidka, setNabidka] = useState(false);
     const [generuji, setGeneruji] = useState(false);
-    const zavritNabidku = () => setNabidka(false);
-    const pracovniList = async (format: WorksheetFormat) => {
-        zavritNabidku();
+    const pracovniList = async () => {
         setGeneruji(true);
         try
         {
-            const list = await generateWorksheet(kategorie, verze);
-            await downloadWorksheet(list, skola, verze, format);
+            const list = await loadWorksheet(verze);
+            await downloadWorksheet(list, skola, verze);
         }
         catch
         {
@@ -239,22 +236,9 @@ function UcitelPrehledPage()
                     <button type="button" className="button" onClick={() => stahnoutVse('certifikat')} disabled={!players.some(obhajil) || diplomy !== null}>
                         {diplomy === 'certifikat' ? `Píšu certifikáty ${pokrok}` : 'Stáhnout certifikáty (PDF)'}
                     </button>
-                    <div className="prehled-menu">
-                        <button type="button" className="button" onClick={() => (nabidka ? zavritNabidku() : setNabidka(true))} disabled={generuji}>
-                            {generuji ? 'Píšu pracovní list…' : 'Pracovní list'}
-                        </button>
-                        {nabidka && (
-                            <>
-                                <div className="prehled-menu-backdrop" onClick={zavritNabidku} />
-                                <div className="prehled-menu-list">
-                                    <div className="prehled-menu-title">{WORKSHEET_LEVELS.find(l => l.id === verze)?.label} – stáhnout jako:</div>
-                                    {WORKSHEET_FORMATS.map(f => (
-                                        <button key={f.id} type="button" className="button" onClick={() => pracovniList(f.id)}>{f.label}</button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </div>
+                    <button type="button" className="button" onClick={pracovniList} disabled={generuji}>
+                        {generuji ? 'Připravuji PDF…' : 'Pracovní list (PDF)'}
+                    </button>
                     <button type="button" className="button" onClick={resetovat}>Resetovat</button>
                     <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
                 </div>
