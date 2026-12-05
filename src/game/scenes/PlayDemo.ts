@@ -24,7 +24,7 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
-import { TaskMarks, SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
+import { SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
 import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
@@ -121,7 +121,6 @@ export class PlayDemo extends Scene
     private penRabbits!: PenRabbits;
     private hayStory!: HayStory;
     private mazeStory!: MazeStory;
-    private taskMarks!: TaskMarks;
     private sectionFlow = new SectionFlow(data => EventBus.emit(SECTION_NOTICE_EVENT, data));
     private rampaZones: BorderBox[] = [];
 
@@ -276,8 +275,6 @@ export class PlayDemo extends Scene
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
         this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y));
         this.mazeStory = new MazeStory(this, () => this.characterLabel(), () => this.character);
-        this.taskMarks = new TaskMarks(this, (x, y) => this.toScreenCoords(x, y));
-        this.taskMarks.create();
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.story.setRampaZones(sceneBorders.rampa);
         this.rampaZones = sceneBorders.rampa;
@@ -1119,7 +1116,6 @@ export class PlayDemo extends Scene
         const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
         const busy = this.story.active || this.mom.active || this.hayStory.active || this.mazeStory.active || this.transitioning;
         this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
-        this.taskMarks.update(sceneKey, this.time.now, busy);
         if (this.sectionFlow.update(sceneKey, busy, atPark))
         {
             // Section finished: after a moment the player is sent back out of the picture.
