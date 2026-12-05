@@ -183,6 +183,10 @@ function NavodPage ()
     // The feet are inside the target area. Without any target defined the button is always there, so the guide can't dead-end.
     const atTarget = targets.length === 0 || targets.some(bx => pos.x >= bx.x && pos.x <= bx.x + bx.w && pos.y >= bx.y && pos.y <= bx.y + bx.h);
 
+    // Instruction stages: 1 = move + find the character, 2 = the button has appeared (stays once reached), 3 = clicked.
+    const [dosahl, setDosahl] = useState(false);
+    useEffect(() => { if (atTarget) setDosahl(true); }, [atTarget]);
+
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
     const col = anim.moving ? Math.floor(performance.now() / 125) % 4 : 0;
 
@@ -228,7 +232,7 @@ function NavodPage ()
                                 <div className="nv-box nv-box-drag" style={{ left: Math.min(drag.x0, drag.x1), top: Math.min(drag.y0, drag.y1), width: Math.abs(drag.x1 - drag.x0), height: Math.abs(drag.y1 - drag.y0) }} />
                             )}
                         </div>
-                        {!vyzkouseno && !editing && atTarget && (
+                        {!vyzkouseno && !editing && dosahl && (
                             <button type="button" className="button nv-click-btn" onClick={() => setVyzkouseno(true)}>Kliknout</button>
                         )}
                         {editing && <div className="nv-edit-label">EDITOR ({layer === 'borders' ? 'kolize' : 'cíl'}) — tažením nový box, pravé tlačítko smaže, Z zpět, X export, T přepnout vrstvu, B konec</div>}
@@ -240,10 +244,14 @@ function NavodPage ()
                             <a className="welcome-back-button nv-back" href={withBase(back)}>← Výběr postavy</a>
                         </div>
                         <div className="nv-legend">
-                            <p className="nv-hint">Vyzkoušej si to na mapce vlevo. Postavou pohybuješ klávesami W A S D.</p>
-                            <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>
-                            <p className="nv-hint nv-task">Zajdi za postavou.</p>
-                            <p className="nv-hint">Do budov vstoupíš příchodem ke dveřím.</p>
+                            {!dosahl && !vyzkouseno && (
+                                <>
+                                    <p className="nv-hint">Vyzkoušej si to na mapce vlevo. Postavou pohybuješ klávesami W A S D.</p>
+                                    <p className="nv-hint nv-task">Zajdi za postavou.</p>
+                                </>
+                            )}
+                            {(dosahl || vyzkouseno) && <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>}
+                            {vyzkouseno && <p className="nv-hint">Do budov vstoupíš příchodem ke dveřím.</p>}
                         </div>
 
                         <div className="nv-pad">
