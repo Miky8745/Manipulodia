@@ -99,8 +99,9 @@ export class StorySequence
     private dedaFinished = false;
     private dedaTimer?: Phaser.Time.TimerEvent;
     private dedaConversation: ChatMessage[] = [];
-    private awaitingNarratorDismiss = false;
     private awaitingExitDismiss = false;
+    private narratorAutoCloseTimer?: Phaser.Time.TimerEvent;
+    private reachedDeda3 = false;
 
     constructor (private host: StorySequenceHost)
     {
@@ -146,7 +147,9 @@ export class StorySequence
         this.storyImageSprite = image;
         this.dedaStarted = false;
         this.dedaFinished = false;
-        this.awaitingNarratorDismiss = false;
+        this.narratorAutoCloseTimer?.remove();
+        this.narratorAutoCloseTimer = undefined;
+        this.reachedDeda3 = false;
         backdrop.setInteractive();
         backdrop.on('pointerdown', () => this.advance());
 
@@ -166,12 +169,13 @@ export class StorySequence
 
     // Click/Esc/Enter/Space while the story picture is up: dismiss the
     // dialog and kick off the grandfather reveal. Once that cycle has
-    // started it runs to completion on its own timers, except for the
-    // narrator line, which waits for the player to dismiss it — so an
-    // eager click can't skip past deda3. Once the reveal reaches deda3
-    // the player is talking to the old man and the conversation loops
-    // until the old man's AI calls the exit_scene tool, at which point
-    // dismissing the final score line closes the scene.
+    // started it runs to completion on its own timers. The narrator line
+    // over deda2 auto-dismisses after 7s but can also be dismissed early;
+    // either way, dismissing it is the only thing that reveals the old
+    // man's opening line once deda3 is showing (see tryShowDedaDialog).
+    // From there the conversation loops until the old man's AI calls the
+    // exit_scene tool, at which point dismissing the final score line
+    // closes the scene.
     advance ()
     {
         if (!this.storyImage) return;
@@ -183,14 +187,13 @@ export class StorySequence
             return;
         }
 
-        if (this.dedaFinished) return;
-
-        if (this.awaitingNarratorDismiss)
+        if (this.narratorAutoCloseTimer)
         {
-            this.awaitingNarratorDismiss = false;
-            this.playDedaFrame(2);
+            this.dismissNarrator();
             return;
         }
+
+        if (this.dedaFinished) return;
 
         if (this.dedaStarted) return;
 
@@ -211,19 +214,8 @@ export class StorySequence
 
         if (index === DEDA_KEYS.length - 1)
         {
-            const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
-            this.dedaConversation = [
-                { role: 'system', content: starikSystemPrompt.trim() },
-                { role: 'assistant', content: openingLine }
-            ];
-            EventBus.emit('story-dialog-state', {
-                open: true,
-                speaker: 'Stařík',
-                text: openingLine,
-                portraitUrl: deda3Url,
-                portraitClass: 'dialog-portrait-crop-right-third',
-                askOpenAnswer: true
-            });
+            this.reachedDeda3 = true;
+            this.tryShowDedaDialog();
         }
         else if (index === 1)
         {
@@ -232,8 +224,7 @@ export class StorySequence
                 speaker: 'Vypravěč',
                 text: 'Postarší muž snižuje vzdálenost mezi vámi a ním'
             });
-            this.awaitingNarratorDismiss = true;
-            return;
+            this.narratorAutoCloseTimer = this.host.scene.time.delayedCall(7000, () => this.dismissNarrator());
         }
         else
         {
@@ -244,20 +235,57 @@ export class StorySequence
         {
             this.dedaTimer = this.host.scene.time.delayedCall(750, () => this.playDedaFrame(index + 1));
         }
-        else
-        {
-            this.dedaFinished = true;
-        }
+    }
+
+    // The deda3 portrait can appear as soon as the reveal timer gets there,
+    // but the old man's opening line is held back until the narrator line
+    // has actually been dismissed (manually, or via its 7s auto-close) -
+    // that's the only thing that reveals it, regardless of which of the
+    // two happens first, so the player always gets to read the narrator
+    // line before the conversation starts.
+    private tryShowDedaDialog ()
+    {
+        if (!this.reachedDeda3 || this.narratorAutoCloseTimer || this.dedaFinished) return;
+
+        const openingLine = 'Ahoj, neviděl jsi mého psa? Pomůžeš mi ho najít?';
+        this.dedaConversation = [
+            { role: 'system', content: starikSystemPrompt.trim() },
+            { role: 'assistant', content: openingLine }
+        ];
+        EventBus.emit('story-dialog-state', {
+            open: true,
+            speaker: 'Stařík',
+            text: openingLine,
+            portraitUrl: deda3Url,
+            portraitClass: 'dialog-portrait-crop-right-third',
+            askOpenAnswer: true
+        });
+        this.dedaFinished = true;
+    }
+
+    // Hides the narrator line early on a manual click/key dismiss, without
+    // touching the deda2 -> deda3 reveal timer, which keeps running on its
+    // own regardless of whether the narrator text was dismissed manually,
+    // auto-closed after 7s, or is still showing. Either way of dismissing
+    // it is what unblocks the old man's opening line.
+    private dismissNarrator ()
+    {
+        this.narratorAutoCloseTimer?.remove();
+        this.narratorAutoCloseTimer = undefined;
+        EventBus.emit('story-dialog-state', { open: false });
+        this.tryShowDedaDialog();
     }
 
     close ()
     {
         this.dedaTimer?.remove();
         this.dedaTimer = undefined;
+        this.narratorAutoCloseTimer?.remove();
+        this.narratorAutoCloseTimer = undefined;
+        this.reachedDeda3 = false;
         this.dedaStarted = false;
         this.dedaFinished = false;
         this.dedaConversation = [];
-        this.awaitingNarratorDismiss = false;
         this.awaitingExitDismiss = false;
 
         if (!this.storyImage) return;
