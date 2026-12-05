@@ -4,7 +4,7 @@ import '@fontsource/vt323/latin-ext-400.css';
 import '@fontsource/vt323/latin-400.css';
 import { useEffect, useRef, useState } from 'react';
 import { CHARACTERS, isCharacterId } from '../lib/characters';
-import { currentNick, rememberedRole } from '../lib/session';
+import { currentNick } from '../lib/session';
 import { withBase } from '../lib/basePath';
 
 export const NAVOD_SEEN_KEY = 'manipulodia-navod-v1';
@@ -91,7 +91,6 @@ function NavodPage ()
     const active = layer === 'borders' ? boxes : targets;
     const setActive = layer === 'borders' ? setBoxes : setTargets;
     const [drag, setDrag] = useState<{ x0: number, y0: number, x1: number, y1: number } | null>(null);
-    const back = `/${rememberedRole() ?? 'zaci'}/postava`;
 
     useEffect(() => {
         const el = viewRef.current;
@@ -263,7 +262,7 @@ function NavodPage ()
     const ARROW_DIST = 60;
 
     return (
-        <div id="app" className="ucitel-bg nv-bg play-app">
+        <div id="app" className="ucitel-bg nv-bg">
             <div className="ucitel-panel nv-window">
                 <div className="nv-split">
                     <div
@@ -324,7 +323,6 @@ function NavodPage ()
                     <div className="nv-side">
                         <div className="nv-head">
                             <h1 className="ucitel-title">Jak se hraje</h1>
-                            <a className="welcome-back-button nv-back" href={withBase(back)}>← Výběr postavy</a>
                         </div>
                         <div className="nv-legend">
                             {uvod && !dosahl && !vyzkouseno && (
