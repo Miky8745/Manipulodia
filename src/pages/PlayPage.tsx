@@ -8,6 +8,7 @@ import { OnlineWorldButton } from '../components/buttons/OnlineWorldButton';
 import { StoryDialogBox } from '../components/StoryDialogBox';
 import { PetCatButton } from '../components/buttons/PetCatButton';
 import { NotificationBar } from '../notify/NotificationBar';
+import { GameCompleteModal } from '../components/GameCompleteModal';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { TouchControls } from '../components/TouchControls';
 import { FullscreenButton } from '../components/buttons/FullscreenButton';
@@ -105,6 +106,7 @@ function PlayPage()
                 <PetCatButton />
                 <FullscreenButton />
                 <NotificationBar />
+                <GameCompleteModal />
             </div>
             {/* Sibling, not a child, of .game-stage: that div is CSS-scaled to
                 fit the screen, and a transformed ancestor would become the

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/apiFetch';
 import { generateTridaId } from '../lib/trida';
 import { reviewStudent } from '../ai/review';
-import { certificateFilename, downloadCertificates, downloadDiplomas, type CertificateInput, type DocumentKind } from '../lib/certificate';
+import { CERT_THRESHOLD, certificateFilename, downloadCertificates, downloadDiplomas, type CertificateInput, type DocumentKind } from '../lib/certificate';
 import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, levelForCategory, type WorksheetFormat } from '../lib/worksheet';
 import TridaQr from '../components/TridaQr';
 
@@ -27,7 +27,6 @@ interface Player
 type SortKey = 'joined' | 'name' | 'progress' | 'score';
 
 const POLL_MS = 3000;
-const CERT_THRESHOLD = 0.55;
 const ONLINE_MS = 25000; // the students' heartbeat is 10 s
 
 function formatSeen (ts: number): string
