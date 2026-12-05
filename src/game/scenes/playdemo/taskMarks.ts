@@ -16,16 +16,16 @@ interface Mark
 const snapDone = () => isTaskDone('snap-eliska') && isTaskDone('snap-marek');
 
 const MARKS: Mark[] = [
-    { scene: 'main', x: 376, y: 262, done: () => isTaskDone('trida') },     // the school (two older boys)
-    { scene: 'main', x: 1347, y: 70, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
-    { scene: 'main', x: 254, y: 950, done: snapDone },                      // the house (Snapchat contacts)
-    { scene: 'main', x: 1217, y: 580, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
-    { scene: 'main', x: 615, y: 835, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
-    { scene: 'main', x: 621, y: 608, done: () => miniDone('babka') },       // ... and the upper entrance
-    { scene: 'room', x: 450, y: 880, done: snapDone },                      // by the bed in the house
-    { scene: 'class', x: 1495, y: 1050, done: () => isTaskDone('trida') },  // the lunch box in the classroom
-    { scene: 'tree', x: 428, y: 360, done: () => miniDone('mamka') },       // the mum
-    { scene: 'pen', x: 1350, y: 300, done: () => miniDone('babka') }        // the hay
+    { scene: 'main', x: 376, y: 286, done: () => isTaskDone('trida') },     // the school (two older boys)
+    { scene: 'main', x: 1347, y: 195, done: () => isTaskDone('park') },      // the bench by the ramps (stranger in the park)
+    { scene: 'main', x: 254, y: 972, done: snapDone },                      // the house (Snapchat contacts)
+    { scene: 'main', x: 1217, y: 590, done: () => miniDone('mamka') },      // the tree house (Eliška's mum)
+    { scene: 'main', x: 612, y: 878, done: () => miniDone('babka') },       // the rabbit hutch (old woman), lower entrance
+    { scene: 'main', x: 621, y: 650, done: () => miniDone('babka') },       // ... and the upper entrance
+    { scene: 'room', x: 450, y: 898, done: snapDone },                      // by the bed in the house
+    { scene: 'class', x: 1495, y: 1085, done: () => isTaskDone('trida') },  // the lunch box in the classroom
+    { scene: 'tree', x: 428, y: 388, done: () => miniDone('mamka') },       // the mum
+    { scene: 'pen', x: 1350, y: 318, done: () => miniDone('babka') }        // the hay
 ];
 
 export class TaskMarks
@@ -41,15 +41,15 @@ export class TaskMarks
         {
             const label = this.scene.add.text(0, 0, '!', {
                 fontFamily: '"Arial Black", Impact, sans-serif',
-                fontSize: '26px',
+                fontSize: '18px',
                 fontStyle: 'bold',
                 color: '#e11d1d',
                 stroke: '#ffffff',
-                strokeThickness: 5
+                strokeThickness: 4
             }).setOrigin(0.5, 1);
             const box = this.scene.add.container(0, 0, [label]).setDepth(500).setVisible(false);
             // Levitating: slow float up and down, with a small pulse.
-            this.scene.tweens.add({ targets: label, y: -6, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
+            this.scene.tweens.add({ targets: label, y: -4, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', delay: Math.random() * 400 });
             this.scene.tweens.add({ targets: label, scale: 1.1, duration: 650, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
             this.items.push({ mark, box, hidden: false, removed: false });
         }
