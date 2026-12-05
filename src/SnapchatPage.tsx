@@ -64,7 +64,8 @@ export default function SnapchatPage ()
     );
 }
 
-// Slide-out guide on the right edge: click the arrow to pull it out. The step the player is on is highlighted.
+// Slide-out bar on the right edge of the screen: the arrow tab sits on the edge and pulls the bar out (and back in).
+// The step the player is on is highlighted.
 type Stage = 'list' | 'snaps' | 'verdict' | 'result';
 const GUIDE: { stage: Stage; title: string; text: string }[] = [
     { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy (Eliška nebo Marek).' },
@@ -81,8 +82,8 @@ function GuideDrawer ({ stage }: { stage: Stage })
     return (
         <aside className={`snap-guide ${open ? 'open' : ''}`}>
             <button className="snap-guide-tab" onClick={toggle} aria-label={open ? 'Skrýt návod' : 'Zobrazit návod'} aria-expanded={open}>{open ? '▶' : '◀'}<span>Návod</span></button>
-            <div className="snap-guide-panel">
-                <h4>Co máš dělat</h4>
+            <div className="snap-guide-panel" aria-hidden={!open}>
+                <div className="snap-guide-head"><h4>Co máš dělat</h4><button className="snap-guide-close" onClick={toggle} aria-label="Zavřít návod">✕</button></div>
                 <p className="snap-guide-goal">Zjisti, kdo za účtem doopravdy je, a nenech se zmanipulovat.</p>
                 {GUIDE.map(g => (
                     <div key={g.stage} className={`snap-guide-step ${g.stage === stage ? 'now' : ''}`}><b>{g.title}</b><p>{g.text}</p></div>
