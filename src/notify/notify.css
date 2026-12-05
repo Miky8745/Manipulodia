@@ -5,6 +5,6 @@
 .notice-whatsapp .notice-icon { background: #25d366; }
 .notice-sms .notice-icon { background: #34c759; }
 .notice-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.notice-text span { color: #d0d0d5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.notice-text span { color: #d0d0d5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
 .notice small { color: #9a9aa0; font-size: 11px; align-self: flex-start; white-space: nowrap; }
 @keyframes notice-in { from { transform: translate(-50%, -140%); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }

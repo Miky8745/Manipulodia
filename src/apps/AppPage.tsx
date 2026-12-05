@@ -30,7 +30,7 @@ function AppPage ({ app }: { app: AppId })
     const [player] = useState(playerCharacter);
     // ?thread=... (from a notice) opens that conversation straight away.
     const thread = new URLSearchParams(window.location.search).get('thread');
-    useIncomingMessages(player.gender, app === 'whatsapp' ? 'wa' : undefined);
+    useIncomingMessages(player.gender, app === 'whatsapp' ? 'wa' : app === 'sms' ? 'sms' : undefined);
 
     return (
         <div className="app-page">
