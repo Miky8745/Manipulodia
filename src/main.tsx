@@ -20,14 +20,16 @@ import { APP_IDS, type AppId } from './apps/appIds.ts';
 import { storeNickFromUrl } from './lib/session.ts';
 import { routePath, withBase } from './lib/basePath.ts';
 import { startHeartbeat } from './ai/progress.ts';
+import { startViewportHeightTracking } from './lib/viewportHeight.ts';
 
 storeNickFromUrl();
 startHeartbeat();
+startViewportHeightTracking();
 const root = ReactDOM.createRoot(document.getElementById('root')!);
 const path = routePath();
 
 // Starting the game over from the menus (welcome, role and avatar pages) gives a fresh, working PC again.
-if (['/welcome', '/zaci', '/zaci/postava', '/verejnost', '/verejnost/postava', '/ucitel'].includes(path)) clearHacked();
+if (['/', '/welcome', '/zaci', '/zaci/postava', '/verejnost', '/verejnost/postava', '/ucitel'].includes(path)) clearHacked();
 
 // A hacked PC (fake prize link) has no working apps: every app page sends the player back to the locked computer.
 const isPcApp = APP_IDS.includes(path.slice(1) as AppId) || path === '/instagram';
@@ -66,9 +68,17 @@ else if (path === '/navod')
 {
     root.render(<NavodPage />);
 }
-else if (path === '/welcome')
+else if (path === '/welcome' || path === '/')
 {
     root.render(<WelcomePage />);
+}
+else if (path === '/early-access')
+{
+    root.render(
+        <React.StrictMode>
+            <App />
+        </React.StrictMode>,
+    );
 }
 else if (path === '/zaci/postava')
 {

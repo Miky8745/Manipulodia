@@ -2,12 +2,12 @@
 // and embedded as one JPEG in a minimal single-page A4 PDF, which needs no PDF library.
 import type { CertificateReview, SectionResult } from '../ai/review';
 
-const W = 1240; // A4 at 150 dpi
-const H = 1754;
+export const W = 1240; // A4 at 150 dpi
+export const H = 1754;
 const INK = '#14182b';
 const ACCENT = '#0a8f94';
 
-function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[]
+export function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[]
 {
     const lines: string[] = [];
     let line = '';
@@ -21,7 +21,10 @@ function wrap (ctx: CanvasRenderingContext2D, text: string, maxWidth: number): s
     return lines;
 }
 
-function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
+// "shrnuti" = the AI summary of a student's game; "certifikat" = the diploma for students who defended successfully.
+export type DocumentKind = 'shrnuti' | 'certifikat';
+
+function drawCertificate (name: string, kind: DocumentKind, school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
 {
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -38,12 +41,12 @@ function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sect
     ctx.textAlign = 'center';
     ctx.fillStyle = ACCENT;
     ctx.font = '40px "Press Start 2P", monospace';
-    ctx.fillText('CERTIFIKÁT', W / 2, 190);
+    ctx.fillText(kind === 'certifikat' ? 'CERTIFIKÁT' : 'SHRNUTÍ', W / 2, 190);
 
     ctx.fillStyle = INK;
     ctx.font = 'bold 66px Georgia, serif';
     // The wording is the same for everyone, so the past tense is written with both endings.
-    const headline = 'Úspěšně se bránil/a manipulaci';
+    const headline = kind === 'certifikat' ? 'Úspěšně se bránil/a manipulaci' : 'Shrnutí hry';
     ctx.fillText(headline, W / 2, 310);
 
     ctx.font = 'bold 80px Georgia, serif';
@@ -97,7 +100,7 @@ function drawCertificate (name: string, _gender: 'm' | 'f', school: string, sect
     return canvas;
 }
 
-function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
+export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
 {
     const enc = new TextEncoder();
     const parts: Uint8Array[] = [];
@@ -142,19 +145,19 @@ function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number): Blob
 export interface CertificateInput
 {
     name: string;
-    gender: 'm' | 'f';
+    kind: DocumentKind;
     sections: SectionResult[];
     review: CertificateReview;
 }
 
-function jpegOf (canvas: HTMLCanvasElement): Uint8Array
+export function jpegOf (canvas: HTMLCanvasElement): Uint8Array
 {
     const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
     const binary = atob(dataUrl.slice(dataUrl.indexOf(',') + 1));
     return Uint8Array.from(binary, c => c.charCodeAt(0));
 }
 
-function saveBlob (blob: Blob, filename: string)
+export function saveBlob (blob: Blob, filename: string)
 {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -168,8 +171,8 @@ function saveBlob (blob: Blob, filename: string)
 export async function downloadCertificates (school: string, items: CertificateInput[], filename: string)
 {
     await document.fonts.load('40px "Press Start 2P"').catch(() => undefined);
-    const pages = items.map(i => jpegOf(drawCertificate(i.name, i.gender, school, i.sections, i.review)));
+    const pages = items.map(i => jpegOf(drawCertificate(i.name, i.kind, school, i.sections, i.review)));
     saveBlob(pdfFromJpegs(pages, W, H), filename);
 }
 
-export const certificateFilename = (name: string) => `certifikat-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
+export const certificateFilename = (name: string, kind: DocumentKind) => `${kind === 'certifikat' ? 'certifikat' : 'shrnuti'}-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.pdf`;
