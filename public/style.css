@@ -109,6 +109,30 @@ body {
     position: relative;
 }
 
+/* The 1024x768 stage is landscape-shaped (4:3), so on a portrait phone the
+   narrow viewport width is what caps --stage-scale (see useStageFit),
+   leaving most of the screen empty above/below the tiny stage. Rotating
+   the whole app 90deg swaps which viewport dimension does the capping —
+   the generous vh becomes the limiting "width" instead of the cramped vw —
+   so the stage renders noticeably larger. This is the standard CSS-only
+   "force landscape" trick: it doesn't touch the device's real orientation,
+   so as soon as the visitor actually turns their phone to landscape, this
+   query stops matching and the page falls back to the normal unrotated
+   layout. useStageFit and TouchControls account for this same rotation. */
+@media (pointer: coarse) and (orientation: portrait) {
+    #app.play-app {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        height: 100dvw;
+        transform-origin: top left;
+        transform: rotate(90deg) translateY(-100%);
+    }
+}
+
 /* #app centers its children via flexbox, so the 1024x768 canvas isn't
    pinned to the page's top-left — it floats wherever flex centers it.
    Overlay buttons positioned absolutely against #app would then land
@@ -172,6 +196,73 @@ body {
     background-color: #b3161b;
     filter: none;
     transform: translate(3px, 3px);
+}
+
+.fullscreen-button {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 36, 56, 0.78);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    cursor: pointer;
+    image-rendering: pixelated;
+    /* Stepped corners instead of a smooth border-radius curve, matching the
+       other pixel-art HUD buttons. */
+    clip-path: polygon(
+        0 6px, 0 3px, 3px 3px, 3px 0, 6px 0,
+        34px 0, 37px 0, 37px 3px, 40px 3px, 40px 6px,
+        40px 34px, 40px 37px, 37px 37px, 37px 40px, 34px 40px,
+        6px 40px, 3px 40px, 3px 37px, 0 37px, 0 34px
+    );
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.fullscreen-button:hover {
+    background: rgba(14, 54, 82, 0.88);
+}
+
+.fullscreen-button:active {
+    filter: none;
+    transform: translate(2px, 2px);
+}
+
+/* A 7x7 grid of 3px "pixels" drawn with box-shadow (a single transparent
+   anchor span, each shadow layer placed at a grid cell), so the icon stays
+   crisp at any zoom without a bitmap asset. */
+.fullscreen-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+    transform: translate(-10.5px, -10.5px);
+}
+
+.fullscreen-icon-enter {
+    /* Four corner brackets pointing outward, toward the button's edges. */
+    box-shadow:
+        0px 0px 0 0 #e8fbff, 3px 0px 0 0 #e8fbff, 6px 0px 0 0 #e8fbff, 0px 3px 0 0 #e8fbff, 0px 6px 0 0 #e8fbff,
+        12px 0px 0 0 #e8fbff, 15px 0px 0 0 #e8fbff, 18px 0px 0 0 #e8fbff, 18px 3px 0 0 #e8fbff, 18px 6px 0 0 #e8fbff,
+        0px 12px 0 0 #e8fbff, 0px 15px 0 0 #e8fbff, 0px 18px 0 0 #e8fbff, 3px 18px 0 0 #e8fbff, 6px 18px 0 0 #e8fbff,
+        18px 12px 0 0 #e8fbff, 18px 15px 0 0 #e8fbff, 18px 18px 0 0 #e8fbff, 15px 18px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
+}
+
+.fullscreen-icon-exit {
+    /* Same four brackets, pulled inward toward the icon's centre. */
+    box-shadow:
+        0px 6px 0 0 #e8fbff, 3px 6px 0 0 #e8fbff, 6px 6px 0 0 #e8fbff, 6px 3px 0 0 #e8fbff, 6px 0px 0 0 #e8fbff,
+        18px 6px 0 0 #e8fbff, 15px 6px 0 0 #e8fbff, 12px 6px 0 0 #e8fbff, 12px 3px 0 0 #e8fbff, 12px 0px 0 0 #e8fbff,
+        0px 12px 0 0 #e8fbff, 3px 12px 0 0 #e8fbff, 6px 12px 0 0 #e8fbff, 6px 15px 0 0 #e8fbff, 6px 18px 0 0 #e8fbff,
+        18px 12px 0 0 #e8fbff, 15px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff, 12px 15px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
 }
 
 .online-world-leave-button {

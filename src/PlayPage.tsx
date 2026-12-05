@@ -10,6 +10,7 @@ import { PetCatButton } from './PetCatButton';
 import { NotificationBar } from './notify/NotificationBar';
 import { useIncomingMessages } from './notify/useIncomingMessages';
 import { TouchControls } from './TouchControls';
+import { FullscreenButton } from './FullscreenButton';
 import { useStageFit } from './useStageFit';
 import { playerCharacter } from './apps/player';
 import { clearHacked } from './hack';
@@ -58,6 +59,23 @@ function PlayPage()
         return () => { EventBus.off('hud-enter', onHudEnter); };
     }, []);
 
+    // Fullscreen needs a user gesture, so request it lazily on the first
+    // touch rather than on mount. Phones only, since the rotate-to-fill
+    // trick above only pays off once the browser chrome is also out of
+    // the way; desktops/tablets with a mouse are unaffected.
+    useEffect(() => {
+        if (!window.matchMedia('(pointer: coarse)').matches) return;
+
+        const requestFullscreen = () => {
+            window.removeEventListener('pointerdown', requestFullscreen);
+            if (document.fullscreenElement || !document.documentElement.requestFullscreen) return;
+            document.documentElement.requestFullscreen().catch(() => {});
+        };
+
+        window.addEventListener('pointerdown', requestFullscreen, { once: true });
+        return () => window.removeEventListener('pointerdown', requestFullscreen);
+    }, []);
+
     // R: restart /play from scratch, keeping the nickname and the chosen character.
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
@@ -86,6 +104,7 @@ function PlayPage()
                 <OnlineWorldButton />
                 <StoryDialogBox />
                 <PetCatButton />
+                <FullscreenButton />
                 <NotificationBar />
             </div>
             {/* Sibling, not a child, of .game-stage: that div is CSS-scaled to
