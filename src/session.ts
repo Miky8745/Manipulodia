@@ -19,6 +19,19 @@ export function rememberedRole (): Role | null
     return v === 'zaci' || v === 'verejnost' ? v : null;
 }
 
+// A new game (restart with R, or a new player on the entry screen) starts from zero: all chats (Instagram, WhatsApp,
+// SMS), the hack lock, the Snapchat task and the notification counters are erased. Role, nickname and the teacher's
+// per-class game IDs survive.
+const KEEP_KEYS = [ROLE_KEY, NICK_KEY, 'manipulodia-hra-id-v1', 'manipulodia-trida', 'manipulodia-player-id'];
+
+export function resetGameState ()
+{
+    const kept = KEEP_KEYS.map(key => [key, localStorage.getItem(key)] as const);
+    localStorage.clear();
+    sessionStorage.clear();
+    for (const [key, value] of kept) if (value !== null) localStorage.setItem(key, value);
+}
+
 // Wipes the game state (chats, SMS, chosen avatar, counters) but keeps role + nickname,
 // then lands on the character selection of the remembered role.
 export function restartPlatform ()

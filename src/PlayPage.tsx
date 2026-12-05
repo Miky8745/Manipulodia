@@ -13,8 +13,7 @@ import { TouchControls } from './TouchControls';
 import { FullscreenButton } from './FullscreenButton';
 import { useStageFit } from './useStageFit';
 import { playerCharacter } from './apps/player';
-import { clearHacked } from './hack';
-import { currentNick } from './session';
+import { currentNick, resetGameState } from './session';
 import { withBase } from './basePath';
 
 const STAGE_WIDTH = 1024;
@@ -83,10 +82,10 @@ function PlayPage()
             const target = event.target as HTMLElement | null;
             if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) return;
 
-            clearHacked(); // restarting from scratch also unlocks a hacked PC
             const params = new URLSearchParams({ postava: playerCharacter().id });
             const prezdivka = currentNick();
             if (prezdivka) params.set('prezdivka', prezdivka);
+            resetGameState(); // restarting = a new player and a new game: chats, SMS, hack lock, Snapchat task all reset
             window.location.href = withBase(`/play?${params.toString()}`);
         };
 

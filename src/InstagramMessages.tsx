@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTypeToFocus } from './apps/useTypeToFocus';
 import { DM_USERS, type DmUser, type useDmThreads } from './instagram/dm';
 
-function DmAvatar ({ user, size }: { user: DmUser; size: number })
+export function DmAvatar ({ user, size }: { user: DmUser; size: number })
 {
     const initials = user.name.split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
     return (
@@ -41,7 +41,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
         return (
             <div className="ig-dm">
                 <header className="ig-header">
-                    <button className="ig-back" onClick={onClose}>← Zpět</button>
+                    <button className="ig-back ig-back-pc" onClick={onClose}>← Zpět</button>
                     <b>Zprávy</b>
                     <button className="ig-back" onClick={dm.reset} aria-label="Vymazat zprávy">Vymazat</button>
                 </header>
@@ -69,7 +69,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
     return (
         <div className="ig-dm">
             <header className="ig-header">
-                <button className="ig-back" onClick={() => setOpenId(null)}>←</button>
+                <button className="ig-back ig-back-pc" onClick={() => setOpenId(null)}>←</button>
                 <span className="ig-dm-title"><DmAvatar user={active} size={28} /><span><b>{active.name}</b><small>{active.handle}</small></span></span>
                 <span style={{ width: 20 }} />
             </header>

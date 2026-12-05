@@ -268,6 +268,15 @@ export function deliverProactive (user: DmUser, player: Gender, medium: Medium, 
     store[user.id] = { msgs: [...store[user.id].msgs, { from: 'them', text }], unread: true };
     try { localStorage.setItem(STORAGE_KEYS[medium], JSON.stringify(store)); } catch { /* storage full or blocked */ }
     window.dispatchEvent(new Event(DM_EVENT));
+
+    // An Instagram message that sends the player to WhatsApp: the notice must open the WhatsApp interface
+    // (same contact, first WhatsApp message), not the Instagram chat it was written in.
+    if (medium === 'ig' && MENTIONS_WA.test(text))
+    {
+        void writeFirstWhatsAppMessage(user, player);
+        return;
+    }
+
     notify({ app: medium === 'ig' ? 'instagram' : 'whatsapp', title: user.name, text, thread: user.id });
     deliverSms(user, player, medium, reply, store[user.id].msgs, true);
 }

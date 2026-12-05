@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { CHARACTERS } from './characters';
 import posts from './instagram/posts.json';
 import { MessagesView } from './InstagramMessages';
+import { RequestsView, REQUEST_USERS } from './InstagramRequests';
 import { useDmThreads, type Kind } from './instagram/dm';
 import { creditFor, fallbackGradient, mediaUrl } from './instagram/media';
 import { playerCharacter } from './apps/player';
@@ -161,6 +162,9 @@ function InstagramPage ()
     const [tab, setTab] = useState<'home' | 'reels'>('home');
     const [story, setStory] = useState<number | null>(null);
     const [messagesOpen, setMessagesOpen] = useState(() => new URLSearchParams(window.location.search).has('thread'));
+    const [requestsOpen, setRequestsOpen] = useState(false);
+    const [answers, setAnswers] = useState<Record<string, 'accepted' | 'deleted'>>({});
+    const pending = REQUEST_USERS.filter(u => !answers[u.id]).length;
     const [player] = useState(playerCharacter);
     const dm = useDmThreads(player.gender);
     // ?thread=... (from a notice) opens that conversation straight away.
@@ -171,12 +175,15 @@ function InstagramPage ()
         <div className="ig-page">
             <NotificationBar />
             <div className="ig-phone">
-                {messagesOpen ? <MessagesView dm={dm} initialId={initialThread} onClose={() => setMessagesOpen(false)} /> : (<>
+                {messagesOpen ? <MessagesView dm={dm} initialId={initialThread} onClose={() => setMessagesOpen(false)} /> : requestsOpen ? <RequestsView onClose={() => setRequestsOpen(false)} answers={answers} setAnswer={(id, a) => setAnswers(prev => ({ ...prev, [id]: a }))} /> : (<>
                 <header className="ig-header">
-                    <button className="ig-back" onClick={() => { window.location.href = withBase(`/play?postava=${player.id}&pc=1`); }}>← Zpět na PC</button>
+                    <button className="ig-back ig-back-pc" onClick={() => { window.location.href = withBase(`/play?postava=${player.id}&pc=1`); }}>← Zpět na PC</button>
                     <span className="ig-brand">Instagram</span>
                     <span className="ig-icons">
-                        <Heart />
+                        <button className="ig-heart-button" onClick={() => setRequestsOpen(true)} aria-label="Žádosti o sledování">
+                            <Heart />
+                            {pending > 0 && <i className="ig-heart-badge">{pending}</i>}
+                        </button>
                         <button className="ig-msg-button" onClick={() => setMessagesOpen(true)} aria-label="Zprávy">
                             <Send />
                             {dm.unreadCount > 0 && <i className="ig-msg-badge">{dm.unreadCount}</i>}

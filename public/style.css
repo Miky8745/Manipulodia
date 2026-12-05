@@ -1398,3 +1398,29 @@ body {
     background: rgba(14, 195, 201, 0.55);
     border-color: rgba(14, 195, 201, 0.8);
 }
+
+/* Class (třída) code + QR */
+.trida-box { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 12px 0; }
+.trida-qr { width: 200px; height: 200px; image-rendering: pixelated; background: #fff; border-radius: 6px; }
+.trida-code-label { font-family: 'VT323', monospace; font-size: 22px; opacity: 0.8; }
+.trida-code { font-family: 'Press Start 2P', monospace; font-size: 22px; letter-spacing: 4px; }
+.trida-video { width: 100%; max-width: 320px; border-radius: 6px; background: #000; }
+.trida-scanner { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 8px 0; }
+.trida-scan-btn { margin-top: 8px; }
+
+/* Teacher overview: full screen, QR + class code beside the title, table scrolls inside */
+.prehled-bg { align-items: stretch; }
+.prehled-bg .prehled {
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-width: none;
+    box-sizing: border-box;
+    overflow-y: auto;
+    border-width: 0;
+    box-shadow: none;
+}
+.prehled-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.prehled-top .prehled-head { flex-direction: column; align-items: flex-start; }
+.prehled-top .trida-box { margin: 0; }
+.prehled-top .trida-qr { width: 220px; height: 220px; }
