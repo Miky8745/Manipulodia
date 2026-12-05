@@ -1875,3 +1875,28 @@ html.scroll-locked, html.scroll-locked body {
 .contact-rating-score { font-size: 1.15em; font-weight: bold; margin-bottom: 6px; }
 .contact-rating-reason { font-size: 0.9em; line-height: 1.5; }
 .contact-rating-end { margin-top: 8px; font-size: 0.8em; opacity: 0.75; }
+
+/* Legibility of the dialog windows: bigger, pure white text without the blurry glow, calmer line spacing and a denser background. */
+.dialog-box {
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.95) 0%, rgba(8, 36, 56, 0.93) 60%, rgba(3, 12, 22, 0.95) 100%);
+}
+.dialog-text {
+    color: #ffffff;
+    font-size: 1.22em;
+    font-weight: 500;
+    line-height: 1.55;
+    letter-spacing: 0.2px;
+    text-shadow: none;
+    -webkit-font-smoothing: antialiased;
+}
+.dialog-namebar {
+    font-size: 1em;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    color: #021f2e;
+}
+.dialog-answer-input { font-size: 1.1em; color: #ffffff; }
+.dialog-answer-input::placeholder { color: rgba(232, 251, 255, 0.6); }
+.dialog-answer-submit { font-size: 1.05em; font-weight: bold; }
+.dialog-score { font-size: 1.1em; font-weight: bold; text-shadow: none; }
+.dialog-next-button { font-size: 1.05em; }
