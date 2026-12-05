@@ -8,9 +8,13 @@ body {
 
 /* Set by useLockScroll() while a phone-app screen (Instagram, SMS, ...) is
    mounted, so dragging on it can't rubber-band the underlying document and
-   reveal this dark body background below the message bar. */
+   reveal this dark body background below the message bar.
+   Sized to the same --app-100vh var as the app screen itself (not height:
+   100%) - html's "100%" resolves against the layout viewport, which does NOT
+   shrink when the keyboard opens, so body stayed taller than the (correctly
+   shrunk) app content and showed its dark background in the gap below it. */
 html.scroll-locked, html.scroll-locked body {
-    height: 100%;
+    height: var(--app-100vh, 100vh);
     overflow: hidden;
     overscroll-behavior: none;
 }
@@ -1633,6 +1637,9 @@ html.scroll-locked, html.scroll-locked body {
 .ucitel-panel .nv-click-btn:hover { background-color: #ff5247; border-color: #fff; color: #fff; }
 .ucitel-panel .nv-click-btn:active { transform: none; box-shadow: 2px 2px 0 #000; }
 .nv-task { color: #0ec3c9; }
+.dialog-next-row { display: flex; justify-content: flex-end; margin-top: 14px; }
+.dialog-next-button { padding: 8px 20px; }
+.dialog-next-button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* Certificate column: green tick = defended, red cross = not (yet) */
 .prehled-cert-col { text-align: center; }
