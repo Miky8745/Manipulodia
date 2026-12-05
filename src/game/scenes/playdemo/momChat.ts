@@ -18,6 +18,8 @@ const MOM_FEET_IMAGE_Y = 530;
 // Where the mug is, relative to the sprite's bottom centre (for the steam).
 const MUG_OFFSET = { x: 0, y: -56 };
 const SPEAKER = 'Mamka Elišky';
+// The "Další" / "Dobře" buttons of every line can be pressed only after this many seconds.
+const OK_DELAY_S = 5;
 
 const warning = (_: 'm' | 'f' | null) => `Mimochodem, všimla jsem si, že si na Instagramu píšeš s naší Eliškou. Dej si na ní pozor.`;
 
@@ -51,15 +53,17 @@ export class MomChat
     // LINES.length + 2 = farewell shown; back to 0 once dismissed, ready to talk again
     private step = 0;
     private open = false;
+    // The farewell's "Dobře" button (and Enter) works only from this moment on.
+    private okUnlockAt = 0;
 
     constructor (private host: MomChatHost)
     {
         // Physical Enter only dismisses the final farewell line, same as before: the "Konverzovat s
         // mamkou Elišky" button is itself Enter-focusable, so a held/repeated Enter that opens the
         // conversation would otherwise also fire this handler and skip straight past the strudel line.
-        host.bus.on('hud-enter', () => { if (this.step === LINES.length + 2) this.advance(); });
+        host.bus.on('hud-enter', () => { if (this.step === LINES.length + 2 && Date.now() >= this.okUnlockAt) this.advance(); });
         // The "Další" / "Dobře" buttons step through her lines.
-        host.bus.on('story-dialog-ok', () => this.advance());
+        host.bus.on('story-dialog-ok', () => { if (Date.now() >= this.okUnlockAt) this.advance(); });
     }
 
     get active () { return this.open; }
@@ -111,9 +115,10 @@ export class MomChat
         if (this.canStart) this.start();
     }
 
-    private say (text: string, okLabel: string)
+    private say (text: string, okLabel: string, okDelay = OK_DELAY_S)
     {
-        this.host.bus.emit('story-dialog-state', { open: true, speaker: SPEAKER, text, portraitUrl: momIconUrl, okLabel });
+        this.okUnlockAt = Date.now() + okDelay * 1000;
+        this.host.bus.emit('story-dialog-state', { open: true, speaker: SPEAKER, text, portraitUrl: momIconUrl, okLabel, okDelay: okDelay || undefined });
     }
 
     private start ()

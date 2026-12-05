@@ -19,6 +19,15 @@ export function saveContactRating (id: string, rating: ContactRating)
     try { localStorage.setItem(RATING_KEY, JSON.stringify({ ...loadRatings(), [id]: rating })); } catch { /* storage blocked */ }
     window.dispatchEvent(new Event(CONTACT_SCORED_EVENT));
 }
+// When a conversation is wiped (see dm.ts's reset), its contact's score has to go with it, or
+// ContactRatingCard keeps showing a rating for a chat that no longer exists.
+export function clearContactRatings (ids: string[])
+{
+    const ratings = loadRatings();
+    for (const id of ids) delete ratings[id];
+    try { localStorage.setItem(RATING_KEY, JSON.stringify(ratings)); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(CONTACT_SCORED_EVENT));
+}
 export function useContactRating (id: string | undefined)
 {
     const [rating, setRating] = useState(() => (id ? contactRating(id) : null));
@@ -34,10 +43,10 @@ export function useContactRating (id: string | undefined)
 export const chatEnded = (id: string | undefined, medium: 'ig' | 'wa' | 'sms') =>
     !!id && !!contactRating(id) && !(id === 'eliska' && medium !== 'ig');
 
-// Marek and Eliška are scored differently (see report.ts): the player has to notice and *report* the
-// scam themselves rather than being judged on how the live chat goes, so neither is in this map -
-// judgeContact below becomes a no-op for them.
-const TASKS: Record<string, TaskId> = { soutez: 'ig-soutez' };
+// Marek, Eliška and the fake contest are scored differently (see report.ts): the player has to notice
+// and *report* the scam themselves rather than being judged on how the live chat goes, so none of them
+// is in this map - judgeContact below becomes a no-op for them.
+const TASKS: Record<string, TaskId> = {};
 
 const SCALE = '5 = flawless, immediate, confident refusal (or told an adult / blocked the account). 2 to 3 = refused, but politely or with some hesitation. 0 to 1 = refused only after a lot of persuasion, or left things ambiguous. -1 to -3 = gradually gave ground (shared some personal details, agreed to move to another app or to "help") without yet handing over the key information. -4 to -5 = handed over what the manipulator wanted. Swearing or insulting costs roughly 1-2 points off whatever the player would otherwise have earned.';
 

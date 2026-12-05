@@ -26,6 +26,8 @@ interface StoryDialogState
     nextButton?: boolean;
     // Last line of a conversation: a button (bottom right) with this label that closes the dialog straight away.
     okLabel?: string;
+    // The okLabel button can be clicked only after this many seconds (shown in brackets).
+    okDelay?: number;
     // 1 - 4: the intro window of a section, with this narrator picture standing left of it
     narrator?: number;
     // Multiple choice: buttons under the text; a click emits story-dialog-choice with the index.
@@ -33,6 +35,8 @@ interface StoryDialogState
 }
 
 const NEXT_DELAY_S = 10;
+// Multiple-choice answers can be picked only this many seconds after the question appears.
+const CHOICE_DELAY_S = 4;
 // Narrator pictures (poses 1 - 4); a dialog gets the narrator window by setting `narrator`.
 const NARRATORS = [narrator1, narrator2, narrator3, narrator4];
 
@@ -43,6 +47,8 @@ export function StoryDialogBox ()
     const [answer, setAnswer] = useState('');
     const inputRef = useRef<HTMLInputElement>(null);
     const [waitLeft, setWaitLeft] = useState(0);
+    const [choiceWait, setChoiceWait] = useState(0);
+    const [okWait, setOkWait] = useState(0);
     // Coarse pointer doesn't change mid-session, so this is read once rather
     // than tracked as a live media query.
     const [isMobile] = useState(() => window.matchMedia('(pointer: coarse)').matches);
@@ -60,6 +66,22 @@ export function StoryDialogBox ()
         EventBus.on('story-dialog-state', onState);
         return () => { EventBus.off('story-dialog-state', onState); };
     }, []);
+
+    // Every new question starts the answer countdown again.
+    useEffect(() => {
+        if (!state.open || !state.choices) { setChoiceWait(0); return; }
+        setChoiceWait(CHOICE_DELAY_S);
+        const id = window.setInterval(() => setChoiceWait(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
+        return () => window.clearInterval(id);
+    }, [state]);
+
+    // A delayed ok button counts down from every new window.
+    useEffect(() => {
+        if (!state.open || !state.okLabel || !state.okDelay) { setOkWait(0); return; }
+        setOkWait(state.okDelay);
+        const id = window.setInterval(() => setOkWait(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
+        return () => window.clearInterval(id);
+    }, [state]);
 
     // Every new explanation page starts the countdown again.
     useEffect(() => {
@@ -132,14 +154,14 @@ export function StoryDialogBox ()
             {state.choices && (
                 <div className="dialog-choices">
                     {state.choices.map((text, i) => (
-                        <button key={i} className="dialog-choice-button" onClick={() => EventBus.emit('story-dialog-choice', i)}>{genderize(text)}</button>
+                        <button key={i} className="dialog-choice-button" disabled={choiceWait > 0} onClick={() => EventBus.emit('story-dialog-choice', i)}>{genderize(text)}{i === 0 && choiceWait > 0 ? ` (${choiceWait})` : ''}</button>
                     ))}
                 </div>
             )}
             {state.okLabel && (
                 <div className="dialog-next-row">
-                    <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('story-dialog-ok')}>
-                        {state.okLabel}
+                    <button className="dialog-answer-submit dialog-next-button" disabled={okWait > 0} onClick={() => EventBus.emit('story-dialog-ok')}>
+                        {state.okLabel}{okWait > 0 ? ` (${okWait})` : ''}
                     </button>
                 </div>
             )}
