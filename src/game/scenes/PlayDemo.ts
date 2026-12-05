@@ -56,6 +56,7 @@ export class PlayDemo extends Scene
     private player!: Phaser.GameObjects.Sprite;
     private background!: Phaser.GameObjects.Image;
     private backgroundScale = 1;
+    private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;   // the arrow keys move the player like W A S D
     private keys!: { W: Phaser.Input.Keyboard.Key, A: Phaser.Input.Keyboard.Key, S: Phaser.Input.Keyboard.Key, D: Phaser.Input.Keyboard.Key };
     // Fed by the on-screen joystick (TouchControls); combined with the WASD
     // keys in update() so touch is a drop-in alternative, not a separate path.
@@ -289,6 +290,7 @@ export class PlayDemo extends Scene
         this.debugTool.create();
 
         this.keys = this.input.keyboard!.addKeys('W,A,S,D') as typeof this.keys;
+        this.cursors = this.input.keyboard!.createCursorKeys();
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
@@ -932,10 +934,22 @@ export class PlayDemo extends Scene
         let dx = 0;
         let dy = 0;
 
-        if (this.keys.A.isDown) dx -= 1;
-        if (this.keys.D.isDown) dx += 1;
-        if (this.keys.W.isDown) dy -= 1;
-        if (this.keys.S.isDown) dy += 1;
+        // W A S D has priority: the arrow keys count only while none of W A S D is held.
+        const wasd = this.keys.A.isDown || this.keys.D.isDown || this.keys.W.isDown || this.keys.S.isDown;
+        if (wasd)
+        {
+            if (this.keys.A.isDown) dx -= 1;
+            if (this.keys.D.isDown) dx += 1;
+            if (this.keys.W.isDown) dy -= 1;
+            if (this.keys.S.isDown) dy += 1;
+        }
+        else
+        {
+            if (this.cursors.left.isDown) dx -= 1;
+            if (this.cursors.right.isDown) dx += 1;
+            if (this.cursors.up.isDown) dy -= 1;
+            if (this.cursors.down.isDown) dy += 1;
+        }
 
         dx += this.touchVector.x;
         dy += this.touchVector.y;

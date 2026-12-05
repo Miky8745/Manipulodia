@@ -116,7 +116,10 @@ function NavodPage ()
         const tick = () => {
             let dx = 0, dy = 0;
             if (!canMove.current) { setAnim(a => (a.moving ? { ...a, moving: false } : a)); raf = requestAnimationFrame(tick); return; }
-            for (const k of keys.current) { dx += MOVE_KEYS[k][0]; dy += MOVE_KEYS[k][1]; }
+            // W A S D has priority over the arrow keys.
+            const held = [...keys.current];
+            const wasdHeld = held.filter(k => k.length === 1);
+            for (const k of (wasdHeld.length ? wasdHeld : held)) { dx += MOVE_KEYS[k][0]; dy += MOVE_KEYS[k][1]; }
             // The on-screen joystick (touch devices) overrides the keys while it is held; its strength sets the speed.
             const st = stickRef.current;
             const stickOn = Math.hypot(st.x, st.y) > 0.15;
@@ -336,7 +339,8 @@ function NavodPage ()
                             )}
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Postavou pohybuješ pomocí kláves W A S D, nebo pomocí joysticku.</p>
+                                    <p className="nv-hint">Postavou pohybuješ na počítači pomocí kláves W A S D nebo šipek.</p>
+                                    <p className="nv-hint nv-task">Bez klávesnice pomocí joysticku.</p>
                                     <p className="nv-hint nv-task">Zajdi za postavou v pravo.</p>
                                 </>
                             )}
