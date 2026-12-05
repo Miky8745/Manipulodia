@@ -2,6 +2,8 @@ import { Scene } from 'phaser';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import treeBackgroundUrl from '/src/sprites/environments/house_on_tree.png';
+import penBackgroundUrl from '/src/sprites/environments/kralikarna.jpg';
+import mazeBackgroundUrl from '/src/sprites/environments/labyrint.jpg';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
 import hackMainUrl from '/src/sprites/story/hack/hack-main.png';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
@@ -32,6 +34,7 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
+const AREA_CHARACTER_SCALE_MULTIPLIER = 3;
 const TRANSITION_MS = 350;
 
 type Facing = 'down' | 'up' | 'left';
@@ -74,6 +77,14 @@ export class PlayDemo extends Scene
     private treeEntry!: BorderBox;
     private treeBorders: BorderBox[] = [];
     private treeExit: BorderBox[] = [];
+    // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
+    private area: 'pen' | 'maze' | null = null;
+    private penEntry!: BorderBox;
+    private penBorders: BorderBox[] = [];
+    private penExit: BorderBox[] = [];
+    private mazeEntry!: BorderBox;
+    private mazeBorders: BorderBox[] = [];
+    private mazeExit: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     // Standing next to the bed opens the Snapchat mini task (button + Enter).
     private bedZones: BorderBox[] = [];
@@ -95,6 +106,12 @@ export class PlayDemo extends Scene
     private walkingPitchTarget = 1;
     private walkingPitchRetargetAt = 0;
 
+    // Jacking in/out of the internet: the same clip, played forwards going in and
+    // backwards (a separately-built reversed AudioBuffer - Web Audio has no real
+    // negative playbackRate) coming back out.
+    private moveToDigitalSound!: Phaser.Sound.BaseSound;
+    private moveToDigitalReverseSound!: Phaser.Sound.BaseSound;
+
     constructor ()
     {
         super('PlayDemo');
@@ -106,12 +123,15 @@ export class PlayDemo extends Scene
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
         this.load.image('tree-background', treeBackgroundUrl);
+        this.load.image('pen-background', penBackgroundUrl);
+        this.load.image('maze-background', mazeBackgroundUrl);
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         preloadTreeCats(this);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
         this.load.audio('cat-sfx', withBase('/assets/sfx/cat.mp3'));
+        this.load.audio('move-to-digital', withBase('/assets/sfx/move_to_digital.mp3'));
         preloadStoryImages(this);
         preloadCharacterSheets(this);
     }
@@ -135,6 +155,12 @@ export class PlayDemo extends Scene
         this.treeEntry = sceneBorders.treeEntry;
         this.treeBorders = sceneBorders.treeIndoor;
         this.treeExit = sceneBorders.treeExit;
+        this.penEntry = sceneBorders.penEntry;
+        this.penBorders = sceneBorders.penIndoor;
+        this.penExit = sceneBorders.penExit;
+        this.mazeEntry = sceneBorders.mazeEntry;
+        this.mazeBorders = sceneBorders.mazeIndoor;
+        this.mazeExit = sceneBorders.mazeExit;
         this.spaceEntres = sceneBorders.spaceEntres;
         this.bedZones = sceneBorders.bedZones;
         this.bedArea = sceneBorders.bedArea;
@@ -145,6 +171,9 @@ export class PlayDemo extends Scene
         this.applyCharacterScale();
 
         this.walkingSound = this.sound.add('walking-sfx', { loop: true, volume: 0.5 });
+
+        this.moveToDigitalSound = this.sound.add('move-to-digital');
+        this.moveToDigitalReverseSound = this.sound.add(this.buildReversedAudio('move-to-digital', 'move-to-digital-reverse'));
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
         if (sceneBorders.spawn)
@@ -159,7 +188,7 @@ export class PlayDemo extends Scene
         this.cat = new CatInteraction({
             scene: this,
             isInRoom: () => this.inRoom,
-            isInClass: () => this.inClass || this.inTree,
+            isInClass: () => this.inClass || this.inTree || !!this.area,
             getPlayer: () => this.player,
             boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y),
             toScreenCoords: (x, y) => this.toScreenCoords(x, y)
@@ -262,7 +291,7 @@ export class PlayDemo extends Scene
 
         const onLeaveRoomRequest = () =>
         {
-            if (this.inRoom && !this.inClass && !this.inTree && !this.transitioning) this.leaveRoom();
+            if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.transitioning) this.leaveRoom();
         };
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
@@ -332,6 +361,7 @@ export class PlayDemo extends Scene
     {
         if (this.inClass) return CLASS_CHARACTER_SCALE_MULTIPLIER;
         if (this.inTree) return TREE_CHARACTER_SCALE_MULTIPLIER;
+        if (this.area) return AREA_CHARACTER_SCALE_MULTIPLIER;
         return this.inRoom ? ROOM_CHARACTER_SCALE_MULTIPLIER : 1;
     }
 
@@ -361,6 +391,27 @@ export class PlayDemo extends Scene
 
         this.walkingPitch += (this.walkingPitchTarget - this.walkingPitch) * 0.05;
         (this.walkingSound as Phaser.Sound.WebAudioSound).setRate(this.walkingPitch);
+    }
+
+    // Builds a reversed copy of an already-loaded clip's AudioBuffer and registers it in the
+    // audio cache under a new key, so `this.sound.add(reverseKey)` plays it backwards - Web
+    // Audio's playbackRate doesn't support reliable reverse playback, so the samples themselves
+    // have to be flipped. Falls back to the forward key (HTML5 Audio has no buffer to flip).
+    private buildReversedAudio (sourceKey: string, reverseKey: string): string
+    {
+        const manager = this.sound as Phaser.Sound.WebAudioSoundManager;
+        const buffer: AudioBuffer | undefined = this.cache.audio.get(sourceKey);
+        if (!buffer || !manager.context) return sourceKey;
+
+        const reversed = manager.context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+        for (let channel = 0; channel < buffer.numberOfChannels; channel++)
+        {
+            const src = buffer.getChannelData(channel);
+            const dst = reversed.getChannelData(channel);
+            for (let i = 0; i < src.length; i++) dst[i] = src[src.length - 1 - i];
+        }
+        this.cache.audio.add(reverseKey, reversed);
+        return reverseKey;
     }
 
     private characterLabel ()
@@ -417,6 +468,8 @@ export class PlayDemo extends Scene
         this.player.anims.stop();
         this.player.setTexture(this.character, this.idleFrame());
 
+        (zoomingIn ? this.moveToDigitalSound : this.moveToDigitalReverseSound).play();
+
         const cam = this.cameras.main;
         const cyan = 0x00ffe6;
         const w = this.scale.width;
@@ -461,6 +514,7 @@ export class PlayDemo extends Scene
     private enterRoom () { this.transition(() => this.applyEnterRoom()); }
     private leaveRoom () { this.transition(() => this.applyLeaveRoom()); }
     private enterClass () { this.transition(() => this.applyEnterClass()); }
+    private enterArea (area: 'pen' | 'maze') { this.transition(() => this.applyEnterArea(area)); }
     private enterTree () { this.transition(() => this.applyEnterTree()); }
     private enterOnlineWorld () { this.transitionToInternet(() => this.applyEnterOnlineWorld(), true); }
     private leaveOnlineWorld () { this.transitionToInternet(() => this.applyLeaveOnlineWorld(), false); }
@@ -488,6 +542,21 @@ export class PlayDemo extends Scene
         this.classMikulas = this.add.sprite(feet.x, feet.y - FOOT_OFFSET * CLASS_CHARACTER_SCALE_MULTIPLIER, 'mikulas', 0)
             .setScale(scale)
             .setDepth(feet.y / 1000);
+    }
+
+    private applyEnterArea (area: 'pen' | 'maze')
+    {
+        this.area = area;
+        this.inRoom = true;
+        this.background.setTexture(area === 'pen' ? 'pen-background' : 'maze-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        this.borders = area === 'pen' ? this.penBorders : this.mazeBorders;
+        // Start just inside the gate, feet on the path.
+        const start = area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
+        this.player.setPosition(start.x, start.y - FOOT_OFFSET * AREA_CHARACTER_SCALE_MULTIPLIER);
+        this.applyCharacterScale();
+        EventBus.emit('room-state', false);
     }
 
     private applyEnterTree ()
@@ -524,6 +593,8 @@ export class PlayDemo extends Scene
     {
         const exitBox = this.inClass ? this.classEntry : this.roomTrigger;
         const fromTree = this.inTree;
+        const fromArea = this.area;
+        this.area = null;
         this.mom.hide();
         this.treeCats.hide();
         this.classMikulas?.destroy();
@@ -548,6 +619,13 @@ export class PlayDemo extends Scene
             // Back at the foot of the ladder, in the free strip between the tree and the sandbox.
             const foot = this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
             this.player.setPosition(foot.x, foot.y - FOOT_OFFSET);
+        }
+
+        if (fromArea)
+        {
+            const door = fromArea === 'pen' ? this.penEntry : this.mazeEntry;
+            const out = this.toScreenCoords(door.x + door.width / 2, door.y + door.height + (fromArea === 'pen' ? 12 : 20));
+            this.player.setPosition(out.x, out.y - FOOT_OFFSET);
         }
 
         this.applyCharacterScale();
@@ -817,6 +895,28 @@ export class PlayDemo extends Scene
             this.enterClass();
         }
 
+        if (!this.inRoom && !this.transitioning && this.penEntry && this.boxContainsScreenPoint(this.penEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        {
+            this.enterArea('pen');
+            return;
+        }
+        if (!this.inRoom && !this.transitioning && this.mazeEntry && this.boxContainsScreenPoint(this.mazeEntry, this.player.x, this.player.y + FOOT_OFFSET))
+        {
+            this.enterArea('maze');
+            return;
+        }
+
+        if (this.area)
+        {
+            const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            const exits = this.area === 'pen' ? this.penExit : this.mazeExit;
+            if (exits.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
+            {
+                this.leaveRoom();
+                return;
+            }
+        }
+
         const atTreeEntry = !this.inRoom && !this.transitioning && !!this.treeEntry
             && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET);
         if (atTreeEntry !== this.atTreeEntry)
@@ -850,7 +950,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        if (this.inRoom && !this.inClass && !this.inTree)
+        if (this.inRoom && !this.inClass && !this.inTree && !this.area)
         {
             const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
@@ -860,7 +960,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        if (this.inRoom && !this.inClass && !this.inTree && !this.inOnlineWorld)
+        if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld)
         {
             const atBed = this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atBed !== this.atBed)
