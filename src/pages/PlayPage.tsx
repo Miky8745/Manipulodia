@@ -9,6 +9,7 @@ import { StoryDialogBox } from '../components/StoryDialogBox';
 import { PetCatButton } from '../components/buttons/PetCatButton';
 import { TreeHouseButton } from '../components/buttons/TreeHouseButton';
 import { PenButton } from '../components/buttons/PenButton';
+import { MomTalkButton } from '../components/buttons/MomTalkButton';
 import { MazeButton } from '../components/buttons/MazeButton';
 import { NotificationBar } from '../notify/NotificationBar';
 import { GameCompleteModal } from '../components/GameCompleteModal';
@@ -109,6 +110,7 @@ function PlayPage()
                 <PetCatButton />
                 <TreeHouseButton />
                 <PenButton />
+                <MomTalkButton />
                 <MazeButton />
                 <FullscreenButton />
                 <NotificationBar />

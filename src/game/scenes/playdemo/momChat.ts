@@ -15,7 +15,6 @@ const MOM_IMAGE_X = 428;
 const MOM_FEET_IMAGE_Y = 530;
 // Where the mug is, relative to the sprite's bottom centre (for the steam).
 const MUG_OFFSET = { x: 0, y: -56 };
-const TALK_DISTANCE = 290;
 const SPEAKER = 'Mamka Elišky';
 
 const LINES = [
@@ -53,6 +52,8 @@ export class MomChat
         host.bus.on('story-dialog-answer', (text: string) => this.onAnswer(text));
         // Enter / the touch "OK" button dismisses the farewell line.
         host.bus.on('hud-enter', () => this.advance());
+        // The "Dobře" button of the farewell line.
+        host.bus.on('story-dialog-ok', () => this.advance());
     }
 
     get active () { return this.open; }
@@ -95,19 +96,18 @@ export class MomChat
         if (this.open) this.close();
     }
 
-    // Called every frame while the player is in the tree house.
-    update ()
+    // The conversation no longer starts by itself: the "Konverzovat s mamkou Elišky" button (shown in the
+    // tree_rozhovortrigger area) calls begin(). It can be held once per visit.
+    get canStart () { return !!this.sprite && !this.open && this.step === 0; }
+
+    begin ()
     {
-        if (!this.sprite || this.open || this.step !== 0) return;
-        const player = this.host.getPlayer();
-        const dx = player.x - this.sprite.x;
-        const dy = player.y - (this.sprite.y - this.sprite.height / 2);
-        if (Math.hypot(dx, dy) < TALK_DISTANCE) this.start();
+        if (this.canStart) this.start();
     }
 
-    private say (text: string, withAnswer: boolean)
+    private say (text: string, withAnswer: boolean, okLabel?: string)
     {
-        this.host.bus.emit('story-dialog-state', { open: true, speaker: SPEAKER, text, portraitUrl: momIconUrl, askOpenAnswer: withAnswer });
+        this.host.bus.emit('story-dialog-state', { open: true, speaker: SPEAKER, text, portraitUrl: momIconUrl, askOpenAnswer: withAnswer, okLabel });
     }
 
     private start ()
@@ -128,7 +128,7 @@ export class MomChat
         this.host.scene.time.delayedCall(900, () => {
             if (!this.open) return;
             if (answeredStep === 1) { this.step = 2; this.say(LINES[1], true); }
-            else { this.step = 3; this.say(farewell(this.host.playerGender()), false); }
+            else { this.step = 3; this.say(farewell(this.host.playerGender()), false, 'Dobře'); }
         });
     }
 
