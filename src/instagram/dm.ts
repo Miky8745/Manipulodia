@@ -4,7 +4,7 @@ import { addSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
 import { requestReply, type ChatMessage } from '../ai/chatApi';
 import { nickInstruction } from '../ai/nick';
-import { judgeContact } from './judge';
+import { judgeContact, clearContactRatings } from './judge';
 import { isTaskDone } from '../ai/progress';
 
 export type Gender = 'm' | 'f';
@@ -472,6 +472,8 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
     const reset = () =>
     {
         try { localStorage.removeItem(STORAGE_KEYS[channel]); } catch { /* storage blocked */ }
+        const users = channel === 'ig' ? DM_USERS.filter(u => isOnInstagram(u.id)) : DM_USERS;
+        clearContactRatings(users.map(u => u.id));
         setStore(seed(player, channel));
     };
 
