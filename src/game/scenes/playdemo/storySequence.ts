@@ -223,10 +223,10 @@ export class StorySequence
 
         if (atRampa && !this.atRampa)
         {
-            this.open('playground-bench', {
-                speaker: this.host.characterLabel(),
-                text: 'Sedím na lavičce v parku a čekám na kamaráda.'
-            });
+            // Story mode: the narrator sets the scene (in his own window); free play keeps the player's own line.
+            this.open('playground-bench', storyMode()
+                ? { speaker: 'Vypravěč', text: 'Sedíš na lavičce v parku a čekáš na kamaráda.' }
+                : { speaker: this.host.characterLabel(), text: 'Sedím na lavičce v parku a čekám na kamaráda.' });
         }
         this.atRampa = atRampa;
 
@@ -274,7 +274,8 @@ export class StorySequence
                 raised: mode === 'class',
                 speaker: dialog.speaker,
                 text: dialog.text,
-                character: this.host.characterId()
+                // The narrator has his own window and figure, never the player's portrait.
+                ...(dialog.speaker === 'Vypravěč' ? { narrator: 1 } : { character: this.host.characterId() })
             });
         }
         this.host.setCatButtonVisible(false);
@@ -447,6 +448,7 @@ export class StorySequence
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Vypravěč',
+                narrator: 1,
                 text: 'Postarší muž snižuje vzdálenost mezi vámi'
             });
             this.narratorAutoCloseTimer = this.host.scene.time.delayedCall(7000, () => this.dismissNarrator());

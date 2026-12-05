@@ -95,7 +95,9 @@ export function StoryDialogBox ()
 
     const showKeyboard = isMobile && !!state.askOpenAnswer && !state.busy;
 
-    const narratorImage = state.narrator ? NARRATORS[Math.min(3, Math.max(0, state.narrator - 1))] : undefined;
+    // Whenever the narrator speaks he gets his own window (never the plain grey one), even if the scene forgot to ask for it.
+    const narratorPose = state.narrator ?? (state.speaker === 'Vypravěč' ? 1 : 0);
+    const narratorImage = narratorPose ? NARRATORS[Math.min(3, Math.max(0, narratorPose - 1))] : undefined;
 
     return (
         <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''} ${state.speaker === 'Vypravěč' ? 'dialog-narrator' : ''} ${narratorImage ? 'dialog-narrator-intro' : ''} ${showKeyboard ? 'dialog-box-fullscreen' : ''}`}>
