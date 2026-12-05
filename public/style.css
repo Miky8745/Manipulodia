@@ -278,6 +278,61 @@ html.scroll-locked, html.scroll-locked body {
         18px 12px 0 0 #e8fbff, 15px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff, 12px 15px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
 }
 
+/* Top-left corner, "stuck on something?" teleport-to-spawn button — same
+   pixel-art frame as .fullscreen-button, mirrored to the other corner. */
+.unstuck-button {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 36, 56, 0.78);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    cursor: pointer;
+    image-rendering: pixelated;
+    clip-path: polygon(
+        0 6px, 0 3px, 3px 3px, 3px 0, 6px 0,
+        34px 0, 37px 0, 37px 3px, 40px 3px, 40px 6px,
+        40px 34px, 40px 37px, 37px 37px, 37px 40px, 34px 40px,
+        6px 40px, 3px 40px, 3px 37px, 0 37px, 0 34px
+    );
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.unstuck-button:hover {
+    background: rgba(14, 54, 82, 0.88);
+}
+
+.unstuck-button:active {
+    filter: none;
+    transform: translate(2px, 2px);
+}
+
+/* A small reticle (crosshair with corner dots), same box-shadow-grid
+   technique as .fullscreen-icon, reading as "teleport to this spot". */
+.unstuck-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+    transform: translate(-10.5px, -10.5px);
+    box-shadow:
+        9px 0px 0 0 #e8fbff, 9px 3px 0 0 #e8fbff,
+        9px 15px 0 0 #e8fbff, 9px 18px 0 0 #e8fbff,
+        0px 9px 0 0 #e8fbff, 3px 9px 0 0 #e8fbff,
+        15px 9px 0 0 #e8fbff, 18px 9px 0 0 #e8fbff,
+        6px 6px 0 0 #e8fbff, 12px 6px 0 0 #e8fbff,
+        6px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff;
+}
+
 .online-world-leave-button {
     position: absolute;
     bottom: 14px;
@@ -798,6 +853,10 @@ html.scroll-locked, html.scroll-locked body {
 /* Character selection (/verejnost/postava) */
 .postava-panel {
     width: min(900px, 94vw);
+    max-height: 94vh;
+    max-height: 94dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .postava-list {
@@ -806,7 +865,7 @@ html.scroll-locked, html.scroll-locked body {
     justify-content: center;
     gap: 16px;
     width: 100%;
-    max-height: 60vh;
+    max-height: 50vh;
     overflow-y: auto;
     padding: 4px;
     box-sizing: border-box;
@@ -1026,6 +1085,44 @@ html.scroll-locked, html.scroll-locked body {
     cursor: default;
 }
 
+/* While the on-screen keyboard (mobile only, see VirtualKeyboard.tsx) is up,
+   the dialog takes over the whole stage instead of floating as a small
+   bubble. .game-stage is uniformly scaled to fit the real screen (see
+   useStageFit), so a bigger box here means bigger, more forgiving keys once
+   that scale is applied — this is the whole point: "fat-finger" tolerance. */
+.dialog-box.dialog-box-fullscreen {
+    left: 16px;
+    right: 16px;
+    top: 16px;
+    bottom: 16px;
+    width: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+}
+.dialog-box.dialog-box-fullscreen.is-active {
+    transform: none;
+}
+.dialog-box.dialog-box-fullscreen .dialog-text {
+    flex: 0 0 auto;
+}
+.dialog-box.dialog-box-fullscreen .dialog-answer-row {
+    flex: 0 0 auto;
+}
+.dialog-box.dialog-box-fullscreen .virtual-keyboard {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+}
+.dialog-box.dialog-box-fullscreen .virtual-keyboard-row {
+    flex: 1 1 0;
+}
+.dialog-box.dialog-box-fullscreen .virtual-key {
+    height: auto;
+    font-size: 1.3em;
+}
+
 /* Narrator lines have no character portrait, so the panel doesn't need
    the left-hand gutter reserved for it. */
 .dialog-box.dialog-box-no-portrait {
@@ -1114,7 +1211,7 @@ html.scroll-locked, html.scroll-locked body {
 .virtual-key {
     flex: 1;
     min-width: 0;
-    height: 38px;
+    height: 44px;
     background-color: #04141f;
     color: #e8fbff;
     border: 2px solid rgba(198, 243, 255, 0.8);
@@ -1398,7 +1495,7 @@ html.scroll-locked, html.scroll-locked body {
 
 /* /zaci and /verejnost: wider window so "Manipulodia - veřejnost" fits on one line (~19px per character). */
 .ucitel-panel.ucitel-panel-wide { width: 480px; max-width: calc(100vw - 32px); }
-.ucitel-panel-wide .ucitel-title { white-space: nowrap; }
+.ucitel-panel-wide .ucitel-title { width: 100%; box-sizing: border-box; overflow-wrap: break-word; text-align: center; }
 
 /* Classroom dialogs: portraits cropped from the school pictures (same box and look as the old man's). */
 .dialog-portrait-kuba, .dialog-portrait-radek, .dialog-portrait-pepa { background-repeat: no-repeat; image-rendering: auto; }
@@ -1565,36 +1662,42 @@ html.scroll-locked, html.scroll-locked body {
 .nv-map { position: relative; flex: 1 1 60%; min-width: 0; overflow: hidden; background: #1a1f36; border: 4px solid #f2f2f2; }
 .nv-map-img { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; will-change: transform; }
 .nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
-.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-.nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
+.nv-arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 20px solid #0ec3c9;
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+    z-index: 4;
+}
+.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 12px); overflow-y: auto; }
+.nv-hint { margin: clamp(4px, 1.2vh, 10px) 0 0; font-size: clamp(16px, 3.2vh, 36px); line-height: 1.15; }
 .nv-pad { display: none; align-self: center; gap: 8px; }
 @media (pointer: coarse) { .nv-pad { display: flex; } }
 .nv-pad-btn { min-width: 56px; touch-action: none; }
-.nv-legend h2 { margin: 6px 0; font-size: 26px; color: #0ec3c9; font-weight: normal; }
-.nv-legend ul { margin: 0; padding-left: 20px; font-size: 26px; line-height: 1.3; }
+.nv-legend h2 { margin: 6px 0; font-size: clamp(14px, 2.3vh, 26px); color: #0ec3c9; font-weight: normal; }
+.nv-legend ul { margin: 0; padding-left: 20px; font-size: clamp(14px, 2.3vh, 26px); line-height: 1.3; }
 .nv-legend li { margin-bottom: 4px; }
 .nv-side .ucitel-start { margin-top: auto; }
-.nv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .nv-head .ucitel-title { margin: 0; }
-.nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
 
-/* On a portrait phone the 80vw/80vh box with a 60/40 side-by-side split left both
-   the map and the instructions too narrow to use, with desktop-sized (36px/26px)
-   text overflowing the panel. Stack map-over-controls instead and shrink the
-   type to fit; landscape phones/tablets keep the side-by-side layout, which
-   already has the width for it. */
+/* On a coarse-pointer portrait phone, stack map-over-controls instead of the
+   side-by-side split (there isn't the width for it). Unlike /play's Phaser
+   canvas — a single rigid bitmap that scale() shrinks uniformly — this page
+   is plain DOM text/flex layout, so the 90deg "force landscape" trick (see
+   #app.play-app above) can't be reused here: rotating the whole tree rotates
+   every nowrap text node with it, and a nowrap button's width becomes its
+   on-screen HEIGHT post-rotation, blowing out its container's height budget
+   (that's what made the back button look "gigantic" and overflow the panel
+   when this page briefly also carried the play-app class — reverted). */
 @media (pointer: coarse) and (orientation: portrait) {
     .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
     .nv-split { flex-direction: column; gap: 8px; }
     .nv-map { flex: 1 1 auto; min-height: 0; }
     .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
-    .nv-head .ucitel-title { font-size: 15px; }
-    .nv-hint { margin-top: 4px; font-size: 16px; line-height: 1.2; }
-    .nv-legend h2 { font-size: 18px; }
-    .nv-legend ul, .nv-legend li { font-size: 14px; }
-    .nv-pad-btn { min-width: 44px; padding: 8px; }
-    .ucitel-panel .nv-click-btn { font-size: 18px; padding: 6px 10px; bottom: 8px; }
-    .nv-edit-label { font-size: 11px; }
 }
 
 
@@ -1697,3 +1800,62 @@ html.scroll-locked, html.scroll-locked body {
 /* "Do hry" blinks without stopping once it can be clicked */
 @keyframes nv-blink-btn { 50% { color: #ff3b3b; border-color: #ff3b3b; } }
 .nv-ready { animation: nv-blink-btn 0.5s ease-in-out infinite; }
+
+/* Dialog windows use the original sci-fi HUD look (cyan on dark, corner brackets) again; only the portrait shows just the face. */
+.dialog-portrait-sprite {
+    width: 124px;
+    height: 124px;
+    image-rendering: pixelated;
+    background-size: 608% auto;
+    background-position: 5.14% 0.1%;
+    background-repeat: no-repeat;
+}
+
+/* Section pop-up (3 s): name of the section on entering, "Sekce dokončena" at the end. Same sci-fi HUD look as the dialogs. */
+.section-notice {
+    position: absolute;
+    top: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    min-width: 280px;
+    max-width: 80%;
+    box-sizing: border-box;
+    padding: 12px 30px 14px;
+    text-align: center;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.86) 0%, rgba(8, 36, 56, 0.72) 60%, rgba(3, 12, 22, 0.86) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    border-radius: 0;
+    pointer-events: none;
+    animation: section-notice-in 0.35s ease-out, section-notice-out 0.4s ease-in 2.6s forwards;
+}
+.section-notice-label { font-size: 0.8em; letter-spacing: 2px; text-transform: uppercase; color: #7fd8ff; margin-bottom: 4px; }
+.section-notice-title { font-size: 1.15em; line-height: 1.4; }
+.section-notice-done { border-color: #9bffb0; }
+.section-notice-done .section-notice-label { color: #9bffb0; }
+@keyframes section-notice-in { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes section-notice-out { to { opacity: 0; transform: translate(-50%, -10px); } }
+
+/* Rating of an online contact (Instagram / WhatsApp pages): score + reason, same HUD look as the dialogs. */
+.contact-toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    width: min(460px, 92vw);
+    box-sizing: border-box;
+    padding: 12px 20px 14px;
+    text-align: center;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.94) 0%, rgba(8, 36, 56, 0.9) 60%, rgba(3, 12, 22, 0.94) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.7);
+    cursor: pointer;
+    animation: section-notice-in 0.35s ease-out;
+}
+.contact-toast-label { font-size: 0.8em; letter-spacing: 2px; text-transform: uppercase; color: #7fd8ff; margin-bottom: 6px; }
+.contact-toast-score { font-size: 1.2em; font-weight: bold; margin-bottom: 6px; }
+.contact-toast-positive { color: #9bffb0; }
+.contact-toast-negative { color: #ff9b9b; }
+.contact-toast-reason { font-size: 0.95em; line-height: 1.5; }

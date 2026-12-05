@@ -111,8 +111,22 @@ app.post('/api/chat', async (req, res) => {
     }
 });
 
+// ---- Worksheets (stored data: src/data/worksheets.json, two levels: lehci = 10-12, tezsi = 13-15) ----
+// The teacher's page downloads the stored worksheet instead of asking the AI each time; edit the JSON to change it.
+const worksheetsFile = path.join(__dirname, '..', 'src', 'data', 'worksheets.json');
+app.get('/api/worksheets/:level', (req, res) => {
+    try {
+        const all = JSON.parse(fs.readFileSync(worksheetsFile, 'utf8'));
+        const sheet = all[req.params.level];
+        if (!sheet) return res.status(404).json({ error: 'unknown worksheet level' });
+        res.json(sheet);
+    } catch (err) {
+        res.status(500).json({ error: 'worksheets unavailable', detail: String(err) });
+    }
+});
+
 // ---- Players & progress (in-memory) ----
-const TOTAL_TASKS = 5;
+const TOTAL_TASKS = 8;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 

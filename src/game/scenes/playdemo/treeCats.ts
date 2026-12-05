@@ -37,7 +37,7 @@ export class TreeCats
         if (this.cats.length) return;
         SPAWNS.forEach(([x, y, sheet, flip]) => {
             const pos = this.toScreen(x, y);
-            const cat = this.scene.add.sprite(pos.x, pos.y, KEY(sheet), 0).setOrigin(0.5, 1).setFlipX(flip).setDepth(pos.y / 1000);
+            const cat = this.scene.add.sprite(pos.x, pos.y, KEY(sheet), 0).setOrigin(0.5, 1).setFlipX(flip).setDepth(-1 + pos.y / 1000000);   // always behind the characters (player, mum), above the background; cats sort among themselves
             this.cats.push(cat);
             this.animate(cat, POSES[sheet] === 'sleep');
         });

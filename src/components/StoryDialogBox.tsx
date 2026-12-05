@@ -19,6 +19,8 @@ interface StoryDialogState
     raised?: boolean;
     // Explanation pages: moving on only through the "Další" button, which can be clicked after a short wait.
     nextButton?: boolean;
+    // Last line of a conversation: a button (bottom right) with this label that closes the dialog straight away.
+    okLabel?: string;
 }
 
 const NEXT_DELAY_S = 10;
@@ -84,7 +86,7 @@ export function StoryDialogBox ()
     const showKeyboard = isMobile && !!state.askOpenAnswer && !state.busy;
 
     return (
-        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''}`}>
+        <div className={`dialog-box story-dialog-box ${hasPortrait ? '' : 'dialog-box-no-portrait'} ${active ? 'is-active' : ''} ${state.raised ? 'story-dialog-raised' : ''} ${showKeyboard ? 'dialog-box-fullscreen' : ''}`}>
             {state.portraitUrl ? (
                 <div
                     className={`dialog-portrait ${state.portraitClass ?? ''}`}
@@ -101,6 +103,21 @@ export function StoryDialogBox ()
             {typeof state.score === 'number' && (
                 <div className={`dialog-score ${state.score >= 0 ? 'dialog-score-positive' : 'dialog-score-negative'}`}>
                     Skóre: {state.score > 0 ? `+${state.score}` : state.score} / 5
+                </div>
+            )}
+            {/* Every window without any other button gets "Pokračovat", which does what Enter does (next window). */}
+            {!state.askOpenAnswer && !state.nextButton && !state.okLabel && (
+                <div className="dialog-next-row">
+                    <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('hud-enter')}>
+                        Pokračovat
+                    </button>
+                </div>
+            )}
+            {state.okLabel && (
+                <div className="dialog-next-row">
+                    <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('story-dialog-ok')}>
+                        {state.okLabel}
+                    </button>
                 </div>
             )}
             {state.nextButton && (

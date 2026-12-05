@@ -2,6 +2,8 @@ import { Scene } from 'phaser';
 import backgroundUrl from '../../sprites/environments/main.jpg';
 import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import treeBackgroundUrl from '/src/sprites/environments/house_on_tree.png';
+import penBackgroundUrl from '/src/sprites/environments/kralikarna.jpg';
+import mazeBackgroundUrl from '/src/sprites/environments/labyrint.jpg';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
 import hackMainUrl from '/src/sprites/story/hack/hack-main.png';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
@@ -22,6 +24,10 @@ import { CatInteraction } from './playdemo/catInteraction';
 import { NpcManager } from './playdemo/npcs';
 import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/momChat';
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
+import { markMini } from './progressBridge';
+import { TaskMarks, SectionFlow, SECTION_NOTICE_EVENT, type SceneKey } from './playdemo/taskMarks';
+import { HayStory, preloadHayStory } from './playdemo/hayStory';
+import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
@@ -32,6 +38,10 @@ const FOOT_OFFSET = TARGET_CHARACTER_HEIGHT * 0.4;
 const ROOM_CHARACTER_SCALE_MULTIPLIER = 3;
 const CLASS_CHARACTER_SCALE_MULTIPLIER = 2;
 const TREE_CHARACTER_SCALE_MULTIPLIER = 3;
+// The bench at the top of the maze (picture pixels): reaching it marks it as visited (its "!" disappears).
+const MAZE_BENCH: BorderBox = { x: 1330, y: 20, width: 230, height: 170 };
+const AREA_CHARACTER_SCALE_MULTIPLIER = 3;   // the pen
+const MAZE_CHARACTER_SCALE_MULTIPLIER = 2;
 const TRANSITION_MS = 350;
 
 type Facing = 'down' | 'up' | 'left';
@@ -57,6 +67,10 @@ export class PlayDemo extends Scene
     private transitioning = false;
     private atComputer = false;
     private atTreeEntry = false;
+    private atPenEntry = false;
+    private atMazeEntry = false;
+    // Mikuláš, a static NPC standing in front of the blackboard in the classroom, facing the camera.
+    private classMikulas?: Phaser.GameObjects.Sprite;
     private inOnlineWorld = false;
     private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
@@ -72,6 +86,21 @@ export class PlayDemo extends Scene
     private treeEntry!: BorderBox;
     private treeBorders: BorderBox[] = [];
     private treeExit: BorderBox[] = [];
+    private treeTalk: BorderBox[] = [];
+    private treeSpawn?: BorderBox;
+    private penSpawn?: BorderBox;
+    private atTreeTalk = false;
+    // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
+    private area: 'pen' | 'maze' | null = null;
+    private mazeSpawn?: BorderBox;
+    private penEntries: BorderBox[] = [];
+    // The pen entry area the player is standing in / last used (the way back out leads below it).
+    private penDoor?: BorderBox;
+    private penBorders: BorderBox[] = [];
+    private penExit: BorderBox[] = [];
+    private mazeEntry!: BorderBox;
+    private mazeBorders: BorderBox[] = [];
+    private mazeExit: BorderBox[] = [];
     private spaceEntres: BorderBox[] = [];
     // Standing next to the bed opens the Snapchat mini task (button + Enter).
     private bedZones: BorderBox[] = [];
@@ -79,6 +108,8 @@ export class PlayDemo extends Scene
     private bedButton?: Phaser.GameObjects.Container;
     private atBed = false;
     private borders: BorderBox[] = [];
+    // The outside spawn box (spawn.txt), kept around for the "unstuck" button's main-map case.
+    private mainSpawn?: BorderBox;
 
     private debugTool!: DebugBorderTool;
     private story!: StorySequence;
@@ -86,6 +117,11 @@ export class PlayDemo extends Scene
     private npcs!: NpcManager;
     private mom!: MomChat;
     private treeCats!: TreeCats;
+    private penRabbits!: PenRabbits;
+    private hayStory!: HayStory;
+    private taskMarks!: TaskMarks;
+    private sectionFlow = new SectionFlow(data => EventBus.emit(SECTION_NOTICE_EVENT, data));
+    private rampaZones: BorderBox[] = [];
 
     private walkingSound!: Phaser.Sound.BaseSound;
     // Drifts the walking sound's pitch up/down over time instead of a flat loop.
@@ -110,8 +146,12 @@ export class PlayDemo extends Scene
         this.load.image('room-background', roomBackgroundUrl);
         this.load.image('class-background', classBackgroundUrl);
         this.load.image('tree-background', treeBackgroundUrl);
+        this.load.image('pen-background', penBackgroundUrl);
+        this.load.image('maze-background', mazeBackgroundUrl);
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         preloadTreeCats(this);
+        preloadPenRabbits(this);
+        preloadHayStory(this);
         this.load.image('internet-background', internetBackgroundUrl);
         this.load.image('hack-main', hackMainUrl);
         this.load.audio('walking-sfx', withBase('/assets/sfx/walking.mp3'));
@@ -140,6 +180,16 @@ export class PlayDemo extends Scene
         this.treeEntry = sceneBorders.treeEntry;
         this.treeBorders = sceneBorders.treeIndoor;
         this.treeExit = sceneBorders.treeExit;
+        this.treeTalk = sceneBorders.treeTalk;
+        this.treeSpawn = sceneBorders.treeSpawn;
+        this.penSpawn = sceneBorders.penSpawn;
+        this.penEntries = sceneBorders.penEntries;
+        this.mazeSpawn = sceneBorders.mazeSpawn;
+        this.penBorders = sceneBorders.penIndoor;
+        this.penExit = sceneBorders.penExit;
+        this.mazeEntry = sceneBorders.mazeEntry;
+        this.mazeBorders = sceneBorders.mazeIndoor;
+        this.mazeExit = sceneBorders.mazeExit;
         this.spaceEntres = sceneBorders.spaceEntres;
         this.bedZones = sceneBorders.bedZones;
         this.bedArea = sceneBorders.bedArea;
@@ -155,6 +205,7 @@ export class PlayDemo extends Scene
         this.moveToDigitalReverseSound = this.sound.add(this.buildReversedAudio('move-to-digital', 'move-to-digital-reverse'));
 
         // Start in the spawn area (feet at its centre); the scene is created once per /play load.
+        this.mainSpawn = sceneBorders.spawn;
         if (sceneBorders.spawn)
         {
             const spawn = this.toScreenCoords(
@@ -167,7 +218,7 @@ export class PlayDemo extends Scene
         this.cat = new CatInteraction({
             scene: this,
             isInRoom: () => this.inRoom,
-            isInClass: () => this.inClass || this.inTree,
+            isInClass: () => this.inClass || this.inTree || !!this.area,
             getPlayer: () => this.player,
             boxContainsScreenPoint: (box, x, y) => this.boxContainsScreenPoint(box, x, y),
             toScreenCoords: (x, y) => this.toScreenCoords(x, y)
@@ -220,7 +271,12 @@ export class PlayDemo extends Scene
             }
         });
         this.treeCats = new TreeCats(this, (x, y) => this.toScreenCoords(x, y));
+        this.hayStory = new HayStory(this, [{ x: 1020, y: 320, width: 680, height: 540 }], (box, x, y) => this.boxContainsScreenPoint(box, x, y));
+        this.taskMarks = new TaskMarks(this, (x, y) => this.toScreenCoords(x, y));
+        this.taskMarks.create();
+        this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.story.setRampaZones(sceneBorders.rampa);
+        this.rampaZones = sceneBorders.rampa;
         this.story.setClassFlowerZones(sceneBorders.classFlower);
 
         this.debugTool = new DebugBorderTool({
@@ -236,7 +292,7 @@ export class PlayDemo extends Scene
 
         for (const key of ['ESC', 'ENTER', 'SPACE'])
         {
-            this.input.keyboard!.on(`keydown-${key}`, () => this.story.advance());
+            this.input.keyboard!.on(`keydown-${key}`, () => { this.hayStory.close(); this.story.advance(); });
         }
 
         // Enter outside a story picture presses the on-screen button (enter the online world, pet the cat, leave...).
@@ -270,11 +326,50 @@ export class PlayDemo extends Scene
 
         const onLeaveRoomRequest = () =>
         {
-            if (this.inRoom && !this.inClass && !this.inTree && !this.transitioning) this.leaveRoom();
+            if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.transitioning) this.leaveRoom();
         };
 
         EventBus.on('leave-room-request', onLeaveRoomRequest);
         this.events.once('shutdown', () => EventBus.off('leave-room-request', onLeaveRoomRequest));
+
+        // "Unstuck" button: teleport the player back to the spawn point of whichever
+        // section they're currently in (same position each section's applyEnter* already
+        // uses) without swapping background/borders — just in case they wedged themselves
+        // into the collision geometry somewhere unreachable.
+        const onUnstuckRequest = () =>
+        {
+            if (this.transitioning || this.inOnlineWorld) return;
+            if (this.inClass)
+            {
+                this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+            }
+            else if (this.inTree)
+            {
+                const start = this.toScreenCoords(780, 640);
+                this.player.setPosition(start.x, start.y - FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER);
+            }
+            else if (this.area)
+            {
+                const start = this.area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
+                this.player.setPosition(start.x, start.y - FOOT_OFFSET * (this.area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
+            }
+            else if (this.inRoom)
+            {
+                this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
+            }
+            else if (this.mainSpawn)
+            {
+                const spawn = this.toScreenCoords(
+                    this.mainSpawn.x + this.mainSpawn.width / 2,
+                    this.mainSpawn.y + this.mainSpawn.height / 2
+                );
+                this.player.setPosition(spawn.x, spawn.y - FOOT_OFFSET);
+            }
+            else return;
+            this.applyCharacterScale();
+        };
+        EventBus.on('unstuck-request', onUnstuckRequest);
+        this.events.once('shutdown', () => EventBus.off('unstuck-request', onUnstuckRequest));
 
         const onEnterOnlineWorldRequest = () =>
         {
@@ -292,6 +387,33 @@ export class PlayDemo extends Scene
 
         EventBus.on('enter-tree-request', onEnterTreeRequest);
         this.events.once('shutdown', () => EventBus.off('enter-tree-request', onEnterTreeRequest));
+
+        const onTreeTalkRequest = () =>
+        {
+            if (!this.atTreeTalk || !this.inTree || this.transitioning) return;
+            this.atTreeTalk = false;
+            EventBus.emit('tree-talk-zone', false);
+            this.mom.begin();
+        };
+
+        EventBus.on('tree-talk-request', onTreeTalkRequest);
+        this.events.once('shutdown', () => EventBus.off('tree-talk-request', onTreeTalkRequest));
+
+        const onEnterPenRequest = () =>
+        {
+            if (this.atPenEntry && !this.inRoom && !this.transitioning) this.enterArea('pen');
+        };
+
+        EventBus.on('enter-pen-request', onEnterPenRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-pen-request', onEnterPenRequest));
+
+        const onEnterMazeRequest = () =>
+        {
+            if (this.atMazeEntry && !this.inRoom && !this.transitioning) this.enterArea('maze');
+        };
+
+        EventBus.on('enter-maze-request', onEnterMazeRequest);
+        this.events.once('shutdown', () => EventBus.off('enter-maze-request', onEnterMazeRequest));
 
         const onLeaveOnlineWorldRequest = () =>
         {
@@ -340,6 +462,7 @@ export class PlayDemo extends Scene
     {
         if (this.inClass) return CLASS_CHARACTER_SCALE_MULTIPLIER;
         if (this.inTree) return TREE_CHARACTER_SCALE_MULTIPLIER;
+        if (this.area) return this.area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER;
         return this.inRoom ? ROOM_CHARACTER_SCALE_MULTIPLIER : 1;
     }
 
@@ -492,6 +615,7 @@ export class PlayDemo extends Scene
     private enterRoom () { this.transition(() => this.applyEnterRoom()); }
     private leaveRoom () { this.transition(() => this.applyLeaveRoom()); }
     private enterClass () { this.transition(() => this.applyEnterClass()); }
+    private enterArea (area: 'pen' | 'maze') { this.transition(() => this.applyEnterArea(area)); }
     private enterTree () { this.transition(() => this.applyEnterTree()); }
     private enterOnlineWorld () { this.transitionToInternet(() => this.applyEnterOnlineWorld(), true); }
     private leaveOnlineWorld () { this.transitionToInternet(() => this.applyLeaveOnlineWorld(), false); }
@@ -506,7 +630,34 @@ export class PlayDemo extends Scene
         this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
+        this.showClassMikulas();
         // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
+        EventBus.emit('room-state', false);
+    }
+
+    // Mikuláš stands on the floor in front of the blackboard (picture pixels), facing the camera (frame 0 = front idle pose).
+    private showClassMikulas ()
+    {
+        const scale = (TARGET_CHARACTER_HEIGHT * CLASS_CHARACTER_SCALE_MULTIPLIER) / CONTENT_HEIGHT.mikulas;
+        const feet = this.toScreenCoords(1050, 480);
+        this.classMikulas = this.add.sprite(feet.x, feet.y - FOOT_OFFSET * CLASS_CHARACTER_SCALE_MULTIPLIER, 'mikulas', 0)
+            .setScale(scale)
+            .setDepth(feet.y / 1000);
+    }
+
+    private applyEnterArea (area: 'pen' | 'maze')
+    {
+        this.area = area;
+        this.inRoom = true;
+        this.background.setTexture(area === 'pen' ? 'pen-background' : 'maze-background');
+        this.backgroundScale = Math.max(this.scale.width / this.background.width, this.scale.height / this.background.height);
+        this.background.setScale(this.backgroundScale);
+        this.borders = area === 'pen' ? this.penBorders : this.mazeBorders;
+        // Start just inside the gate, feet on the path.
+        const start = area === 'pen' ? this.toScreenCoords(920, 1030) : this.toScreenCoords(960, 1115);
+        this.player.setPosition(start.x, start.y - FOOT_OFFSET * (area === 'maze' ? MAZE_CHARACTER_SCALE_MULTIPLIER : AREA_CHARACTER_SCALE_MULTIPLIER));
+        this.applyCharacterScale();
+        if (area === 'pen') this.penRabbits.show();
         EventBus.emit('room-state', false);
     }
 
@@ -544,8 +695,13 @@ export class PlayDemo extends Scene
     {
         const exitBox = this.inClass ? this.classEntry : this.roomTrigger;
         const fromTree = this.inTree;
+        const fromArea = this.area;
+        this.area = null;
         this.mom.hide();
         this.treeCats.hide();
+        this.penRabbits.hide();
+        this.classMikulas?.destroy();
+        this.classMikulas = undefined;
         this.player.setDepth(0);
         this.inClass = false;
         this.inTree = false;
@@ -563,9 +719,23 @@ export class PlayDemo extends Scene
         this.player.setPosition(exitPoint.x, exitPoint.y);
         if (fromTree)
         {
-            // Back at the foot of the ladder, in the free strip between the tree and the sandbox.
-            const foot = this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
+            // Back outside: in the middle of the tree_spawn area (fallback: the foot of the ladder).
+            const spawn = this.treeSpawn;
+            const foot = spawn
+                ? this.toScreenCoords(spawn.x + spawn.width / 2, spawn.y + spawn.height / 2)
+                : this.toScreenCoords(this.treeEntry.x + this.treeEntry.width / 2, this.treeEntry.y + this.treeEntry.height + 40);
             this.player.setPosition(foot.x, foot.y - FOOT_OFFSET);
+        }
+
+        if (fromArea)
+        {
+            // Pen: just below the entry used; maze: in the middle of the maze_spawn area.
+            const spawn = fromArea === 'pen' ? this.penSpawn : this.mazeSpawn;
+            const door = fromArea === 'pen' ? (this.penDoor ?? this.penEntries[0]) : this.mazeEntry;
+            const out = spawn
+                ? this.toScreenCoords(spawn.x + spawn.width / 2, spawn.y + spawn.height / 2)
+                : this.toScreenCoords(door.x + door.width / 2, door.y + door.height + (fromArea === 'pen' ? 12 : 20));
+            this.player.setPosition(out.x, out.y - FOOT_OFFSET);
         }
 
         this.applyCharacterScale();
@@ -752,7 +922,7 @@ export class PlayDemo extends Scene
         this.npcs.setActive(outside);
         if (outside && !this.debugTool.active) this.npcs.update(delta);
 
-        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active)
+        if (this.debugTool.active || this.transitioning || this.inOnlineWorld || this.story.active || this.mom.active || this.hayStory.active)
         {
             if (this.walkingSound.isPlaying) this.walkingSound.stop();
             return;
@@ -835,6 +1005,36 @@ export class PlayDemo extends Scene
             this.enterClass();
         }
 
+        // The pen is entered with the "Vstoupit do ohrady" button, shown while the player touches the entry area.
+        const penHit = this.inRoom || this.transitioning ? undefined
+            : this.penEntries.find(box => this.boxContainsScreenPoint(box, this.player.x, this.player.y + FOOT_OFFSET));
+        if (penHit) this.penDoor = penHit;
+        const atPenEntry = !!penHit;
+        if (atPenEntry !== this.atPenEntry)
+        {
+            this.atPenEntry = atPenEntry;
+            EventBus.emit('pen-zone', atPenEntry);
+        }
+        // The maze works the same way: "Vstoupit do bludiště" while the player touches the entry area.
+        const atMazeEntry = !this.inRoom && !this.transitioning && !!this.mazeEntry
+            && this.boxContainsScreenPoint(this.mazeEntry, this.player.x, this.player.y + FOOT_OFFSET);
+        if (atMazeEntry !== this.atMazeEntry)
+        {
+            this.atMazeEntry = atMazeEntry;
+            EventBus.emit('maze-zone', atMazeEntry);
+        }
+
+        if (this.area)
+        {
+            const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            const exits = this.area === 'pen' ? this.penExit : this.mazeExit;
+            if (exits.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
+            {
+                this.leaveRoom();
+                return;
+            }
+        }
+
         const atTreeEntry = !this.inRoom && !this.transitioning && !!this.treeEntry
             && this.boxContainsScreenPoint(this.treeEntry, this.player.x, this.player.y + FOOT_OFFSET);
         if (atTreeEntry !== this.atTreeEntry)
@@ -843,9 +1043,17 @@ export class PlayDemo extends Scene
             EventBus.emit('tree-zone', atTreeEntry);
         }
 
+        // "Konverzovat s mamkou Elišky": offered while the player stands in the tree_rozhovortrigger area.
+        const atTreeTalk = this.inTree && this.mom.canStart
+            && this.treeTalk.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y + FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER));
+        if (atTreeTalk !== this.atTreeTalk)
+        {
+            this.atTreeTalk = atTreeTalk;
+            EventBus.emit('tree-talk-zone', atTreeTalk);
+        }
+
         if (this.inTree)
         {
-            this.mom.update();
             // Whoever stands lower on the floor is drawn in front (cats and the mum are sorted the same way).
             this.player.setDepth((this.player.y + FOOT_OFFSET * TREE_CHARACTER_SCALE_MULTIPLIER) / 1000);
             const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
@@ -859,6 +1067,8 @@ export class PlayDemo extends Scene
         if (this.inClass)
         {
             const footY = this.player.y + FOOT_OFFSET * this.characterScaleMultiplier();
+            // Whoever stands lower is drawn in front (Mikuláš is sorted the same way).
+            this.player.setDepth(footY / 1000);
             if (this.classExit.some(zone => this.boxContainsScreenPoint(zone, this.player.x, footY)))
             {
                 this.leaveRoom();
@@ -866,7 +1076,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        if (this.inRoom && !this.inClass && !this.inTree)
+        if (this.inRoom && !this.inClass && !this.inTree && !this.area)
         {
             const atComputer = this.spaceEntres.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atComputer !== this.atComputer)
@@ -876,7 +1086,7 @@ export class PlayDemo extends Scene
             }
         }
 
-        if (this.inRoom && !this.inClass && !this.inTree && !this.inOnlineWorld)
+        if (this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld)
         {
             const atBed = this.bedZones.some(zone => this.boxContainsScreenPoint(zone, this.player.x, this.player.y));
             if (atBed !== this.atBed)
@@ -887,6 +1097,21 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
+        const sceneKey: SceneKey = this.inOnlineWorld ? 'online' : this.area ?? (this.inTree ? 'tree' : this.inClass ? 'class' : this.inRoom ? 'room' : 'main');
+        const atPark = !this.inRoom && this.rampaZones.some(z => this.boxContainsScreenPoint(z, this.player.x, this.player.y + FOOT_OFFSET));
+        const busy = this.story.active || this.mom.active || this.hayStory.active || this.transitioning;
+        if (this.area === 'maze' && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier())) markMini('lavicka');
+        this.taskMarks.update(sceneKey, this.time.now, busy);
+        if (this.sectionFlow.update(sceneKey, busy, atPark))
+        {
+            // Section finished: after a moment the player is sent back out of the picture.
+            this.time.delayedCall(1600, () => {
+                if (this.transitioning) return;
+                if (this.inOnlineWorld) this.leaveOnlineWorld();
+                else if (this.inRoom) this.leaveRoom();
+            });
+        }
+        this.hayStory.update(this.area === 'pen', this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }
 }

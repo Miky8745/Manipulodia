@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useDmThreads } from '../instagram/dm';
 import { playerCharacter } from './player';
 import { NotificationBar } from '../notify/NotificationBar';
+import { ContactScoreToast } from '../components/ContactScoreToast';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { TikTokApp } from './TikTokApp';
 import { YouTubeApp } from './YouTubeApp';
@@ -38,6 +39,7 @@ function AppPage ({ app }: { app: AppId })
     return (
         <div className="app-page">
             <NotificationBar />
+            <ContactScoreToast />
             <div className={`app-window app-${app}`}>
                 <header className="app-header">
                     <button className="app-back-pc" onClick={() => { window.location.href = withBase(`/play?postava=${player.id}&pc=1`); }}>← Zpět na PC</button>
