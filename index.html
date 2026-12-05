@@ -2,6 +2,23 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8" />
+    <script>
+        // Build uses a relative base ("./assets/..."), which resolves against the
+        // CURRENT URL's directory. That's correct for single-segment routes like
+        // /instagram (directory = site root) but wrong for anything deeper, like
+        // /ucitel/prehled (directory = .../ucitel/) - on GitHub Pages that 404s
+        // every asset (JS, CSS, favicon) because of the extra path segment. A
+        // <base> tag fixes resolution for every relative URL later in this
+        // document; inserted before any other resource tag so it applies to all
+        // of them. Computed the same way lib/basePath.ts does at runtime.
+        (function ()
+        {
+            var repo = location.hostname.endsWith('.github.io') ? (location.pathname.split('/')[1] || '') : '';
+            var base = document.createElement('base');
+            base.href = repo ? '/' + repo + '/' : '/';
+            document.head.appendChild(base);
+        })();
+    </script>
     <link rel="icon" type="image/png" href="/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <link rel="stylesheet" href="/style.css">
