@@ -4,7 +4,7 @@ import roomBackgroundUrl from '../../sprites/environments/room.jpg';
 import classBackgroundUrl from '../../sprites/environments/class.jpg';
 import hackMainUrl from '/src/sprites/story/hack/hack-main.png';
 import internetBackgroundUrl from '../../sprites/environments/internet.jpg';
-import { CHARACTERS } from '../../characters';
+import { CHARACTERS } from '../../lib/characters';
 import { EventBus } from '../EventBus';
 import {
     Character,
@@ -13,7 +13,7 @@ import {
     initialCharacter,
     preloadCharacterSheets
 } from './playdemo/characterSheets';
-import { withBase } from '../../basePath';
+import { withBase } from '../../lib/basePath';
 import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';

@@ -1,4 +1,4 @@
-import { CHARACTERS } from '../characters';
+import { CHARACTERS } from '../lib/characters';
 import { DM_USERS } from '../instagram/dm';
 
 // Sprite frame 0 for the game's own avatars; a coloured initials badge for the new accounts.

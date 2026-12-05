@@ -1,10 +1,10 @@
 // Live progress for the teacher's overview: every finished task is stored locally and pushed to the server
 // (PATCH /api/players/:id/progress), which the teacher's page polls. Only students that joined a class report.
 // A heartbeat keeps "last active" fresh and re-registers the student if the server forgot them (restart).
-import { apiFetch } from '../apiFetch';
-import { PLAYER_ID_KEY, TRIDA_KEY } from '../trida';
-import { withBase } from '../basePath';
-import { CHARACTERS } from '../characters';
+import { apiFetch } from '../lib/apiFetch';
+import { PLAYER_ID_KEY, TRIDA_KEY } from '../lib/trida';
+import { withBase } from '../lib/basePath';
+import { CHARACTERS } from '../lib/characters';
 
 const KEY = 'manipulodia-tasks-v2'; // { taskId: { points, max } }
 const NICK_KEY = 'manipulodia-prezdivka';

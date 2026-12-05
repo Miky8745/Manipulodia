@@ -4,7 +4,7 @@ import { PersonAvatar } from './PersonAvatar';
 import { useTypeToFocus } from './useTypeToFocus';
 import { MAMKA_HISTORY, MAMKA_ID, MAMKA_LINK_TITLE, MAMKA_NAME, clockOf, dayLabel, mamkaText, useMamka } from './mamka';
 import { playerCharacter } from './player';
-import { withBase } from '../basePath';
+import { withBase } from '../lib/basePath';
 
 // WhatsApp chat with the same AI personas as Instagram: same names, and the AI remembers what was said elsewhere.
 export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof useDmThreads>; initialId?: string | null })
