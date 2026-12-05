@@ -17,7 +17,7 @@ import { BorderBox, loadSceneBorders } from './playdemo/borders';
 import { DebugBorderTool } from './playdemo/debugTool';
 import { preloadStoryImages, StorySequence } from './playdemo/storySequence';
 import { CatInteraction } from './playdemo/catInteraction';
-import { unreadSmsCount, isHacked } from '../smsBridge';
+import { unreadSmsCount, isHacked, currentNick } from '../smsBridge';
 
 const CAPTURED_KEYS = 'W,A,S,D';
 
@@ -268,7 +268,8 @@ export class PlayDemo extends Scene
 
     private characterLabel ()
     {
-        return CHARACTERS.find(c => c.id === this.character)?.label ?? this.character;
+        // The player's own lines are labelled with the chosen nickname.
+        return currentNick().trim() || (CHARACTERS.find(c => c.id === this.character)?.label ?? this.character);
     }
 
     private boxContainsScreenPoint (box: BorderBox, screenX: number, screenY: number)
