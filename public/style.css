@@ -1209,3 +1209,6 @@ body {
     background: rgba(91, 194, 232, 0.5);
     transform: translate(3px, 3px);
 }
+
+/* "Otevřít Snapchat": at the bottom, next to the bed (the computer button sits at the top, by the desk). */
+.computer-button-frame.bed-button-frame { top: auto; bottom: 12px; left: 218px; }

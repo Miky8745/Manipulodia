@@ -7,6 +7,7 @@ import './snapchat/snapchat.css';
 
 const DONE_KEY = 'snap-done-v1';
 const loadDone = (): Record<string, number> => { try { return JSON.parse(localStorage.getItem(DONE_KEY) ?? '{}'); } catch { return {}; } };
+const GUIDE_KEY = 'snap-guide-seen-v1';
 const backToRoom = () => { window.location.href = `/play?postava=${playerCharacter().id}&bed=1`; };
 
 // Snapchat mini task opened at the bed: investigate the snaps of a new contact (Eliška or Marek), flag the warning
@@ -15,6 +16,7 @@ export default function SnapchatPage ()
 {
     const [active, setActive] = useState<Case | null>(null);
     const [done, setDone] = useState<Record<string, number>>(loadDone);
+    const [stage, setStage] = useState<Stage>('list');
 
     const finish = (c: Case, points: number) =>
     {
@@ -39,11 +41,11 @@ export default function SnapchatPage ()
         <div className="snap-page">
             <div className="snap-phone">
                 <header className="snap-top">
-                    <button className="snap-link" onClick={active ? () => setActive(null) : backToRoom}>{active ? '← Snapy' : '← Zpět do pokoje'}</button>
+                    <button className="snap-link" onClick={active ? () => { setActive(null); setStage('list'); } : backToRoom}>{active ? '← Snapy' : '← Zpět do pokoje'}</button>
                     <b>👻 Snapchat</b>
                     <span />
                 </header>
-                {active ? <CaseView key={active.id} c={active} onFinish={points => finish(active, points)} onClose={() => setActive(null)} /> : (
+                {active ? <CaseView key={active.id} c={active} onStage={setStage} onFinish={points => finish(active, points)} onClose={() => { setActive(null); setStage('list'); }} /> : (
                     <div className="snap-list">
                         <p className="snap-lead">Dva nové účty ti poslaly snapy. <b>Kdo za nimi doopravdy je?</b> Prozkoumej fotky, najdi varovné signály a rozhodni se.</p>
                         {CASES.map(c => (
@@ -57,13 +59,43 @@ export default function SnapchatPage ()
                     </div>
                 )}
             </div>
+            <GuideDrawer stage={stage} />
         </div>
+    );
+}
+
+// Slide-out guide on the right edge: click the arrow to pull it out. The step the player is on is highlighted.
+type Stage = 'list' | 'snaps' | 'verdict' | 'result';
+const GUIDE: { stage: Stage; title: string; text: string }[] = [
+    { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy (Eliška nebo Marek).' },
+    { stage: 'snaps', title: '2. Prozkoumej snapy', text: 'Projdi všechny snapy. Přes nástroje 🔍 📍 👤 💬 zjistíš, odkud je fotka, kde a kdy vznikla, jaký je účet a co psal(a) v chatu. Varovné věci označ 🚩. Pozor: ne všechno je podezřelé.' },
+    { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš. U reakce můžeš vybrat víc možností.' },
+    { stage: 'result', title: '4. Výsledek', text: 'Zjistíš body, co jsi přehlédl(a) a jak manipulace fungovala. Pak můžeš zkusit druhý kontakt.' }
+];
+
+function GuideDrawer ({ stage }: { stage: Stage })
+{
+    const [open, setOpen] = useState(() => { try { return !localStorage.getItem(GUIDE_KEY); } catch { return true; } });
+    const toggle = () => { setOpen(o => !o); try { localStorage.setItem(GUIDE_KEY, '1'); } catch { /* storage blocked */ } };
+
+    return (
+        <aside className={`snap-guide ${open ? 'open' : ''}`}>
+            <button className="snap-guide-tab" onClick={toggle} aria-label={open ? 'Skrýt návod' : 'Zobrazit návod'} aria-expanded={open}>{open ? '▶' : '◀'}<span>Návod</span></button>
+            <div className="snap-guide-panel">
+                <h4>Co máš dělat</h4>
+                <p className="snap-guide-goal">Zjisti, kdo za účtem doopravdy je, a nenech se zmanipulovat.</p>
+                {GUIDE.map(g => (
+                    <div key={g.stage} className={`snap-guide-step ${g.stage === stage ? 'now' : ''}`}><b>{g.title}</b><p>{g.text}</p></div>
+                ))}
+                <small>Enter = žluté tlačítko</small>
+            </div>
+        </aside>
     );
 }
 
 type Step = 'snaps' | 'verdict' | 'result';
 
-function CaseView ({ c, onFinish, onClose }: { c: Case; onFinish: (points: number) => void; onClose: () => void })
+function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage: Stage) => void; onFinish: (points: number) => void; onClose: () => void })
 {
     const [step, setStep] = useState<Step>('snaps');
     const [index, setIndex] = useState(0);
@@ -72,6 +104,8 @@ function CaseView ({ c, onFinish, onClose }: { c: Case; onFinish: (points: numbe
     const [flagged, setFlagged] = useState<Set<string>>(new Set());
     const [identity, setIdentity] = useState<string | null>(null);
     const [actions, setActions] = useState<Set<string>>(new Set());
+
+    useEffect(() => { onStage(step); }, [step, onStage]);
 
     const toggle = (set: Set<string>, id: string) => { const next = new Set(set); if (!next.delete(id)) next.add(id); return next; };
     const go = (i: number) => { setIndex(i); setTool(null); setSeen(s => new Set(s).add(i)); };

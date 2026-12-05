@@ -17,7 +17,7 @@ export function BedButton ()
     if (!visible) return null;
 
     return (
-        <div className="computer-button-frame">
+        <div className="computer-button-frame bed-button-frame">
             <button className="computer-button bed-button" onClick={() => EventBus.emit('open-snapchat-request')}>
                 Otevřít Snapchat
             </button>
