@@ -128,6 +128,9 @@ export class HayStory
     private round3Order: { text: string; base: number; reply: string }[] = [];
     private path: PathId = 'respectful';
     private delta = 0;
+    // What the player said in rounds 1 and 2 (for the note the review is written from).
+    private said1 = '';
+    private said2 = '';
 
     constructor (
         private scene: Scene,
@@ -235,6 +238,7 @@ export class HayStory
             const option = this.round1Order[i];
             if (!option) return;
             this.path = option.path;
+            this.said1 = option.text;
             this.showRound2();
         }
         else if (this.step === 'choose2')
@@ -242,6 +246,7 @@ export class HayStory
             const option = this.round2Order[i];
             if (!option) return;
             this.delta = option.delta;
+            this.said2 = option.text;
             this.showRound3();
         }
         else if (this.step === 'choose3')
@@ -250,7 +255,8 @@ export class HayStory
             if (!option) return;
             this.step = 'result';
             const score = Math.max(-5, Math.min(5, option.base + this.delta));
-            reportTask('kralikarna', score, 5, `Babička v králíkárně: ${option.text}`);
+            // Here the player is not the victim: they are the one pushing granny (without knowing it is manipulation), so the note says so.
+            reportTask('kralikarna', score, 5, `Hráč sám chtěl po babičce pochovat králíka, ona řekla ne, a on na ni tlačil (o manipulaci nevěděl). Řekl: 1) "${this.said1}" 2) "${this.said2}" 3) "${option.text}"`);
             EventBus.emit('story-dialog-state', { open: true, speaker: 'Vypravěč', text: option.reply, narrator: 1, score });
         }
     }

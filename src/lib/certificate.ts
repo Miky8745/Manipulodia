@@ -1,5 +1,5 @@
 // Certificate as a downloadable PDF. The page is drawn on a canvas (so Czech letters work with any system font)
-// and embedded as one JPEG in a minimal single-page A4 PDF, which needs no PDF library.
+// and embedded as JPEGs (one per page) in a minimal A4 PDF, which needs no PDF library.
 import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-ext-400.css';
 import '@fontsource/dm-sans/latin-700.css';
@@ -32,7 +32,12 @@ export const CERT_THRESHOLD = 0.55;
 // "shrnuti" = the AI summary of a student's game; "certifikat" = the diploma for students who defended successfully.
 export type DocumentKind = 'shrnuti' | 'certifikat';
 
-function drawCertificate (name: string, kind: DocumentKind, school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement
+// The text is laid out in flow: when the next block no longer fits on the page, it continues on a new page
+// (a task block is never split in half). Every page gets the frame, a page number and the footer.
+const PAGE_BOTTOM = H - 150; // the lowest y a block of text may reach
+const KIND_LABEL: Record<DocumentKind, string> = { certifikat: 'Certifikát', shrnuti: 'Shrnutí' };
+
+function newPage (): { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D }
 {
     const canvas = document.createElement('canvas');
     canvas.width = W;
@@ -45,6 +50,28 @@ function drawCertificate (name: string, kind: DocumentKind, school: string, sect
     ctx.strokeRect(40, 40, W - 80, H - 80);
     ctx.lineWidth = 3;
     ctx.strokeRect(64, 64, W - 128, H - 128);
+    return { canvas, ctx };
+}
+
+function drawCertificate (name: string, gender: 'm' | 'f', kind: DocumentKind, school: string, sections: SectionResult[], review: CertificateReview): HTMLCanvasElement[]
+{
+    const pages: HTMLCanvasElement[] = [];
+    let { canvas, ctx } = newPage();
+    pages.push(canvas);
+    let y = 0;
+
+    // Continues on a fresh page with a small heading, so the reader knows whose document it is.
+    const nextPage = () =>
+    {
+        ({ canvas, ctx } = newPage());
+        pages.push(canvas);
+        ctx.textAlign = 'center';
+        ctx.fillStyle = ACCENT;
+        ctx.font = 'bold 34px Georgia, serif';
+        ctx.fillText(`${KIND_LABEL[kind]} · ${name} (pokračování)`, W / 2, 160);
+        ctx.textAlign = 'left';
+        y = 220;
+    };
 
     ctx.textAlign = 'center';
     ctx.fillStyle = ACCENT;
@@ -53,8 +80,8 @@ function drawCertificate (name: string, kind: DocumentKind, school: string, sect
 
     ctx.fillStyle = INK;
     ctx.font = 'bold 66px Georgia, serif';
-    // The wording is the same for everyone, so the past tense is written with both endings.
-    const headline = kind === 'certifikat' ? 'Úspěšně se bránil/a manipulaci' : 'Shrnutí hry';
+    // The past tense follows the gender the player chose.
+    const headline = kind === 'certifikat' ? (gender === 'f' ? 'Úspěšně se bránila manipulaci' : 'Úspěšně se bránil manipulaci') : 'Shrnutí hry';
     ctx.fillText(headline, W / 2, 310);
 
     ctx.font = 'bold 80px Georgia, serif';
@@ -68,12 +95,18 @@ function drawCertificate (name: string, kind: DocumentKind, school: string, sect
     ctx.textAlign = 'left';
     ctx.fillStyle = INK;
     ctx.font = '33px Georgia, serif';
-    let y = 570;
-    for (const line of wrap(ctx, review.summary, W - 240)) { ctx.fillText(line, 120, y); y += 46; }
+    y = 570;
+    for (const line of wrap(ctx, review.summary, W - 240))
+    {
+        if (y > PAGE_BOTTOM) { nextPage(); ctx.fillStyle = INK; ctx.font = '33px Georgia, serif'; }
+        ctx.fillText(line, 120, y);
+        y += 46;
+    }
 
     y += 30;
     const got = sections.reduce((a, s) => a + s.points, 0);
     const max = sections.reduce((a, s) => a + s.max, 0);
+    if (y > PAGE_BOTTOM) nextPage();
     ctx.font = 'bold 34px Georgia, serif';
     ctx.fillStyle = ACCENT;
     ctx.fillText(`Celkem: ${got} z ${max} bodů · ${sections.length} vyřešených úloh`, 120, y);
@@ -81,6 +114,11 @@ function drawCertificate (name: string, kind: DocumentKind, school: string, sect
 
     for (const s of sections)
     {
+        ctx.font = '28px Georgia, serif';
+        const lines = wrap(ctx, review.sections[s.id] ?? '', W - 240);
+        // The whole block (title + text) has to fit; otherwise it starts on the next page.
+        if (y + 40 + 52 + lines.length * 38 + 6 > PAGE_BOTTOM) nextPage();
+
         y += 40;
         ctx.strokeStyle = '#d5d8e6';
         ctx.lineWidth = 2;
@@ -97,15 +135,21 @@ function drawCertificate (name: string, kind: DocumentKind, school: string, sect
         ctx.fillStyle = '#2b3047';
         ctx.font = '28px Georgia, serif';
         y += 52;
-        for (const line of wrap(ctx, review.sections[s.id] ?? '', W - 240)) { ctx.fillText(line, 120, y); y += 38; }
+        for (const line of lines) { ctx.fillText(line, 120, y); y += 38; }
         y += 6;
     }
 
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#7a7f96';
-    ctx.font = '24px Georgia, serif';
-    ctx.fillText(`Vystaveno ${new Date().toLocaleDateString('cs-CZ')} · hodnocení vytvořila umělá inteligence`, W / 2, H - 100);
-    return canvas;
+    // Footer (and "Strana x / y" when there is more than one page) on every page.
+    const date = new Date().toLocaleDateString('cs-CZ');
+    pages.forEach((page, i) => {
+        const c = page.getContext('2d')!;
+        c.textAlign = 'center';
+        c.fillStyle = '#7a7f96';
+        c.font = '24px Georgia, serif';
+        c.fillText(`Vystaveno ${date} · hodnocení vytvořila umělá inteligence`, W / 2, H - 100);
+        if (pages.length > 1) c.fillText(`Strana ${i + 1} z ${pages.length}`, W / 2, H - 130);
+    });
+    return pages;
 }
 
 export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number, pageW = 595, pageH = 842): Blob
@@ -153,6 +197,7 @@ export function pdfFromJpegs (jpegs: Uint8Array[], width: number, height: number
 export interface CertificateInput
 {
     name: string;
+    gender: 'm' | 'f';
     kind: DocumentKind;
     sections: SectionResult[];
     review: CertificateReview;
@@ -175,11 +220,11 @@ export function saveBlob (blob: Blob, filename: string)
     window.setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-// One PDF with one page (certificate) per student.
+// One PDF with the pages of every student (a long summary continues on further pages).
 export async function downloadCertificates (school: string, items: CertificateInput[], filename: string)
 {
     await document.fonts.load('40px "Press Start 2P"').catch(() => undefined);
-    const pages = items.map(i => jpegOf(drawCertificate(i.name, i.kind, school, i.sections, i.review)));
+    const pages = items.flatMap(i => drawCertificate(i.name, i.gender, i.kind, school, i.sections, i.review)).map(jpegOf);
     saveBlob(pdfFromJpegs(pages, W, H), filename);
 }
 

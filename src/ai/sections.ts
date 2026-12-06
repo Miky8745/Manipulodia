@@ -16,7 +16,7 @@ export const SECTIONS: Section[] = [
     { id: 'snap', ids: ['snap-eliska', 'snap-marek'], loc: 'room', title: 'Snapchat', task: 'Zkontroluj Snapchat u postele v pokoji' },
     { id: 'kralikarna', ids: ['kralikarna'], loc: 'pen', title: 'Králíkárna', task: 'Zajdi do králíkárny za babičkou' },
     { id: 'strom', ids: ['strom'], loc: 'tree', title: 'Stromový dům', task: 'Vylez do stromového domu za mamkou Elišky' },
-    { id: 'internet', ids: ['odkaz', 'ig-eliska', 'ig-soutez', 'ig-marek'], loc: 'room', title: 'Internet', task: 'Zkus internet na počítači v pokoji' }
+    { id: 'internet', ids: ['odkaz', 'ig-eliska', 'ig-soutez', 'ig-marek'], loc: 'room', title: 'Internet', task: 'Povídej si na Instagramu, WhatsAppu a SMS na počítači v pokoji' }
 ];
 
 // The online questline's own "done" rule: all three chats (Eliška, the fake contest, Marek) closed, or the

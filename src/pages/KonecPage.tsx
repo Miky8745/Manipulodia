@@ -47,7 +47,7 @@ function KonecPage()
         try
         {
             const done = review ?? await reviewStudent(name, playerCharacter().gender, sections);
-            await downloadCertificates('', [{ name, kind: 'shrnuti', sections, review: done }], certificateFilename(name, 'shrnuti'));
+            await downloadCertificates('', [{ name, gender: playerCharacter().gender, kind: 'shrnuti', sections, review: done }], certificateFilename(name, 'shrnuti'));
         }
         finally
         {
