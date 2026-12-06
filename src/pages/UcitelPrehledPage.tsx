@@ -94,7 +94,7 @@ function UcitelPrehledPage()
         try
         {
             const review = await reviewStudent(p.name, p.gender ?? 'm', p.results);
-            await downloadCertificates(skola, [{ name: p.name, kind, sections: p.results, review }], certificateFilename(p.name, kind));
+            await downloadCertificates(skola, [{ name: p.name, gender: p.gender ?? 'm', kind, sections: p.results, review }], certificateFilename(p.name, kind));
         }
         finally
         {
@@ -177,7 +177,7 @@ function UcitelPrehledPage()
                     const sections = p.results!;
                     const review = await reviewStudent(p.name, gender, sections);
                     setPokrok(`${++hotovo} / ${hraci.length}`);
-                    return { name: p.name, kind, sections, review };
+                    return { name: p.name, gender, kind, sections, review };
                 }));
                 items.push(...dalsi);
             }
