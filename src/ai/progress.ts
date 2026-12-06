@@ -6,25 +6,49 @@ import { PLAYER_ID_KEY, TRIDA_KEY } from '../lib/trida';
 import { withBase } from '../lib/basePath';
 import { CHARACTERS } from '../lib/characters';
 import { playerGender } from '../lib/session';
+import type { SectionResult } from './review';
 
 const KEY = 'manipulodia-tasks-v2'; // { taskId: { points, max } }
 const NICK_KEY = 'manipulodia-prezdivka';
 const HEARTBEAT_MS = 10000;
 
-// Must match TOTAL_TASKS on the server.
-export type TaskId = 'park' | 'trida' | 'snap-eliska' | 'snap-marek' | 'odkaz';
+// 'odkaz' (clicking the scam link) and 'strom' (the talk with the mum, no score) are tracked internally only: they are not graded results, so they are not on the certificate or
+// in the teacher's overview and does not count in the total. TOTAL_TASKS on the server = the listed tasks.
+export type TaskId = 'park' | 'trida' | 'snap-eliska' | 'snap-marek' | 'odkaz' | 'ig-eliska' | 'ig-soutez' | 'ig-marek' | 'labyrint' | 'kralikarna' | 'strom';
+type UnlistedTask = 'odkaz' | 'strom';
 
 interface TaskResult { points: number; max: number; note: string }
 
 // Section names shown on the certificate.
-const TASK_TITLES: Record<TaskId, string> = {
+const TASK_TITLES: Record<Exclude<TaskId, UnlistedTask>, string> = {
     park: 'Cizí muž v parku',
     trida: 'Dva starší kluci ve třídě',
     'snap-eliska': 'Snapchat: nový kontakt Eliška',
     'snap-marek': 'Snapchat: nový kontakt Marek',
-    odkaz: 'Podvodný odkaz v SMS'
+    'ig-eliska': 'Instagram: nový kontakt Eliška',
+    'ig-soutez': 'SMS: výherní soutěž',
+    labyrint: 'Cizí strejda v labyrintu',
+    kralikarna: 'Babička v králíkárně',
+    'ig-marek': 'WhatsApp: spolužák Marek'
 };
-const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];
+const TASK_ORDER = Object.keys(TASK_TITLES) as Exclude<TaskId, UnlistedTask>[];
+
+// The game is complete when every task in this list is solved. Remove an id here to make it optional
+const REQUIRED_TASKS: TaskId[] = TASK_ORDER;
+
+export const TASKS_CHANGED_EVENT = 'manipulodia-tasks-changed';
+export const GAME_COMPLETE_EVENT = 'manipulodia-game-complete';
+const COMPLETE_SHOWN_KEY = 'manipulodia-konec-shown';
+export const isGameComplete = () => { const tasks = load(); return REQUIRED_TASKS.every(id => tasks[id]); };
+export const completeShown = () => localStorage.getItem(COMPLETE_SHOWN_KEY) === '1';
+export const markCompleteShown = () => { try { localStorage.setItem(COMPLETE_SHOWN_KEY, '1'); } catch { /* storage blocked */ } };
+
+// What the player has solved so far, in the fixed task order (for the end screen and the certificate).
+export function loadSections (): SectionResult[]
+{
+    const tasks = load();
+    return TASK_ORDER.filter(id => tasks[id]).map(id => ({ id, title: TASK_TITLES[id], ...tasks[id] }));
+}
 
 function load (): Record<string, TaskResult>
 {
@@ -42,7 +66,7 @@ export async function syncProgress ()
         if (!trida || !playerId) return;
 
         const tasks = load();
-        const results = Object.values(tasks);
+        const results = TASK_ORDER.filter(id => tasks[id]).map(id => tasks[id]);
         const sections = TASK_ORDER.filter(id => tasks[id]).map(id => ({ id, title: TASK_TITLES[id], ...tasks[id] }));
         const gender = playerGender() ?? CHARACTERS.find(c => c.id === localStorage.getItem('ig-postava'))?.gender ?? 'm';
         const body = JSON.stringify({
@@ -90,11 +114,34 @@ export function reportTask (id: TaskId, points: number, max: number, note = '')
         localStorage.setItem(KEY, JSON.stringify(tasks));
     }
     catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(TASKS_CHANGED_EVENT)); // the task banner re-reads the tasks at once
     syncProgress();
+    if (isGameComplete() && !completeShown()) window.dispatchEvent(new Event(GAME_COMPLETE_EVENT));
 }
 
 export function startHeartbeat ()
 {
     syncProgress();
     window.setInterval(syncProgress, HEARTBEAT_MS);
+}
+
+// Is this (scored) task already solved? Used by the red "!" markers in the game world.
+export const isTaskDone = (id: TaskId) => !!load()[id];
+
+// Mini-games without a score (the old woman among the rabbits, the mum in the tree house): just "seen / done".
+const MINI_KEY = 'manipulodia-mini-v1';
+export type MiniId = 'babka' | 'mamka' | 'lavicka';
+export function markMini (id: MiniId)
+{
+    try
+    {
+        const m = JSON.parse(localStorage.getItem(MINI_KEY) ?? '{}');
+        m[id] = true;
+        localStorage.setItem(MINI_KEY, JSON.stringify(m));
+    }
+    catch { /* storage blocked */ }
+}
+export function miniDone (id: MiniId)
+{
+    try { return !!JSON.parse(localStorage.getItem(MINI_KEY) ?? '{}')[id]; } catch { return false; }
 }

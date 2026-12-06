@@ -125,7 +125,7 @@ function VerejnostPage({ basePath = '/verejnost' }: { basePath?: string })
         <div id="app" className="ucitel-bg">
             <div className="ucitel-panel ucitel-panel-wide">
                 <WelcomeBackButton />
-                <h1 className="ucitel-title">Manipulodia - {jeZak ? 'žáci' : 'veřejnost'}</h1>
+                <h1 className="ucitel-title">Manipulodia {jeZak ? 'žáci' : 'veřejnost'}</h1>
 
                 {zadavamPin ? (
                     <>

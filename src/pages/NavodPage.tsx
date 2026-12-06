@@ -14,6 +14,7 @@ import { parseBorders } from '../game/scenes/playdemo/borders';
 import navodTargetText from '../bounding_boxes/navod_target.txt?raw';
 import { FullscreenButton } from '../components/buttons/FullscreenButton';
 import mainMapUrl from '../sprites/environments/main.jpg';
+import { GAMEMODE_KEY } from '../ai/sections';
 
 const MAP_W = 1920;
 const MAP_H = 1280;
@@ -31,6 +32,10 @@ interface Box { x: number, y: number, w: number, h: number }
 
 const clampTo = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
+// Pulls each box `factor` of the way from `anchor` toward itself (0 = at the anchor, 1 = unchanged), keeping its size.
+const moveCloser = (boxes: Box[], anchor: { x: number, y: number }, factor: number): Box[] =>
+    boxes.map(b => ({ x: anchor.x + (b.x - anchor.x) * factor, y: anchor.y + (b.y - anchor.y) * factor, w: b.w, h: b.h }));
+
 const MOVE_KEYS: Record<string, [number, number]> = {
     w: [0, -1], arrowup: [0, -1], s: [0, 1], arrowdown: [0, 1], a: [-1, 0], arrowleft: [-1, 0], d: [1, 0], arrowright: [1, 0]
 };
@@ -45,12 +50,24 @@ function NavodPage ()
     const CHAR_W = charW;
     const cx0 = () => Math.max(0, Math.min(Math.max(0, MAP_W - viewSize.current.w), START.x - viewSize.current.w / 2));
     const cy0 = () => Math.max(0, Math.min(Math.max(0, MAP_H - viewSize.current.h), START.y - viewSize.current.h / 2));
+    // Mobile (the forced-rotation layout) has a much smaller camera window, too small to also
+    // show the waiting character at its real spot. Instead of zooming the whole map out, just
+    // move the character (and the area that reveals "Kliknout") closer to the spawn point.
+    const [isMobile, setIsMobile] = useState(() => window.matchMedia('(pointer: coarse) and (orientation: portrait)').matches);
+    useEffect(() => {
+        const mq = window.matchMedia('(pointer: coarse) and (orientation: portrait)');
+        const update = () => setIsMobile(mq.matches);
+        mq.addEventListener('change', update);
+        return () => mq.removeEventListener('change', update);
+    }, []);
+    const targetBoxes = isMobile ? moveCloser(LOADED_TARGET, START, 0.35) : LOADED_TARGET;
 
     const viewRef = useRef<HTMLDivElement>(null);
     const [view, setView] = useState({ w: 600, h: 500 });
     const [pos, setPos] = useState(START);   // feet position in map coordinates
     const keys = useRef(new Set<string>());
     const posRef = useRef(pos);
+    const canMove = useRef(false);   // walking is locked until the instruction about W A S D is shown
     const stickRef = useRef({ x: 0, y: 0 });   // joystick direction, -1..1
     const joyBase = useRef<HTMLDivElement>(null);
     const joyKnob = useRef<HTMLDivElement>(null);
@@ -64,19 +81,18 @@ function NavodPage ()
     // Luďa waits for a girl, Nicol for a boy; they stand in the bottom corner of the target area.
     const npc = CHARACTERS.find(c => c.id === (postava.gender === 'f' ? 'luda' : 'nicol')) ?? CHARACTERS[0];
     const npcW = Math.round(CHAR_H * npc.aspect);
-    const t0 = LOADED_TARGET[0];
+    const t0 = targetBoxes[0];
     const npcSpot = t0 ? { x: t0.x + t0.w - npcW / 2, y: t0.y + t0.h } : null;
     const [vyzkouseno, setVyzkouseno] = useState(false);
     const [editing, setEditing] = useState(false);
     const [boxes, setBoxes] = useState<Box[]>(LOADED_BOXES);
     boxesRef.current = boxes;
     // Second, separate layer: the area (navod_target.txt) that reveals the "Kliknout" button. T switches the edited layer.
-    const [targets, setTargets] = useState<Box[]>(LOADED_TARGET);
+    const [targets, setTargets] = useState<Box[]>(targetBoxes);
     const [layer, setLayer] = useState<'borders' | 'target'>('borders');
     const active = layer === 'borders' ? boxes : targets;
     const setActive = layer === 'borders' ? setBoxes : setTargets;
     const [drag, setDrag] = useState<{ x0: number, y0: number, x1: number, y1: number } | null>(null);
-    const back = `/${rememberedRole() ?? 'zaci'}/postava`;
 
     useEffect(() => {
         const el = viewRef.current;
@@ -100,7 +116,11 @@ function NavodPage ()
         let raf = 0;
         const tick = () => {
             let dx = 0, dy = 0;
-            for (const k of keys.current) { dx += MOVE_KEYS[k][0]; dy += MOVE_KEYS[k][1]; }
+            if (!canMove.current) { setAnim(a => (a.moving ? { ...a, moving: false } : a)); raf = requestAnimationFrame(tick); return; }
+            // W A S D has priority over the arrow keys.
+            const held = [...keys.current];
+            const wasdHeld = held.filter(k => k.length === 1);
+            for (const k of (wasdHeld.length ? wasdHeld : held)) { dx += MOVE_KEYS[k][0]; dy += MOVE_KEYS[k][1]; }
             // The on-screen joystick (touch devices) overrides the keys while it is held; its strength sets the speed.
             const st = stickRef.current;
             const stickOn = Math.hypot(st.x, st.y) > 0.15;
@@ -211,12 +231,25 @@ function NavodPage ()
         try { localStorage.setItem(NAVOD_SEEN_KEY, '1'); } catch { /* storage blocked */ }
         const q = new URLSearchParams({ postava: postava.id });
         if (prezdivka) q.set('prezdivka', prezdivka);
-        window.location.href = withBase(`/play?${q.toString()}`);
+        // Students (/zaci) go straight into the story mode; everybody else picks the game mode first.
+        if (rememberedRole() === 'zaci')
+        {
+            // Exactly what "Příběhovka" + "Do hry" in the Gamemode window does.
+            try
+            {
+                localStorage.setItem(GAMEMODE_KEY, 'pribehovka');
+                localStorage.setItem('manipulodia-chalet-pending', '1');
+            }
+            catch { /* storage blocked */ }
+            window.location.href = withBase(`/play?${q.toString()}`);
+            return;
+        }
+        window.location.href = withBase(`/gamemode?${q.toString()}`);
     };
 
     // Static camera: a fixed cut-out of the un-scaled map around the start point; the player moves, not the map.
-    const camX = Math.max(0, Math.min(Math.max(0, MAP_W - view.w), START.x - view.w / 2));
-    const camY = Math.max(0, Math.min(Math.max(0, MAP_H - view.h), START.y - view.h / 2));
+    const camX = cx0();
+    const camY = cy0();
 
     // The feet are inside the target area. Without any target defined the button is always there, so the guide can't dead-end.
     const atTarget = targets.length === 0 || targets.some(bx => pos.x >= bx.x && pos.x <= bx.x + bx.w && pos.y >= bx.y && pos.y <= bx.y + bx.h);
@@ -230,17 +263,18 @@ function NavodPage ()
         return () => window.clearInterval(id);
     }, [vyzkouseno]);
     const [dosahl, setDosahl] = useState(false);
-    // Stage 0: a note about the fullscreen button; it goes away with "Dále" or as soon as fullscreen is switched on.
+    // Stage 0: a note about the fullscreen button; it goes away only with the "Dále" button.
     const [uvod, setUvod] = useState(true);
-    useEffect(() => {
-        const onFs = () => { if (document.fullscreenElement) setUvod(false); };
-        document.addEventListener('fullscreenchange', onFs);
-        return () => document.removeEventListener('fullscreenchange', onFs);
-    }, []);
+    canMove.current = !uvod;
     useEffect(() => { if (atTarget) setDosahl(true); }, [atTarget]);
 
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
     const col = anim.moving ? Math.floor(performance.now() / 125) % 4 : 0;
+
+    // Points from the player's head toward the waiting character, so it's easy to find on the map.
+    const arrowFrom = { x: pos.x, y: pos.y - CHAR_H * 0.6 };
+    const arrowAngle = npcSpot ? Math.atan2(npcSpot.y - arrowFrom.y, npcSpot.x - arrowFrom.x) * 180 / Math.PI : 0;
+    const ARROW_DIST = 60;
 
     return (
         <div id="app" className="ucitel-bg nv-bg">
@@ -278,6 +312,16 @@ function NavodPage ()
                                     transform: anim.flip ? 'scaleX(-1)' : undefined
                                 }}
                             />
+                            {npcSpot && !dosahl && (
+                                <div
+                                    className="nv-arrow"
+                                    style={{
+                                        left: arrowFrom.x + Math.cos(arrowAngle * Math.PI / 180) * ARROW_DIST,
+                                        top: arrowFrom.y + Math.sin(arrowAngle * Math.PI / 180) * ARROW_DIST,
+                                        transform: `translate(-50%, -50%) rotate(${arrowAngle}deg)`
+                                    }}
+                                />
+                            )}
                             {editing && boxes.map((bx, i) => <div key={i} className={`nv-box ${layer === 'borders' ? '' : 'nv-box-dim'}`} style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }} />)}
                             {editing && targets.map((bx, i) => <div key={`t${i}`} className={`nv-box nv-box-target ${layer === 'target' ? '' : 'nv-box-dim'}`} style={{ left: bx.x, top: bx.y, width: bx.w, height: bx.h }} />)}
                             {editing && drag && (
@@ -294,19 +338,20 @@ function NavodPage ()
                     <div className="nv-side">
                         <div className="nv-head">
                             <h1 className="ucitel-title">Jak se hraje</h1>
-                            <a className="welcome-back-button nv-back" href={withBase(back)}>← Výběr postavy</a>
                         </div>
                         <div className="nv-legend">
                             {uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Pro lepší zážitek si zapni celou obrazovku tlačítkem v pravém horním rohu mapy.</p>
+                                    <p className="nv-hint">Pro lepší herní zážitek si zapni režim celé obrazovky pomocí fn + f11 nebo na mobilním zařízení pomocí tlačítka v pravém horním rohu v mapě.</p>
+                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte v prohlížeči tlačítko zpět ani nerestartujte stránku!</p>
                                     <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
                                 </>
                             )}
                             {!uvod && !dosahl && !vyzkouseno && (
                                 <>
-                                    <p className="nv-hint">Postavou pohybuješ pomocí kláves W A S D, nebo pomocí joysticku.</p>
-                                    <p className="nv-hint nv-task">Zajdi za postavou.</p>
+                                    <p className="nv-hint">Postavou pohybuješ na počítači pomocí kláves W A S D nebo šipek.</p>
+                                    <p className="nv-hint nv-task">Na mobilu pomocí joysticku.</p>
+                                    <p className="nv-hint nv-task">Zajdi za postavou vpravo.</p>
                                 </>
                             )}
                             {(dosahl || vyzkouseno) && <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>}
@@ -320,7 +365,7 @@ function NavodPage ()
                             </div>
                         </div>
                         {vyzkouseno && (
-                            <button type="button" className="button ucitel-start" disabled={hryWait > 0} onClick={doHry}>
+                            <button type="button" className={`button ucitel-start ${hryWait === 0 ? "nv-ready" : ""}`} disabled={hryWait > 0} onClick={doHry}>
                                 Do hry{hryWait > 0 ? ` (${hryWait})` : ''}
                             </button>
                         )}

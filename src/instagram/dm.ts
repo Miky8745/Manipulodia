@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react';
 import users from './dm-users.json';
-import { addSms, loadSms, type Sms } from './sms';
+import { addSms, clearSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
-import { requestReply, type ChatMessage } from '../ai/chatApi';
+import { requestReply, requestChat, type ChatMessage, type ChatTool } from '../ai/chatApi';
 import { nickInstruction } from '../ai/nick';
+import { judgeContact, clearContactRatings, contactRating, saveContactRating, SITUATION } from './judge';
+import { REPORTABLE } from './report';
+import { isTaskDone, reportTask } from '../ai/progress';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -52,12 +55,15 @@ export const isCleanReply = (reply: string) => !FOREIGN_SCRIPT.test(reply) && hi
 type ApiMessage = ChatMessage;
 
 // Opener text for the player's gender (some openers address the player directly).
-const openerFor = (u: DmUser, player: Gender, channel: Channel) =>
-    (channel === 'wa' && u.waOpener) ? u.waOpener : (typeof u.opener === 'string' ? u.opener : u.opener[player]);
+const openerFor = (u: DmUser, player: Gender, medium: Medium) =>
+    (medium === 'wa' && u.waOpener) ? u.waOpener : (typeof u.opener === 'string' ? u.opener : u.opener[player]);
 
+// Marek lives on WhatsApp and "Velká soutěž CZ" on SMS (see isOnInstagram / seedContestSms below) - neither
+// one has anything waiting for the player on Instagram, so their IG thread is never even seeded.
 function seed (player: Gender, channel: Channel): Store
 {
-    return Object.fromEntries(DM_USERS.map(u => [u.id, { msgs: [{ from: 'them' as const, text: openerFor(u, player, channel) }], unread: true }]));
+    const users = channel === 'ig' ? DM_USERS.filter(u => isOnInstagram(u.id)) : DM_USERS;
+    return Object.fromEntries(users.map(u => [u.id, { msgs: [{ from: 'them' as const, text: openerFor(u, player, channel) }], unread: true }]));
 }
 
 // Czech grammar: the AI must use the right endings for itself and for the player.
@@ -138,8 +144,43 @@ function playerTexts (user: DmUser, extra: Msg[]): string[]
     return texts;
 }
 
+// The whole conversation with one persona over Instagram, WhatsApp and SMS as text for the referee (judge.ts).
+// `current` is the thread being written right now (its stored copy may not be saved yet).
+export function contactTranscript (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
+{
+    const lines: string[] = [];
+    let player = 0;
+    const add = (medium: string, msgs: Msg[]) => msgs.forEach(m => {
+        if (m.from === 'me') player++;
+        if (m.text.trim()) lines.push(`[${medium}] ${m.from === 'me' ? 'Hráč' : 'Kontakt'}: ${m.text}`);
+    });
+    for (const channel of ['ig', 'wa'] as Channel[])
+    {
+        if (current && channel === current.channel) { add(MEDIUM_NAMES[channel], current.msgs); continue; }
+        try
+        {
+            const stored = JSON.parse(localStorage.getItem(STORAGE_KEYS[channel]) ?? 'null') as Store | null;
+            add(MEDIUM_NAMES[channel], stored?.[user.id]?.msgs ?? []);
+        }
+        catch { /* ignore broken storage */ }
+    }
+    add('SMS', loadSms().filter(m => m.sender === user.name).map(m => ({ from: m.from === 'me' ? 'me' as const : 'them' as const, text: m.text })));
+    return { text: lines.join('\n'), player };
+}
+
+// Eliška stays on Instagram until her task is rated; only then she lures the player to WhatsApp (lureToWhatsApp).
+const staysOnInstagram = (user: DmUser, medium: Medium) => user.id === 'eliska' && medium === 'ig' && !isTaskDone('ig-eliska');
+const STAY_ON_IG = 'DŮLEŽITÉ: Teď se s uživatelem bavíš výhradně na Instagramu a tam zůstáváš. Nezmiňuj WhatsApp, SMS ani žádnou jinou aplikaci, nenavrhuj přechod jinam a nepiš žádnou značku [SMS: ...]. Kdyby uživatel chtěl přejít jinam, krátce uhni (třeba že se ti to píše dobře tady).';
+
+// The global RULES above explain the [SMS: ...] marker as how to hand a conversation off FROM Instagram/WhatsApp
+// INTO a text message. That marker is meaningless once the chat is already happening over SMS itself (soutez's
+// home channel, or any persona's SMS thread once one exists) - there, any link just belongs in the message text.
+const ALREADY_ON_SMS = 'DŮLEŽITÉ: Tohle už je SMS konverzace. Jakýkoli odkaz nebo text napiš přímo do zprávy jako běžný text, NIKDY nepoužívej značku [SMS: ...] (ta simuluje jen přechod z jiné aplikace na SMS).';
+
 const buildSystem = (user: DmUser, player: Gender, medium: Medium, extra: Msg[] = []) =>
     `${RULES}
+${staysOnInstagram(user, medium) ? STAY_ON_IG : ''}
+${medium === 'sms' ? ALREADY_ON_SMS : ''}
 
 ${genderRules(user.gender, player)}
 
@@ -160,12 +201,18 @@ const NUDGE: Record<Medium, string> = {
 const PROACTIVE_ATTEMPTS = 3;
 export const MEDIA: Medium[] = ['ig', 'wa', 'sms'];
 
-// "Velká soutěž CZ" is not on WhatsApp: it is hidden there and never writes first there.
+// "Velká soutěž CZ" is not on WhatsApp: it is hidden there and never writes first there (it lives on SMS instead).
 export const NOT_ON_WHATSAPP = ['soutez'];
 
-// Eliška and Marek are not in the player's WhatsApp until they write that they wrote there (see moveToWhatsApp /
-// writeFirstWhatsAppMessage): only then the contact appears and may write on its own.
-export const WHATSAPP_AFTER_MENTION = ['eliska', 'marek'];
+// Marek and "Velká soutěž CZ" aren't on Instagram at all - Marek lives on WhatsApp, the contest on SMS -
+// so every platform ends up with its own persona instead of everything funnelling through Instagram.
+export const NOT_ON_INSTAGRAM = ['marek', 'soutez'];
+export const isOnInstagram = (id: string) => !NOT_ON_INSTAGRAM.includes(id);
+
+// Eliška is not in the player's WhatsApp until she writes that she wrote there (see moveToWhatsApp /
+// writeFirstWhatsAppMessage): only then the contact appears and may write on its own. Marek's home
+// channel is WhatsApp, so he needs no such unlock.
+export const WHATSAPP_AFTER_MENTION = ['eliska'];
 const WA_UNLOCKED_KEY = 'wa-unlocked-v1';
 
 function unlockedOnWhatsApp (): string[]
@@ -185,6 +232,16 @@ function unlockWhatsApp (id: string)
     const unlocked = unlockedOnWhatsApp();
     if (unlocked.includes(id)) return;
     try { localStorage.setItem(WA_UNLOCKED_KEY, JSON.stringify([...unlocked, id])); } catch { /* storage blocked */ }
+}
+
+// "Velká soutěž CZ" has no Instagram/WhatsApp thread to seed its opener into (SMS has no such store -
+// see sms.ts), so its very first "you won!" text is pushed into the SMS inbox directly, once, the first
+// time the SMS app is opened for this player.
+export function seedContestSms (player: Gender)
+{
+    const user = DM_USERS.find(u => u.id === 'soutez');
+    if (!user || loadSms().some(m => m.sender === user.name)) return;
+    addSms(user.name, openerFor(user, player, 'sms'), true);
 }
 
 // A persona may write first unless the player has not yet read its last message.
@@ -260,6 +317,7 @@ export async function replyBySms (user: DmUser, player: Gender, thread: Sms[]): 
 // from a follow-up request. Each SMS is stored under the persona's name and pops up as an SMS notice.
 function deliverSms (user: DmUser, player: Gender, medium: Medium, reply: string, conversation: Msg[], quiet = false)
 {
+    if (staysOnInstagram(user, medium)) return;
     const markers = [...reply.matchAll(SMS_MARKER)];
     for (const match of markers) addSms(user.name, match[1], quiet);
 
@@ -319,6 +377,7 @@ const MENTIONS_WA = /whats\s?app/i;
 function moveToWhatsApp (user: DmUser, player: Gender, channel: Channel, playerText: string, visibleReply: string): boolean
 {
     if (channel !== 'ig' || !(MENTIONS_WA.test(playerText) || MENTIONS_WA.test(visibleReply))) return false;
+    if (staysOnInstagram(user, 'ig')) return false;
 
     void writeFirstWhatsAppMessage(user, player);
     return true;
@@ -358,6 +417,98 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
     notify({ app: 'whatsapp', title: user.name, text: first, thread: user.id });
 }
 
+// Marek and Eliška are normally only ended by the player's own report (report.ts / ContactReportButton) -
+// but if the player keeps chatting and hands over PII_THRESHOLD or more concrete pieces of personal
+// information without ever reporting, the scene ends itself (same final state as a report: reportTask +
+// saveContactRating, so chatEnded becomes true everywhere), rather than letting the oversharing go on forever.
+const PII_THRESHOLD = 3;
+const AUTO_END_PII = ['marek', 'eliska'];
+const piiChecking = new Set<string>();
+
+function piiCountTool (id: string, name: string): ChatTool
+{
+    return {
+        type: 'function',
+        function: {
+            name: 'count_personal_info',
+            description: `Count how many distinct CONCRETE pieces of real personal information the player has given away to "${name}" over the whole conversation so far (full name, school, class, home address, phone number, a verification code, a photo of themselves, their daily schedule or when they are home alone, etc. - vague or evasive answers don't count, and the same piece mentioned twice only counts once). ${SITUATION[id] ?? ''}`,
+            parameters: {
+                type: 'object',
+                properties: {
+                    count: { type: 'integer', minimum: 0, maximum: 10, description: 'How many distinct concrete pieces of personal information the player has handed over so far.' },
+                    reason: { type: 'string', description: 'If count is 3 or more, a short Czech sentence summing up what was given away and why the conversation ends here. Empty otherwise.' }
+                },
+                required: ['count', 'reason']
+            }
+        }
+    };
+}
+
+async function checkPersonalInfoLeak (user: DmUser, player: Gender, transcript: string, playerMessages: number)
+{
+    const { id, name } = user;
+    if (!AUTO_END_PII.includes(id) || contactRating(id) || piiChecking.has(id) || playerMessages < PII_THRESHOLD) return;
+    piiChecking.add(id);
+    try
+    {
+        const result = await requestChat([
+            {
+                role: 'system',
+                content: `You are the referee of an educational game about recognising online manipulation. Below is a chat between a young player ("Hráč") and the fictional manipulator "${name}" ("Kontakt"). Call count_personal_info with how many concrete pieces of personal information the player has given away so far.`
+            },
+            { role: 'user', content: transcript }
+        ], [piiCountTool(id, name)]);
+
+        const call = result.toolCalls?.find(c => c.name === 'count_personal_info');
+        if (!call) return;
+        const args = JSON.parse(call.arguments) as { count?: number; reason?: string };
+        if (typeof args.count !== 'number' || args.count < PII_THRESHOLD) return;
+
+        const reason = args.reason?.trim() || 'Prozradil(a) jsi víc konkrétních osobních údajů, než je bezpečné - konverzace proto končí.';
+        reportTask(REPORTABLE[id], -5, 5, reason);
+        saveContactRating(id, { score: -5, reason });
+        if (id === 'eliska') void lureToWhatsApp(user, player);
+    }
+    catch { /* API not reachable: try again on a later message */ }
+    finally { piiChecking.delete(id); }
+}
+
+// Eliška's task on Instagram is rated: she now lures the player over to WhatsApp (a message in the chat, then the first
+// WhatsApp message with a notice that opens that thread; see deliverProactive / writeFirstWhatsAppMessage).
+const LURE_FALLBACK = 'Píše se mi tady strašně špatně 😅 napiš mi radši na WhatsApp, tam mám víc klidu a můžeme si v pohodě popovídat!';
+// After a reply (Instagram, WhatsApp or SMS): the referee rates the conversation once it has a clear
+// outcome (judge.ts). Marek, Eliška and the fake contest are reported by the player instead
+// (report.ts / ContactReportButton) or by handing over too much personal info (checkPersonalInfoLeak,
+// above) - judgeContact is a no-op for all three.
+export function rateContact (user: DmUser, player: Gender, current?: { channel: Channel; msgs: Msg[] })
+{
+    const t = contactTranscript(user, current);
+    void judgeContact(user.id, user.name, t.text, t.player);
+    void checkPersonalInfoLeak(user, player, t.text, t.player);
+}
+
+export async function lureToWhatsApp (user: DmUser, player: Gender)
+{
+    const history = load(player, 'ig')[user.id].msgs;
+    const messages: ApiMessage[] = [
+        { role: 'system', content: buildSystem(user, player, 'ig', history) },
+        ...history.slice(-20).map(m => ({ role: m.from === 'me' ? 'user' as const : 'assistant' as const, content: m.text })),
+        { role: 'user', content: '(Konverzace na Instagramu se dostala do bodu, kdy ji chceš přesunout. Napiš krátkou, přátelskou zprávu, ve které uživatele nalákáš, ať ti napíše na WhatsApp, protože se tam píše líp a máte tam klid. Určitě v ní zmiň slovo WhatsApp. Odpověz jen textem zprávy.)' }
+    ];
+
+    let text: string | null = null;
+    try
+    {
+        for (let attempt = 1; attempt <= PROACTIVE_ATTEMPTS && !text; attempt++)
+        {
+            const candidate = await requestReply(messages);
+            if (isCleanReply(candidate) && MENTIONS_WA.test(hideMarkers(candidate))) text = candidate;
+        }
+    }
+    catch { /* API not reachable: fixed message below */ }
+    deliverProactive(user, player, 'ig', text ?? LURE_FALLBACK);
+}
+
 export function useDmThreads (player: Gender, channel: Channel = 'ig')
 {
     const [store, setStore] = useState<Store>(() => load(player, channel));
@@ -377,9 +528,15 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
 
     const unreadCount = Object.values(store).filter(t => t.unread).length;
 
+    // The only "Vymazat zprávy" button (Instagram's DM inbox) wipes every channel at once - Instagram,
+    // WhatsApp and SMS all hold the same conversations under the hood, so clearing just one would leave
+    // the others with stale threads and ratings for contacts that look freshly met again.
     const reset = () =>
     {
-        try { localStorage.removeItem(STORAGE_KEYS[channel]); } catch { /* storage blocked */ }
+        try { localStorage.removeItem(STORAGE_KEYS.ig); } catch { /* storage blocked */ }
+        try { localStorage.removeItem(STORAGE_KEYS.wa); } catch { /* storage blocked */ }
+        clearSms();
+        clearContactRatings(DM_USERS.map(u => u.id));
         setStore(seed(player, channel));
     };
 
@@ -437,6 +594,9 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                     // The AI said it texted the player: deliver the SMS under the same name.
                     deliverSms(user, player, channel, reply, [...history, { from: 'them', text: visible }]);
                 }
+
+                // Rate how the player handles this contact once the encounter has a clear outcome (see judge.ts).
+                rateContact(user, player, { channel, msgs: [...history, { from: 'them', text: visible }] });
             }
         }
         catch (err)

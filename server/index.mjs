@@ -63,7 +63,7 @@ app.get('/api/models', async (_req, res) => {
 });
 
 app.post('/api/chat', async (req, res) => {
-    const { messages, model, tools, tool_choice } = req.body || {};
+    const { messages, model, tools, tool_choice, verifier } = req.body || {};
 
     if (!Array.isArray(messages)) {
         return res.status(400).json({ error: 'messages must be an array' });
@@ -77,7 +77,8 @@ app.post('/api/chat', async (req, res) => {
                 Authorization: `Bearer ${API_KEY}`
             },
             body: JSON.stringify({
-                model: model || process.env.MODEL_NAME,
+                // verifier = the second model that checks texts written by the main one (e.g. the certificate summary is pure Czech).
+                model: verifier ? (process.env.VERIFY_MODEL_NAME || process.env.QWEN_MODEL || 'qwen3') : (model || process.env.MODEL_NAME),
                 messages,
                 stream: true,
                 ...(tools ? { tools, tool_choice: tool_choice ?? 'auto' } : {})
@@ -111,13 +112,48 @@ app.post('/api/chat', async (req, res) => {
     }
 });
 
+// ---- Worksheets (stored data: src/data/worksheets.json, two levels: lehci = 10-12, tezsi = 13-15) ----
+// The teacher's page downloads the stored worksheet instead of asking the AI each time; edit the JSON to change it.
+const worksheetsFile = path.join(__dirname, '..', 'src', 'data', 'worksheets.json');
+app.get('/api/worksheets/:level', (req, res) => {
+    try {
+        const all = JSON.parse(fs.readFileSync(worksheetsFile, 'utf8'));
+        const sheet = all[req.params.level];
+        if (!sheet) return res.status(404).json({ error: 'unknown worksheet level' });
+        res.json(sheet);
+    } catch (err) {
+        res.status(500).json({ error: 'worksheets unavailable', detail: String(err) });
+    }
+});
+
 // ---- Players & progress (in-memory) ----
-const TOTAL_TASKS = 5;
+const TOTAL_TASKS = 9;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 
 // Classes: every new game on the teacher side registers a fresh class; students join by its code.
 const classes = new Map(); // id -> { id, skola, kategorie, createdAt }
+const kicked = new Set();
+
+// Classes and students survive a server restart: the state is kept in server/data/state.json (written shortly after every change).
+const stateFile = path.join(__dirname, 'data', 'state.json');
+let saveTimer = null;
+function saveState () {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+        try {
+            fs.mkdirSync(path.dirname(stateFile), { recursive: true });
+            fs.writeFileSync(stateFile, JSON.stringify({ nextPlayerId, classes: [...classes.values()], players: [...players.values()], kicked: [...kicked] }));
+        } catch (err) { console.warn('state not saved:', String(err)); }
+    }, 300);
+}
+try {
+    const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+    for (const c of saved.classes ?? []) classes.set(c.id, c);
+    for (const p of saved.players ?? []) players.set(p.id, p);
+    for (const k of saved.kicked ?? []) kicked.add(k);
+    if (Number.isFinite(saved.nextPlayerId)) nextPlayerId = saved.nextPlayerId;
+} catch { /* no saved state yet */ }
 const CLASS_ID_RE = /^[A-Z0-9]{4,12}$/;
 
 app.post('/api/classes', (req, res) => {
@@ -131,6 +167,7 @@ app.post('/api/classes', (req, res) => {
         createdAt: Date.now()
     };
     classes.set(id, cls);
+    saveState();
     res.status(201).json(cls);
 });
 
@@ -182,15 +219,15 @@ app.post('/api/players', (req, res) => {
         lastSeen: now
     };
     players.set(player.id, player);
+    saveState();
     res.status(201).json(player);
 });
 
 // Removed players: their client learns it (410) and leaves the class instead of re-registering.
-const kicked = new Set();
-
 app.delete('/api/players/:id', (req, res) => {
     if (!players.delete(req.params.id)) return res.status(404).json({ error: 'player not found' });
     kicked.add(req.params.id);
+    saveState();
     res.json({ ok: true });
 });
 
@@ -200,6 +237,7 @@ app.delete('/api/players', (req, res) => {
     let removed = 0;
     for (const [id, p] of players) {
         if (p.trida === trida) { players.delete(id); kicked.add(id); removed++; }
+        saveState();
     }
     res.json({ removed });
 });
@@ -212,7 +250,7 @@ app.patch('/api/players/:id/progress', (req, res) => {
     if (gender === 'm' || gender === 'f') player.gender = gender;
     if (Array.isArray(results)) {
         const str = (v, n) => (typeof v === 'string' ? v.slice(0, n) : '');
-        player.results = results.slice(0, 10).map((r) => ({
+        player.results = results.slice(0, 20).map((r) => ({
             id: str(r?.id, 30),
             title: str(r?.title, 80),
             points: Number.isFinite(r?.points) ? r.points : 0,
@@ -226,6 +264,7 @@ app.patch('/api/players/:id/progress', (req, res) => {
     if (Number.isFinite(score)) player.score = score;
     if (Number.isFinite(maxScore)) player.maxScore = Math.max(0, maxScore);
     player.lastSeen = Date.now();
+    saveState();
     res.json(player);
 });
 

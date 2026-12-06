@@ -7,10 +7,18 @@ import { BedButton } from '../components/buttons/BedButton';
 import { OnlineWorldButton } from '../components/buttons/OnlineWorldButton';
 import { StoryDialogBox } from '../components/StoryDialogBox';
 import { PetCatButton } from '../components/buttons/PetCatButton';
+import { TreeHouseButton } from '../components/buttons/TreeHouseButton';
+import { PenButton } from '../components/buttons/PenButton';
+import { MomTalkButton } from '../components/buttons/MomTalkButton';
+import { MazeButton } from '../components/buttons/MazeButton';
 import { NotificationBar } from '../notify/NotificationBar';
+import { GameCompleteModal } from '../components/GameCompleteModal';
+import { TaskBanner } from '../components/TaskBanner';
+import { SectionPopups } from '../components/SectionPopups';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { TouchControls } from '../components/TouchControls';
 import { FullscreenButton } from '../components/buttons/FullscreenButton';
+import { UnstuckButton } from '../components/buttons/UnstuckButton';
 import { useStageFit } from '../lib/useStageFit';
 import { playerCharacter } from '../apps/player';
 import { currentNick, resetGameState } from '../lib/session';
@@ -103,8 +111,16 @@ function PlayPage()
                 <OnlineWorldButton />
                 <StoryDialogBox />
                 <PetCatButton />
+                <TreeHouseButton />
+                <PenButton />
+                <MomTalkButton />
+                <MazeButton />
                 <FullscreenButton />
+                <UnstuckButton />
                 <NotificationBar />
+                <TaskBanner />
+                <SectionPopups />
+                <GameCompleteModal />
             </div>
             {/* Sibling, not a child, of .game-stage: that div is CSS-scaled to
                 fit the screen, and a transformed ancestor would become the

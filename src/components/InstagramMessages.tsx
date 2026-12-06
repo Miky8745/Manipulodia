@@ -1,6 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTypeToFocus } from '../apps/useTypeToFocus';
-import { DM_USERS, type DmUser, type useDmThreads } from '../instagram/dm';
+import { ContactRatingCard } from './ContactRatingCard';
+import { ContactReportButton } from './ContactReportButton';
+import { REPORTABLE } from '../instagram/report';
+import { chatEnded } from '../instagram/judge';
+import { DM_USERS as ALL_DM_USERS, isOnInstagram, type DmUser, type Gender, type useDmThreads } from '../instagram/dm';
+
+// Marek and the fake contest don't DM on Instagram (they live on WhatsApp / SMS instead - see dm.ts).
+const DM_USERS = ALL_DM_USERS.filter(u => isOnInstagram(u.id));
 
 export function DmAvatar ({ user, size }: { user: DmUser; size: number })
 {
@@ -12,7 +19,7 @@ export function DmAvatar ({ user, size }: { user: DmUser; size: number })
     );
 }
 
-export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnType<typeof useDmThreads>; onClose: () => void; initialId?: string | null })
+export function MessagesView ({ dm, player, onClose, initialId = null }: { dm: ReturnType<typeof useDmThreads>; player: Gender; onClose: () => void; initialId?: string | null })
 {
     const [openId, setOpenId] = useState<string | null>(initialId && DM_USERS.some(u => u.id === initialId) ? initialId : null);
     const [input, setInput] = useState('');
@@ -71,7 +78,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
             <header className="ig-header">
                 <button className="ig-back ig-back-pc" onClick={() => setOpenId(null)}>←</button>
                 <span className="ig-dm-title"><DmAvatar user={active} size={28} /><span><b>{active.name}</b><small>{active.handle}</small></span></span>
-                <span style={{ width: 20 }} />
+                {REPORTABLE[active.id] ? <ContactReportButton user={active} player={player} /> : <span style={{ width: 20 }} />}
             </header>
             <div className="ig-dm-thread">
                 <div className="ig-dm-intro"><DmAvatar user={active} size={72} /><b>{active.name}</b><small>{active.handle} · Nový uživatel</small></div>
@@ -79,9 +86,10 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
                     <div key={i} className={`ig-dm-bubble ${m.from}`}>{m.text || <span className="ig-dm-typing">psaní…</span>}</div>
                 ))}
                 {dm.error && <div className="ig-dm-error">{dm.error}</div>}
+                <ContactRatingCard id={active.id} ended={chatEnded(active.id, 'ig')} />
                 <div ref={bottomRef} />
             </div>
-            <div className="ig-dm-input">
+            {!chatEnded(active.id, 'ig') && <div className="ig-dm-input">
                 <input
                     ref={inputRef}
                     value={input}
@@ -91,7 +99,7 @@ export function MessagesView ({ dm, onClose, initialId = null }: { dm: ReturnTyp
                     disabled={dm.pending !== null}
                 />
                 <button onClick={submit} disabled={dm.pending !== null || !input.trim()}>Odeslat</button>
-            </div>
+            </div>}
         </div>
     );
 }

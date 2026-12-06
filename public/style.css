@@ -278,6 +278,61 @@ html.scroll-locked, html.scroll-locked body {
         18px 12px 0 0 #e8fbff, 15px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff, 12px 15px 0 0 #e8fbff, 12px 18px 0 0 #e8fbff;
 }
 
+/* Top-left corner, "stuck on something?" teleport-to-spawn button — same
+   pixel-art frame as .fullscreen-button, mirrored to the other corner. */
+.unstuck-button {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    z-index: 10;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    background: rgba(8, 36, 56, 0.78);
+    border: 2px solid rgba(127, 216, 255, 0.55);
+    cursor: pointer;
+    image-rendering: pixelated;
+    clip-path: polygon(
+        0 6px, 0 3px, 3px 3px, 3px 0, 6px 0,
+        34px 0, 37px 0, 37px 3px, 40px 3px, 40px 6px,
+        40px 34px, 40px 37px, 37px 37px, 37px 40px, 34px 40px,
+        6px 40px, 3px 40px, 3px 37px, 0 37px, 0 34px
+    );
+    filter: drop-shadow(2px 2px 0 rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.unstuck-button:hover {
+    background: rgba(14, 54, 82, 0.88);
+}
+
+.unstuck-button:active {
+    filter: none;
+    transform: translate(2px, 2px);
+}
+
+/* A small reticle (crosshair with corner dots), same box-shadow-grid
+   technique as .fullscreen-icon, reading as "teleport to this spot". */
+.unstuck-icon {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    background: transparent;
+    transform: translate(-10.5px, -10.5px);
+    box-shadow:
+        9px 0px 0 0 #e8fbff, 9px 3px 0 0 #e8fbff,
+        9px 15px 0 0 #e8fbff, 9px 18px 0 0 #e8fbff,
+        0px 9px 0 0 #e8fbff, 3px 9px 0 0 #e8fbff,
+        15px 9px 0 0 #e8fbff, 18px 9px 0 0 #e8fbff,
+        6px 6px 0 0 #e8fbff, 12px 6px 0 0 #e8fbff,
+        6px 12px 0 0 #e8fbff, 12px 12px 0 0 #e8fbff;
+}
+
 .online-world-leave-button {
     position: absolute;
     bottom: 14px;
@@ -798,6 +853,10 @@ html.scroll-locked, html.scroll-locked body {
 /* Character selection (/verejnost/postava) */
 .postava-panel {
     width: min(900px, 94vw);
+    max-height: 94vh;
+    max-height: 94dvh;
+    overflow-y: auto;
+    box-sizing: border-box;
 }
 
 .postava-list {
@@ -806,7 +865,7 @@ html.scroll-locked, html.scroll-locked body {
     justify-content: center;
     gap: 16px;
     width: 100%;
-    max-height: 60vh;
+    max-height: 50vh;
     overflow-y: auto;
     padding: 4px;
     box-sizing: border-box;
@@ -1026,6 +1085,44 @@ html.scroll-locked, html.scroll-locked body {
     cursor: default;
 }
 
+/* While the on-screen keyboard (mobile only, see VirtualKeyboard.tsx) is up,
+   the dialog takes over the whole stage instead of floating as a small
+   bubble. .game-stage is uniformly scaled to fit the real screen (see
+   useStageFit), so a bigger box here means bigger, more forgiving keys once
+   that scale is applied — this is the whole point: "fat-finger" tolerance. */
+.dialog-box.dialog-box-fullscreen {
+    left: 16px;
+    right: 16px;
+    top: 16px;
+    bottom: 16px;
+    width: auto;
+    transform: none;
+    display: flex;
+    flex-direction: column;
+}
+.dialog-box.dialog-box-fullscreen.is-active {
+    transform: none;
+}
+.dialog-box.dialog-box-fullscreen .dialog-text {
+    flex: 0 0 auto;
+}
+.dialog-box.dialog-box-fullscreen .dialog-answer-row {
+    flex: 0 0 auto;
+}
+.dialog-box.dialog-box-fullscreen .virtual-keyboard {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-evenly;
+}
+.dialog-box.dialog-box-fullscreen .virtual-keyboard-row {
+    flex: 1 1 0;
+}
+.dialog-box.dialog-box-fullscreen .virtual-key {
+    height: auto;
+    font-size: 1.3em;
+}
+
 /* Narrator lines have no character portrait, so the panel doesn't need
    the left-hand gutter reserved for it. */
 .dialog-box.dialog-box-no-portrait {
@@ -1114,7 +1211,7 @@ html.scroll-locked, html.scroll-locked body {
 .virtual-key {
     flex: 1;
     min-width: 0;
-    height: 38px;
+    height: 44px;
     background-color: #04141f;
     color: #e8fbff;
     border: 2px solid rgba(198, 243, 255, 0.8);
@@ -1245,7 +1342,7 @@ html.scroll-locked, html.scroll-locked body {
     background: rgba(127, 216, 255, 0.16);
     border: 2px solid rgba(127, 216, 255, 0.5);
     color: #e8fbff;
-    font-family: "Press Start 2p", monospace;
+    font-family: inherit;
     font-size: 0.6em;
     letter-spacing: 0.5px;
     padding: 10px 14px;
@@ -1258,9 +1355,25 @@ html.scroll-locked, html.scroll-locked body {
     transform: translateX(4px);
 }
 
+.dialog-choice-button:disabled,
+.dialog-choice-button:disabled:hover,
+.dialog-choice-button:disabled:active {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: rgba(127, 216, 255, 0.16);
+    transform: none;
+}
+
 .dialog-choice-button:active {
     background: rgba(91, 194, 232, 0.4);
     transform: translateX(4px) scale(0.98);
+}
+
+/* Touch: taller option buttons with more room between them, so a finger (less precise than a mouse
+   cursor) is less likely to tap the wrong choice or the one right next to it. */
+@media (pointer: coarse) {
+    .dialog-choices { gap: 16px; }
+    .dialog-choice-button { padding: 22px 14px; }
 }
 
 .dialog-restart-button {
@@ -1398,7 +1511,7 @@ html.scroll-locked, html.scroll-locked body {
 
 /* /zaci and /verejnost: wider window so "Manipulodia - veřejnost" fits on one line (~19px per character). */
 .ucitel-panel.ucitel-panel-wide { width: 480px; max-width: calc(100vw - 32px); }
-.ucitel-panel-wide .ucitel-title { white-space: nowrap; }
+.ucitel-panel-wide .ucitel-title { width: 100%; box-sizing: border-box; overflow-wrap: break-word; text-align: center; }
 
 /* Classroom dialogs: portraits cropped from the school pictures (same box and look as the old man's). */
 .dialog-portrait-kuba, .dialog-portrait-radek, .dialog-portrait-pepa { background-repeat: no-repeat; image-rendering: auto; }
@@ -1565,36 +1678,42 @@ html.scroll-locked, html.scroll-locked body {
 .nv-map { position: relative; flex: 1 1 60%; min-width: 0; overflow: hidden; background: #1a1f36; border: 4px solid #f2f2f2; }
 .nv-map-img { position: absolute; left: 0; top: 0; background-repeat: no-repeat; background-size: 100% 100%; will-change: transform; }
 .nv-player { position: absolute; background-repeat: no-repeat; background-size: 400% 400%; background-position: 0 0; image-rendering: pixelated; }
-.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
-.nv-hint { margin: 10px 0 0; font-size: 36px; line-height: 1.1; }
+.nv-arrow {
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-top: 11px solid transparent;
+    border-bottom: 11px solid transparent;
+    border-left: 20px solid #0ec3c9;
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.75));
+    pointer-events: none;
+    z-index: 4;
+}
+.nv-side { flex: 1 1 40%; min-width: 0; display: flex; flex-direction: column; gap: clamp(6px, 1.6vh, 12px); overflow-y: auto; }
+.nv-hint { margin: clamp(4px, 1.2vh, 10px) 0 0; font-size: clamp(16px, 3.2vh, 36px); line-height: 1.15; }
 .nv-pad { display: none; align-self: center; gap: 8px; }
 @media (pointer: coarse) { .nv-pad { display: flex; } }
 .nv-pad-btn { min-width: 56px; touch-action: none; }
-.nv-legend h2 { margin: 6px 0; font-size: 26px; color: #0ec3c9; font-weight: normal; }
-.nv-legend ul { margin: 0; padding-left: 20px; font-size: 26px; line-height: 1.3; }
+.nv-legend h2 { margin: 6px 0; font-size: clamp(14px, 2.3vh, 26px); color: #0ec3c9; font-weight: normal; }
+.nv-legend ul { margin: 0; padding-left: 20px; font-size: clamp(14px, 2.3vh, 26px); line-height: 1.3; }
 .nv-legend li { margin-bottom: 4px; }
 .nv-side .ucitel-start { margin-top: auto; }
-.nv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .nv-head .ucitel-title { margin: 0; }
-.nv-back { align-self: flex-start; margin: 0; white-space: nowrap; flex-shrink: 0; }
 
-/* On a portrait phone the 80vw/80vh box with a 60/40 side-by-side split left both
-   the map and the instructions too narrow to use, with desktop-sized (36px/26px)
-   text overflowing the panel. Stack map-over-controls instead and shrink the
-   type to fit; landscape phones/tablets keep the side-by-side layout, which
-   already has the width for it. */
+/* On a coarse-pointer portrait phone, stack map-over-controls instead of the
+   side-by-side split (there isn't the width for it). Unlike /play's Phaser
+   canvas — a single rigid bitmap that scale() shrinks uniformly — this page
+   is plain DOM text/flex layout, so the 90deg "force landscape" trick (see
+   #app.play-app above) can't be reused here: rotating the whole tree rotates
+   every nowrap text node with it, and a nowrap button's width becomes its
+   on-screen HEIGHT post-rotation, blowing out its container's height budget
+   (that's what made the back button look "gigantic" and overflow the panel
+   when this page briefly also carried the play-app class — reverted). */
 @media (pointer: coarse) and (orientation: portrait) {
     .nv-window { width: 96vw; height: calc(var(--app-100vh, 100vh) - 16px); padding: 8px; }
     .nv-split { flex-direction: column; gap: 8px; }
     .nv-map { flex: 1 1 auto; min-height: 0; }
     .nv-side { flex: 0 1 auto; max-height: 42%; gap: 6px; }
-    .nv-head .ucitel-title { font-size: 15px; }
-    .nv-hint { margin-top: 4px; font-size: 16px; line-height: 1.2; }
-    .nv-legend h2 { font-size: 18px; }
-    .nv-legend ul, .nv-legend li { font-size: 14px; }
-    .nv-pad-btn { min-width: 44px; padding: 8px; }
-    .ucitel-panel .nv-click-btn { font-size: 18px; padding: 6px 10px; bottom: 8px; }
-    .nv-edit-label { font-size: 11px; }
 }
 
 
@@ -1655,7 +1774,6 @@ html.scroll-locked, html.scroll-locked body {
 .ucitel-panel .nv-click-btn { position: absolute; left: 0; right: 0; bottom: 14px; margin: 0 auto; width: fit-content; padding: 8px 12px; font-size: 28px; z-index: 5; background-color: #e53935; border-color: #ff8a80; color: #fff; }
 .ucitel-panel .nv-click-btn:hover { background-color: #ff5247; border-color: #fff; color: #fff; }
 .ucitel-panel .nv-click-btn:active { transform: none; box-shadow: 2px 2px 0 #000; }
-.nv-task { color: #0ec3c9; }
 .dialog-next-row { height: 40px; }
 .dialog-next-button { position: absolute; right: 14px; bottom: 12px; padding: 8px 20px; }
 .dialog-next-button:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -1664,6 +1782,247 @@ html.scroll-locked, html.scroll-locked body {
 .prehled-cert-col { text-align: center; }
 .prehled-cert-ok { color: #3ddc84; font-size: 28px; font-weight: bold; }
 .prehled-cert-no { color: #ff5a5a; font-size: 28px; font-weight: bold; }
+
+/* "Hra dokončena": end-of-game screen and the pop-up that leads to it */
+.konec-panel { width: min(760px, 96vw); max-height: 94vh; max-height: 94dvh; margin: 16px auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+.konec-lead { margin: 0; font-size: 24px; }
+.konec-total { font-size: 28px; }
+.konec-total b { font-family: 'Press Start 2P', monospace; font-size: 22px; color: #0ec3c9; font-weight: normal; }
+.konec-total span { color: #b8bdd6; }
+.konec-chart { display: flex; flex-direction: column; gap: 10px; }
+.konec-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) 2fr 80px; gap: 12px; align-items: center; font-size: 22px; }
+.konec-bar { height: 22px; border: 3px solid #f2f2f2; background: #000; padding: 2px; box-sizing: border-box; }
+.konec-bar-fill { height: 100%; background: #0ec3c9; transition: width 0.6s; }
+.konec-value { text-align: right; white-space: nowrap; }
+.konec-ok { margin: 0; color: #3ddc84; font-size: 24px; }
+.konec-no { margin: 0; color: #ff7b7b; font-size: 24px; }
+.konec-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.konec-buttons .button { margin: 0; }
+.konec-buttons .button:disabled { opacity: 0.4; cursor: not-allowed; }
+@media (max-width: 560px) { .konec-row { grid-template-columns: 1fr; gap: 4px; } .konec-buttons { grid-template-columns: 1fr; } }
+
+.konec-modal-backdrop { position: absolute; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(5, 8, 20, 0.7); }
+.konec-modal { width: min(460px, 90%); padding: 24px; text-align: center; font-family: 'VT323', monospace; font-size: 26px; color: #f2f2f2;
+    background: #0b0d1a; border: 4px solid #f2f2f2; box-shadow: 8px 8px 0 #000, 8px 8px 0 2px #0ec3c9; }
+.konec-modal h2 { margin: 0 0 12px; font-family: 'Press Start 2P', monospace; font-size: 18px; color: #0ec3c9; font-weight: normal; line-height: 1.4; }
+.konec-modal p { margin: 0 0 16px; }
+.konec-modal-btn { display: block; width: 100%; margin: 8px 0 0; padding: 12px; font-family: 'VT323', monospace; font-size: 24px; color: #000; background: #0ec3c9; border: 3px solid #f2f2f2; cursor: pointer; }
+.konec-modal-secondary { color: #f2f2f2; background: #000; }
+
 /* A newly shown instruction blinks to red and back for 3 s (6 x 0.5 s) and ends in its own colour */
 @keyframes nv-blink { 50% { color: #ff3b3b; } }
 .nv-hint { animation: nv-blink 0.5s ease-in-out 6; }
+.nv-side .ucitel-start:disabled { opacity: 0.5; cursor: not-allowed; }
+/* "Do hry" blinks without stopping once it can be clicked */
+@keyframes nv-blink-btn { 50% { color: #ff3b3b; border-color: #ff3b3b; } }
+.nv-ready { animation: nv-blink-btn 0.5s ease-in-out infinite; }
+
+/* Dialog windows use the original sci-fi HUD look (cyan on dark, corner brackets) again; only the portrait shows just the face. */
+.dialog-portrait-sprite {
+    width: 124px;
+    height: 124px;
+    image-rendering: pixelated;
+    background-size: 608% auto;
+    background-position: 5.14% 0.1%;
+    background-repeat: no-repeat;
+}
+
+@keyframes section-notice-in { from { opacity: 0; transform: translate(-50%, -16px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* Rating of an online contact (Instagram / WhatsApp pages): score + reason, same HUD look as the dialogs. */
+.contact-toast {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 1000;
+    width: min(460px, 92vw);
+    box-sizing: border-box;
+    padding: 12px 20px 14px;
+    text-align: center;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.94) 0%, rgba(8, 36, 56, 0.9) 60%, rgba(3, 12, 22, 0.94) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.7);
+    cursor: pointer;
+    animation: section-notice-in 0.35s ease-out;
+}
+.contact-toast-label { font-size: 0.8em; letter-spacing: 2px; text-transform: uppercase; color: #7fd8ff; margin-bottom: 6px; }
+.contact-toast-score { font-size: 1.2em; font-weight: bold; margin-bottom: 6px; }
+.contact-toast-positive { color: #9bffb0; }
+.contact-toast-negative { color: #ff9b9b; }
+.contact-toast-reason { font-size: 0.95em; line-height: 1.5; }
+
+/* Evaluation inside a chat (Instagram / WhatsApp / SMS), like the old man's final score line. */
+.contact-rating {
+    margin: 14px auto 6px;
+    width: min(92%, 420px);
+    box-sizing: border-box;
+    padding: 12px 18px 14px;
+    text-align: center;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.94) 0%, rgba(8, 36, 56, 0.9) 60%, rgba(3, 12, 22, 0.94) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.7);
+}
+.contact-rating-label { font-size: 0.75em; letter-spacing: 2px; text-transform: uppercase; color: #7fd8ff; margin-bottom: 6px; }
+.contact-rating-score { font-size: 1.15em; font-weight: bold; margin-bottom: 6px; }
+.contact-rating-reason { font-size: 0.9em; line-height: 1.5; }
+.contact-rating-end { margin-top: 8px; font-size: 0.8em; opacity: 0.75; }
+
+/* The 🚩 report button in Marek's chat header (Instagram / WhatsApp), and the pop-up it opens -
+   the write-up form, then the graded result in the same HUD look as .contact-rating above. */
+.report-flag-btn {
+    background: none;
+    border: 0;
+    font-size: 1.2em;
+    line-height: 1;
+    cursor: pointer;
+    padding: 4px;
+    filter: grayscale(0.2);
+}
+.report-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1100;
+    background: rgba(0, 0, 0, 0.6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    box-sizing: border-box;
+}
+.report-modal {
+    width: min(92%, 420px);
+    box-sizing: border-box;
+    padding: 16px 18px;
+    text-align: left;
+    color: #e8fbff;
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.96) 0%, rgba(8, 36, 56, 0.94) 60%, rgba(3, 12, 22, 0.96) 100%);
+    border: 2px solid rgba(127, 216, 255, 0.7);
+}
+.report-modal h4 { margin: 0 0 6px; font-size: 1em; }
+.report-modal-hint { margin: 0 0 10px; font-size: 0.85em; opacity: 0.85; line-height: 1.4; }
+.report-modal textarea {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: 90px;
+    resize: vertical;
+    padding: 8px 10px;
+    font-size: 0.95em;
+    font-family: inherit;
+    color: #e8fbff;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(127, 216, 255, 0.5);
+}
+.report-modal-error { margin-top: 8px; font-size: 0.85em; color: #ff9b9b; }
+.report-modal-actions { margin-top: 12px; display: flex; justify-content: flex-end; gap: 8px; }
+.report-modal-actions button, .report-modal-close {
+    background: rgba(127, 216, 255, 0.12);
+    color: #e8fbff;
+    border: 1px solid rgba(127, 216, 255, 0.6);
+    padding: 7px 14px;
+    font-size: 0.9em;
+    cursor: pointer;
+}
+.report-modal-actions button:disabled { opacity: 0.5; cursor: default; }
+.report-result { margin: 0; width: min(92%, 420px); }
+.report-modal-close { margin-top: 12px; width: 100%; }
+
+/* Legibility of the dialog windows: bigger, pure white text without the blurry glow, calmer line spacing and a denser background. */
+.dialog-box {
+    background: linear-gradient(135deg, rgba(3, 12, 22, 0.95) 0%, rgba(8, 36, 56, 0.93) 60%, rgba(3, 12, 22, 0.95) 100%);
+}
+.dialog-text {
+    color: #ffffff;
+    font-size: 1.22em;
+    font-weight: 500;
+    line-height: 1.55;
+    letter-spacing: 0.2px;
+    text-shadow: none;
+    -webkit-font-smoothing: antialiased;
+}
+.dialog-namebar {
+    font-size: 1em;
+    font-weight: bold;
+    letter-spacing: 0.8px;
+    color: #021f2e;
+}
+.dialog-answer-input { font-size: 1.1em; color: #ffffff; }
+.dialog-answer-input::placeholder { color: rgba(232, 251, 255, 0.6); }
+.dialog-answer-submit { font-size: 1.05em; font-weight: bold; }
+.dialog-score { font-size: 1.1em; font-weight: bold; text-shadow: none; }
+.dialog-next-button { font-size: 1.05em; }
+/* The multiple-choice options (strejda's maze riddle, babka's hay-pile questions) were left at their
+   original tiny size when the rest of the dialog got this legibility pass - bump them to match. */
+.dialog-choice-button { font-size: 1.05em; font-weight: 500; }
+
+/* The narrator's ("Vypravěč") dialog window has a frame in #540D1B; all other dialogs keep the normal HUD look. */
+.dialog-box.dialog-narrator {
+    border: 4px solid #540D1B;
+}
+
+/* Section intro window: black, #540D1B frame, white text; the narrator stands left of it, his outline over the left corners. */
+.dialog-box.dialog-narrator-intro {
+    background: #000;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 5px solid #540D1B;
+    padding-left: 110px;
+}
+.dialog-box.dialog-narrator-intro::before,
+.dialog-box.dialog-narrator-intro::after { display: none; }
+.dialog-box.dialog-narrator-intro .dialog-namebar { left: 110px; color: #fff; }
+.dialog-box.dialog-narrator-intro .dialog-text { color: #fff; }
+.dialog-box.dialog-narrator-intro .dialog-answer-submit { background: #540D1B; color: #fff; border-color: #540D1B; }
+.narrator-figure {
+    position: absolute;
+    left: -130px;
+    bottom: -5px;
+    height: 240px;
+    width: auto;
+    z-index: 5;
+    pointer-events: none;
+    user-select: none;
+}
+
+/* Narrator window: the whole group (window + the figure sticking out on the left) is centred on the screen. */
+.dialog-box.dialog-narrator-intro { transform: translate(calc(-50% + 65px), 24px); }
+.dialog-box.dialog-narrator-intro.is-active { transform: translate(calc(-50% + 65px), 0); }
+/* Name tab in the window's own colour, further left (drawn over the figure); text wraps clear of the figure with a gap. */
+.dialog-box.dialog-narrator .dialog-namebar,
+.dialog-box.dialog-narrator-intro .dialog-namebar { background: #540D1B; color: #fff; border-color: #000; }
+.dialog-box.dialog-narrator-intro .dialog-namebar { left: 40px; z-index: 6; }
+.dialog-box.dialog-narrator-intro { padding-left: 118px; padding-right: 44px; text-align: left; }
+
+/* "Game completed!" pop-up: bounces in the middle in the narrator's colours, then dissolves. */
+.konec-popup-backdrop { position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.6); pointer-events: none; animation: konec-fade 2.6s ease both; }
+.konec-popup { padding: 40px 56px; background: #540D1B; color: #fff; border: 4px solid #000; font-family: 'Press Start 2P', monospace; font-size: clamp(20px, 4vw, 40px); text-align: center; animation: konec-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+@keyframes konec-pop { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes konec-fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Current task: one line at the top centre, in the same colours as the "Welcome!" pop-up. */
+.task-banner { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 20; max-width: 92%; box-sizing: border-box; padding: 10px 22px; background: #540D1B; color: #fff; border: 3px solid #000; font-family: 'Press Start 2P', monospace; font-size: clamp(9px, 1.5vw, 14px); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; animation: task-in 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+@keyframes task-in { from { opacity: 0; transform: translate(-50%, -12px) scale(0.9); } to { opacity: 1; transform: translateX(-50%); } }
+.section-popup-sub { margin-top: 18px; font-size: 0.4em; letter-spacing: 1px; opacity: 0.85; }
+
+/* Entry buttons of the pen, the maze and the tree house sit 20 px lower than the other HUD buttons. */
+.computer-button-frame.computer-button-frame-low {
+    top: 54px;
+}
+
+/* The ending: the intro picture stays under the narrator's window (z-index 5, below the dialog at 10); the pop-up text comes on top after a short pause. */
+.konec-photo { position: absolute; inset: 0; z-index: 5; background: #000; animation: konec-photo-in 0.8s ease both; pointer-events: none; }
+.konec-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+@keyframes konec-photo-in { from { opacity: 0; } to { opacity: 1; } }
+.konec-popup-backdrop.konec-popup-backdrop-photo { background: transparent; animation: konec-fade-late 3.2s ease both; }
+.konec-popup-backdrop.konec-popup-backdrop-photo .konec-popup { animation: konec-pop 0.55s cubic-bezier(0.2, 1.4, 0.4, 1) 0.9s both; }
+@keyframes konec-fade-late { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+.konec-total { display: flex; align-items: center; gap: 18px; }
+.konec-ring { width: 120px; height: 120px; flex-shrink: 0; }
+.konec-summary { border: 3px solid #f2f2f2; background: #0b0d1a; padding: 12px 16px; }
+.konec-summary h2 { margin: 0 0 6px; font-family: 'Press Start 2P', monospace; font-size: 14px; color: #0ec3c9; font-weight: normal; }
+.konec-summary p { margin: 0; font-size: 22px; line-height: 1.35; }
+
+/* "Hra dokončena": the whole page scrolls (the panel was cut off and its buttons unreachable on a short screen). */
+#app.konec-page { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; align-items: flex-start; background-attachment: fixed; }
+#app.konec-page .konec-panel { max-height: none; overflow: visible; flex-shrink: 0; margin: 16px auto; }
+html:has(#app.konec-page), html:has(#app.konec-page) body { overflow-y: auto; height: auto; }

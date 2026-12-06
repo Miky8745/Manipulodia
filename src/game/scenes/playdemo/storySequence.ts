@@ -8,6 +8,7 @@ import class2StoryUrl from '/src/sprites/story/school/class2.jpg';
 import class3StoryUrl from '/src/sprites/story/school/class3.jpg';
 import { BorderBox } from './borders';
 import { EventBus } from '../../EventBus';
+import { GAMEMODE_KEY } from '../progressBridge';
 import { requestChat, type ChatMessage, type ChatTool, nickInstruction, scoreAddressInstruction, addressPrefix, reportTask, playerGender } from '../../../ai/chatApi';
 import starikSystemPrompt from '../../../system_prompts/starik.prompt?raw';
 import vydiraciSystemPrompt from '/src/system_prompts/vydiraci.prompt?raw';
@@ -128,6 +129,8 @@ const boyPortrait = (text: string) => ({
     portraitUrl: class3StoryUrl,
     portraitClass: text.trimEnd().split(String.fromCharCode(10)).pop()?.startsWith('Radek') ? 'dialog-portrait-radek' : 'dialog-portrait-kuba'
 });
+// Story mode: the evaluation with the score and the explanation pages are spoken by the narrator (his own window, no portrait).
+const storyMode = () => { try { return localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { return false; } };
 const PEPA_PORTRAIT = { portraitUrl: classStoryUrl, portraitClass: 'dialog-portrait-pepa' };
 
 const CLASS_SPEAKER = 'Kuba a Radek';
@@ -140,7 +143,7 @@ const byGender = (boy: string, girl: string) => (playerGender() === 'f' ? girl :
 const CLASS_EXPLANATION: ((nick: string) => string)[] = [
     n => `${n}kluci se k Pepovi nejdřív tvářili jako kamarádi. Pak chtěli peníze, a když mu došly, začali tlačit - i přes tebe - a vyhrožovat, že ho vyloučí z party. Tomu se říká vydírání a je to druh šikany.`.replace(/^./, c => (n ? c : c.toUpperCase())),
     n => `${n}nebyla to Pepova vina ani tvoje. Nemusíš jim vyřizovat vzkazy ani platit za Pepu, i když ti kluci hrozí, že se s tebou přestanou bavit.`.replace(/^./, c => (n ? c : c.toUpperCase())),
-    n => `A co Pepa? ${n ? n + ', ' : ''}celou dobu jen tiše sedí a neví, co se o něm mluví. Jako jeho kamarád mu nejvíc pomůžeš, když to nezůstane jen mezi vámi - svěř se dospělému, třeba učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
+    n => `A co Pepa? ${n}celou dobu jen tiše sedí a neví, co se o něm mluví. Jako jeho kamarád mu nejvíc pomůžeš, když to nezůstane jen mezi vámi - svěř se dospělému, třeba učiteli, rodičům, i svým vlastním. Říct to není práskání, je to pomoc.`
 ];
 
 function isCzechText (text: string): boolean
@@ -163,6 +166,9 @@ export class StorySequence
 {
     private rampaZones: BorderBox[] = [];
     private atRampa = false;
+    // Story mode: the park scene can't be repeated once its section is finished.
+    parkLocked: () => boolean = () => false;
+    classLocked: () => boolean = () => false;
     // Touching the plant in the bottom right corner of the classroom shows the school picture with the intro dialog.
     private classFlowerZones: BorderBox[] = [];
     private atClassFlower = false;
@@ -212,19 +218,19 @@ export class StorySequence
 
     update (playerX: number, playerY: number)
     {
-        const atRampa = !this.host.isInRoom()
+        const atRampa = !this.host.isInRoom() && !this.parkLocked()
             && this.rampaZones.some(zone => this.host.boxContainsScreenPoint(zone, playerX, playerY + this.host.getFootOffset()));
 
         if (atRampa && !this.atRampa)
         {
-            this.open('playground-bench', {
-                speaker: this.host.characterLabel(),
-                text: 'Sedím na lavičce v parku a čekám na kamaráda.'
-            });
+            // Story mode: the narrator sets the scene (in his own window); free play keeps the player's own line.
+            this.open('playground-bench', storyMode()
+                ? { speaker: 'Vypravěč', text: 'Sedíš na lavičce v parku a čekáš na kamaráda.' }
+                : { speaker: this.host.characterLabel(), text: 'Sedím na lavičce v parku a čekám na kamaráda.' });
         }
         this.atRampa = atRampa;
 
-        const atClassFlower = this.host.isInClass()
+        const atClassFlower = this.host.isInClass() && !this.classLocked()
             && this.classFlowerZones.some(zone => this.host.boxContainsScreenPoint(zone, playerX, playerY + this.host.getFootOffset()));
 
         if (atClassFlower && !this.atClassFlower)
@@ -268,7 +274,8 @@ export class StorySequence
                 raised: mode === 'class',
                 speaker: dialog.speaker,
                 text: dialog.text,
-                character: this.host.characterId()
+                // The narrator has his own window and figure, never the player's portrait.
+                ...(dialog.speaker === 'Vypravěč' ? { narrator: 1 } : { character: this.host.characterId() })
             });
         }
         this.host.setCatButtonVisible(false);
@@ -383,7 +390,7 @@ export class StorySequence
         if (page === 0) this.showClassPicture();
         else if (page === CLASS_PEPA_PAGE) this.zoomOnPepa();
         this.classStep++;
-        EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Vysvětlení', text: CLASS_EXPLANATION[page](addressPrefix()), nextButton: true, ...PEPA_PORTRAIT });
+        EventBus.emit('story-dialog-state', { open: true, raised: true, text: CLASS_EXPLANATION[page](addressPrefix()), nextButton: true, ...(storyMode() ? { speaker: 'Vypravěč', narrator: 1 } : { speaker: 'Vysvětlení', ...PEPA_PORTRAIT }) });
     }
 
     // The player answers the two boys: same flow as with the old man, ending with the score and the explanation.
@@ -414,7 +421,7 @@ export class StorySequence
         {
             this.classStep = 3;
             reportTask('trida', exit.score, 5, exit.reason);
-            EventBus.emit('story-dialog-state', { open: true, raised: true, speaker: 'Konec scény', text: exit.reason, score: exit.score, ...boyPortrait(reply || CLASS_OPENING) });
+            EventBus.emit('story-dialog-state', { open: true, raised: true, text: exit.reason, score: exit.score, ...(storyMode() ? { speaker: 'Vypravěč', narrator: 1 } : { speaker: 'Konec scény', ...boyPortrait(reply || CLASS_OPENING) }) });
             return;
         }
 
@@ -441,6 +448,7 @@ export class StorySequence
             EventBus.emit('story-dialog-state', {
                 open: true,
                 speaker: 'Vypravěč',
+                narrator: 1,
                 text: 'Postarší muž snižuje vzdálenost mezi vámi'
             });
             this.narratorAutoCloseTimer = this.host.scene.time.delayedCall(7000, () => this.dismissNarrator());

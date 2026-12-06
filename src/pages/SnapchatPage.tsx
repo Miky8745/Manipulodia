@@ -76,10 +76,10 @@ type Stage = 'list' | 'snaps' | 'verdict' | 'result';
 const missed = () => (playerGender() === 'f' ? 'přehlédla' : 'přehlédl');
 
 const GUIDE: { stage: Stage; title: string; text: string }[] = [
-    { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy (Eliška nebo Marek).' },
-    { stage: 'snaps', title: '2. Prozkoumej snapy', text: 'Projdi všechny snapy. Nástroje 🔍 📍 👤 💬 ti o snapu a chatu řeknou víc. Co ti nesedí, označ 🚩 a ukáže se to červeně. Nic není podezřelé samo o sobě, rozhoduj podle souvislostí.' },
-    { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš. U reakce můžeš vybrat víc možností.' },
-    { stage: 'result', title: '4. Výsledek', text: `Zjistíš body, co jsi ${missed()} a jak manipulace fungovala. Pak můžeš zkusit druhý kontakt.` }
+    { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy.' },
+    { stage: 'snaps', title: '2. Projdi snapy', text: 'Prohlédni všechny snapy. Nástroje 🔍 📍 👤 💬 ti řeknou víc. Co ti nesedí, označ 🚩.' },
+    { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš.' },
+    { stage: 'result', title: '4. Výsledek', text: `Uvidíš body a co jsi ${missed()}. Pak zkus druhý kontakt.` }
 ];
 
 function GuideDrawer ({ stage }: { stage: Stage })
@@ -92,7 +92,7 @@ function GuideDrawer ({ stage }: { stage: Stage })
             <button className="snap-guide-tab" onClick={toggle} aria-label={open ? 'Skrýt návod' : 'Zobrazit návod'} aria-expanded={open}>{open ? '▶' : '◀'}<span>Návod</span></button>
             <div className="snap-guide-panel" aria-hidden={!open}>
                 <div className="snap-guide-head"><h4>Co máš dělat</h4><button className="snap-guide-close" onClick={toggle} aria-label="Zavřít návod">✕</button></div>
-                <p className="snap-guide-goal">Zjisti, kdo za účtem doopravdy je, a nenech se zmanipulovat.</p>
+                <p className="snap-guide-goal">Zjisti, kdo za účtem doopravdy je.</p>
                 {GUIDE.map(g => (
                     <div key={g.stage} className={`snap-guide-step ${g.stage === stage ? 'now' : ''}`}><b>{g.title}</b><p>{g.text}</p></div>
                 ))}
@@ -137,6 +137,12 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
                 <p className="snap-sum">Varovné signály: nalezeno <b>{r.flagsRight}</b>{r.flagsMissed.length > 0 && <>, přehlédnuto <b>{r.flagsMissed.length}</b></>}{r.flagsWrong > 0 && <>, zbytečně označeno <b>{r.flagsWrong}</b></>}.</p>
                 {r.flagsMissed.length > 0 && (
                     <div className="snap-card"><b>Co jsi {missed()}</b>{r.flagsMissed.map(f => <p key={f.id}>🚩 {f.text}<small>{f.why}</small></p>)}</div>
+                )}
+                {r.flagsWrong > 0 && (
+                    <div className="snap-card"><b>Zbytečně označeno: to není nic špatného</b>
+                        <small>Označit víc věcí není chyba, jen je dobré poznat, co opravdu nic neznamená.</small>
+                        {allFindings(c).filter(f => flagged.has(f.id) && !f.red).map(f => <p key={f.id}>⚪ {f.text}<small>{f.why}</small></p>)}
+                    </div>
                 )}
                 <div className="snap-card"><b>Jak manipulace fungovala</b>{c.tactics.map(t => <p key={t.title}><strong>{t.title}:</strong> {t.text}</p>)}</div>
                 <div className="snap-card"><b>Tvoje reakce</b>{c.actions.filter(a => actions.has(a.id) || a.good).map(a => (

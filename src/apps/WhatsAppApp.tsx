@@ -5,6 +5,9 @@ import { useTypeToFocus } from './useTypeToFocus';
 import { MAMKA_HISTORY, MAMKA_ID, MAMKA_LINK_TITLE, MAMKA_NAME, clockOf, dayLabel, mamkaText, useMamka } from './mamka';
 import { playerCharacter } from './player';
 import { withBase } from '../lib/basePath';
+import { ContactRatingCard } from '../components/ContactRatingCard';
+import { ContactReportButton } from '../components/ContactReportButton';
+import { chatEnded } from '../instagram/judge';
 
 // WhatsApp chat with the same AI personas as Instagram: same names, and the AI remembers what was said elsewhere.
 export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof useDmThreads>; initialId?: string | null })
@@ -59,7 +62,7 @@ export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof u
                             <div className="wa-bubble them">
                                 {mamkaText(player.label)}
                                 <br />
-                                <a className="msg-link" href={withBase(`/google?${new URLSearchParams({ postava: player.id, clanek: 'manipulace' }).toString()}`)}>{MAMKA_LINK_TITLE}</a>
+                                <a className="msg-link" href={withBase(`/google?${new URLSearchParams({ postava: player.id, clanek: 'manipulace', zpet: 'whatsapp' }).toString()}`)}>{MAMKA_LINK_TITLE}</a>
                                 <time className="wa-time">{clockOf(mamka.deliveredAt ?? Date.now())}</time>
                             </div>
                         </>
@@ -112,16 +115,18 @@ export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof u
                 <button className="app-back" onClick={() => setOpenId(null)}>←</button>
                 <PersonAvatar id={active.id} size={34} />
                 <div><b>{active.name}</b><small>{dm.pending === active.id ? 'píše…' : 'online'}</small></div>
+                <ContactReportButton user={active} player={player.gender} />
             </div>
             <div className="wa-thread">
                 {thread.msgs.map((m, i) => <div key={i} className={`wa-bubble ${m.from}`}>{m.text || <span className="wa-typing">píše…</span>}</div>)}
                 {dm.error && <div className="wa-error">{dm.error}</div>}
+                <ContactRatingCard id={active.id} ended={chatEnded(active.id, 'wa')} />
                 <div ref={bottomRef} />
             </div>
-            <div className="wa-input">
+            {!chatEnded(active.id, 'wa') && <div className="wa-input">
                 <input ref={inputRef} value={input} onChange={e => setInput(e.target.value)} onKeyDown={e => { if (e.key === 'Enter') submit(); }} placeholder="Napiš zprávu" disabled={dm.pending !== null} />
                 <button onClick={submit} disabled={dm.pending !== null || !input.trim()} aria-label="Odeslat">➤</button>
-            </div>
+            </div>}
         </div>
     );
 }

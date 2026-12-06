@@ -3,7 +3,7 @@ import { setHacked } from '../lib/hack';
 import { addressPrefix } from '../ai/nick';
 import { playerCharacter } from '../apps/player';
 import { withBase } from '../lib/basePath';
-import { reportTask } from '../ai/progress';
+import { reportTask, isTaskDone } from '../ai/progress';
 import './link.css';
 
 // The page a "prize" link from an SMS leads to: shown in a fake browser window, it says the device was hacked and then
@@ -13,7 +13,10 @@ export default function LinkPage ()
     const params = new URLSearchParams(window.location.search);
     const domain = (params.get('d') ?? 'odkaz.example').replace(/[^a-z0-9.-]/gi, '').slice(0, 80) || 'odkaz.example';
     // The click "hacks" the PC: back at the computer the player only sees the lock screen.
-    useEffect(() => { setHacked(); reportTask('odkaz', 0, 0, 'Klikl na odkaz s falešnou výhrou z SMS, zařízení se v ukázce "zamklo". Šlo o předvedení, jak podvodný odkaz funguje.'); }, []);
+    useEffect(() => { setHacked(); reportTask('odkaz', 0, 0, 'Klikl na odkaz s falešnou výhrou z SMS, zařízení se v ukázce "zamklo". Šlo o předvedení, jak podvodný odkaz funguje.');
+        // Opening the link from the fake contest is the worst outcome of that Instagram contact.
+        if (!isTaskDone('ig-soutez')) reportTask('ig-soutez', -5, 5, 'Otevřel/a odkaz ze SMS od falešné soutěže, což je přesně to, o co se podvodníci snaží.');
+    }, []);
     const goBack = () => { window.location.href = withBase(`/play?postava=${playerCharacter().id}&pc=room`); };
 
     // Enter = Zpět, like the other buttons of the game.

@@ -6,8 +6,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { apiFetch } from '../lib/apiFetch';
 import { generateTridaId } from '../lib/trida';
 import { reviewStudent } from '../ai/review';
-import { certificateFilename, downloadCertificates, downloadDiplomas, type CertificateInput, type DocumentKind } from '../lib/certificate';
-import { WORKSHEET_FORMATS, WORKSHEET_LEVELS, downloadWorksheet, generateWorksheet, levelForCategory, type WorksheetFormat } from '../lib/worksheet';
+import { CERT_THRESHOLD, certificateFilename, downloadCertificates, downloadDiplomas, type CertificateInput, type DocumentKind } from '../lib/certificate';
+import { downloadWorksheet, loadWorksheet, levelForCategory } from '../lib/worksheet';
 import TridaQr from '../components/TridaQr';
 
 interface Player
@@ -27,7 +27,6 @@ interface Player
 type SortKey = 'joined' | 'name' | 'progress' | 'score';
 
 const POLL_MS = 3000;
-const CERT_THRESHOLD = 0.55;
 const ONLINE_MS = 25000; // the students' heartbeat is 10 s
 
 function formatSeen (ts: number): string
@@ -84,8 +83,8 @@ function UcitelPrehledPage()
         return () => clearInterval(timer);
     }, [load]);
 
-    // The certificate is available once the student has more than 55 % of the points possible for the tasks solved so far.
-    const obhajil = (p: Player) => (p.maxScore ?? 0) > 0 && p.score / p.maxScore > CERT_THRESHOLD;
+    // The certificate is available once the student has at least 50 % of the points possible for the tasks solved so far.
+    const obhajil = (p: Player) => (p.maxScore ?? 0) > 0 && p.score / p.maxScore >= CERT_THRESHOLD;
 
     // One document (summary or certificate) of one student.
     const stahnoutJednoho = async (p: Player, kind: DocumentKind) => {
@@ -95,7 +94,7 @@ function UcitelPrehledPage()
         try
         {
             const review = await reviewStudent(p.name, p.gender ?? 'm', p.results);
-            await downloadCertificates(skola, [{ name: p.name, kind, sections: p.results, review }], certificateFilename(p.name, kind));
+            await downloadCertificates(skola, [{ name: p.name, gender: p.gender ?? 'm', kind, sections: p.results, review }], certificateFilename(p.name, kind));
         }
         finally
         {
@@ -103,22 +102,51 @@ function UcitelPrehledPage()
         }
     };
 
+    // Two-click confirmation instead of window.confirm (browsers can silently block native dialogs, which made the buttons look dead):
+    // the first click turns the button into "Opravdu?" for a few seconds, the second one does the job.
+    const [potvrdit, setPotvrdit] = useState<string | null>(null);
+    useEffect(() => {
+        if (!potvrdit) return;
+        const t = window.setTimeout(() => setPotvrdit(null), 4000);
+        return () => window.clearTimeout(t);
+    }, [potvrdit]);
+    const potvrzeno = (key: string) => {
+        if (potvrdit === key) { setPotvrdit(null); return true; }
+        setPotvrdit(key);
+        return false;
+    };
+
+    // A failed removal is reported instead of being swallowed; the list is re-read from the server afterwards.
+    const smazat = async (path: string) => {
+        try
+        {
+            const res = await apiFetch(path, { method: 'DELETE' });
+            if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+            setChyba(null);
+        }
+        catch
+        {
+            setChyba('Odebrání se nepodařilo, zkus to prosím znovu.');
+        }
+        await load();
+    };
+
     const odebrat = async (p: Player) => {
-        if (!window.confirm(`Odebrat hráče „${p.name}“ ze třídy?`)) return;
-        await apiFetch(`/api/players/${encodeURIComponent(p.id)}`, { method: 'DELETE' }).catch(() => undefined);
+        if (!potvrzeno(`hrac-${p.id}`)) return;
         setPlayers(list => list.filter(x => x.id !== p.id));
+        await smazat(`/api/players/${encodeURIComponent(p.id)}`);
     };
 
     const odebratVsechny = async () => {
-        if (!window.confirm('Odebrat všechny hráče ze třídy?')) return;
-        await apiFetch(`/api/players?trida=${encodeURIComponent(trida)}`, { method: 'DELETE' }).catch(() => undefined);
+        if (!potvrzeno('vsichni')) return;
         setPlayers([]);
+        await smazat(`/api/players?trida=${encodeURIComponent(trida)}`);
     };
 
     // New game: the old class is closed (its students are removed) and a fresh class with a new code and QR opens.
     const resetovat = async () => {
-        if (!window.confirm('Resetovat třídu? Všichni hráči budou odebráni a vznikne nová třída s novým kódem.')) return;
-        await apiFetch(`/api/players?trida=${encodeURIComponent(trida)}`, { method: 'DELETE' }).catch(() => undefined);
+        if (!potvrzeno('reset')) return;
+        await smazat(`/api/players?trida=${encodeURIComponent(trida)}`);
         setPlayers([]);
         setHledat('');
         setTrida(generateTridaId());
@@ -130,7 +158,7 @@ function UcitelPrehledPage()
     const [pokrok, setPokrok] = useState('');
     const stahnoutVse = async (kind: DocumentKind) => {
         const hraci = players.filter(p => p.results?.length && (kind === 'shrnuti' || obhajil(p)));
-        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo nemá víc než 55 % bodů, není komu vydat certifikát.'); return; }
+        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo nemá aspoň 50 % bodů, není komu vydat certifikát.'); return; }
         if (kind === 'certifikat')
         {
             await downloadDiplomas(hraci.map(p => p.name), `certifikaty-${trida}.pdf`);
@@ -149,7 +177,7 @@ function UcitelPrehledPage()
                     const sections = p.results!;
                     const review = await reviewStudent(p.name, gender, sections);
                     setPokrok(`${++hotovo} / ${hraci.length}`);
-                    return { name: p.name, kind, sections, review };
+                    return { name: p.name, gender, kind, sections, review };
                 }));
                 items.push(...dalsi);
             }
@@ -164,16 +192,13 @@ function UcitelPrehledPage()
     // Worksheet written by the AI for the chosen age group, saved in the chosen format.
     // The version follows the class category (10-12 = lighter, 13-15 = harder); the button only asks for the format.
     const verze = levelForCategory(kategorie);
-    const [nabidka, setNabidka] = useState(false);
     const [generuji, setGeneruji] = useState(false);
-    const zavritNabidku = () => setNabidka(false);
-    const pracovniList = async (format: WorksheetFormat) => {
-        zavritNabidku();
+    const pracovniList = async () => {
         setGeneruji(true);
         try
         {
-            const list = await generateWorksheet(kategorie, verze);
-            await downloadWorksheet(list, skola, verze, format);
+            const list = await loadWorksheet(verze);
+            await downloadWorksheet(list, skola, verze);
         }
         catch
         {
@@ -240,24 +265,11 @@ function UcitelPrehledPage()
                     <button type="button" className="button" onClick={() => stahnoutVse('certifikat')} disabled={!players.some(obhajil) || diplomy !== null}>
                         {diplomy === 'certifikat' ? `Píšu certifikáty ${pokrok}` : 'Stáhnout certifikáty (PDF)'}
                     </button>
-                    <div className="prehled-menu">
-                        <button type="button" className="button" onClick={() => (nabidka ? zavritNabidku() : setNabidka(true))} disabled={generuji}>
-                            {generuji ? 'Píšu pracovní list…' : 'Pracovní list'}
-                        </button>
-                        {nabidka && (
-                            <>
-                                <div className="prehled-menu-backdrop" onClick={zavritNabidku} />
-                                <div className="prehled-menu-list">
-                                    <div className="prehled-menu-title">{WORKSHEET_LEVELS.find(l => l.id === verze)?.label} – stáhnout jako:</div>
-                                    {WORKSHEET_FORMATS.map(f => (
-                                        <button key={f.id} type="button" className="button" onClick={() => pracovniList(f.id)}>{f.label}</button>
-                                    ))}
-                                </div>
-                            </>
-                        )}
-                    </div>
-                    <button type="button" className="button" onClick={resetovat}>Resetovat</button>
-                    <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>Odebrat všechny</button>
+                    <button type="button" className="button" onClick={pracovniList} disabled={generuji}>
+                        {generuji ? 'Připravuji PDF…' : 'Pracovní list (PDF)'}
+                    </button>
+                    <button type="button" className="button" onClick={resetovat}>{potvrdit === 'reset' ? 'Opravdu? Klikni znovu' : 'Resetovat'}</button>
+                    <button type="button" className="button" onClick={odebratVsechny} disabled={players.length === 0}>{potvrdit === 'vsichni' ? 'Opravdu? Klikni znovu' : 'Odebrat všechny'}</button>
                 </div>
 
                 {chyba && <p className="ucitel-chyba">{chyba}</p>}
@@ -297,12 +309,12 @@ function UcitelPrehledPage()
                                     </div>
                                 </td>
                                 <td className="prehled-num">{p.completedTasks} / {total}</td>
-                                <td className="prehled-num">{p.score} / {p.maxScore ?? 0}</td>
+                                <td className="prehled-num">{p.score}</td>
                                 <td>{formatSeen(p.lastSeen)}</td>
                                 <td className="prehled-cert-col">
                                     {obhajil(p)
-                                        ? <span className="prehled-cert-ok" title="Má víc než 55 % bodů, může dostat certifikát">✔</span>
-                                        : <span className="prehled-cert-no" title="Zatím nemá víc než 55 % bodů">✖</span>}
+                                        ? <span className="prehled-cert-ok" title="Má aspoň 50 % bodů, může dostat certifikát">✔</span>
+                                        : <span className="prehled-cert-no" title="Zatím nemá aspoň 50 % bodů">✖</span>}
                                 </td>
                                 <td>
                                     <button
@@ -319,11 +331,11 @@ function UcitelPrehledPage()
                                         className="button prehled-remove"
                                         onClick={() => stahnoutJednoho(p, 'certifikat')}
                                         disabled={!obhajil(p) || certId !== null}
-                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát jde vytisknout, až bude mít hráč víc než 55 % bodů'}
+                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát jde vytisknout, až bude mít hráč aspoň 50 % bodů'}
                                     >
                                         {certId === `${p.id}-certifikat` ? 'Píšu…' : 'Certifikát'}
                                     </button>
-                                    <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>Odebrat</button>
+                                    <button type="button" className="button prehled-remove" onClick={() => odebrat(p)}>{potvrdit === `hrac-${p.id}` ? 'Opravdu?' : 'Odebrat'}</button>
                                 </td>
                             </tr>
                         ))}
