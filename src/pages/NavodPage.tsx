@@ -263,9 +263,7 @@ function NavodPage ()
         return () => window.clearInterval(id);
     }, [vyzkouseno]);
     const [dosahl, setDosahl] = useState(false);
-    // Stage 0: a note about the fullscreen button; it goes away only with the "Dále" button.
-    const [uvod, setUvod] = useState(true);
-    canMove.current = !uvod;
+    canMove.current = true;
     useEffect(() => { if (atTarget) setDosahl(true); }, [atTarget]);
 
     const row = anim.facing === 'down' ? 0 : anim.facing === 'up' ? 1 : 2;
@@ -328,6 +326,9 @@ function NavodPage ()
                                 <div className="nv-box nv-box-drag" style={{ left: Math.min(drag.x0, drag.x1), top: Math.min(drag.y0, drag.y1), width: Math.abs(drag.x1 - drag.x0), height: Math.abs(drag.y1 - drag.y0) }} />
                             )}
                         </div>
+                        {vyzkouseno && !editing && (
+                            <div className="nv-read-panel-notice">Přečti si informace v černém panelu, poté stiskni tlačítko pod textem (pokud nevidíš, sjeď dolu)</div>
+                        )}
                         <FullscreenButton />
                         {!vyzkouseno && !editing && dosahl && (
                             <button type="button" className="button nv-click-btn" onClick={() => setVyzkouseno(true)}>Kliknout</button>
@@ -340,14 +341,7 @@ function NavodPage ()
                             <h1 className="ucitel-title">Jak se hraje</h1>
                         </div>
                         <div className="nv-legend">
-                            {uvod && !dosahl && !vyzkouseno && (
-                                <>
-                                    <p className="nv-hint">Pro lepší herní zážitek si zapni režim celé obrazovky pomocí fn + f11 nebo na mobilním zařízení pomocí tlačítka v pravém horním rohu v mapě.</p>
-                                    <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte v prohlížeči tlačítko zpět ani nerestartujte stránku!</p>
-                                    <button type="button" className="button ucitel-start nv-try" onClick={() => setUvod(false)}>Dále</button>
-                                </>
-                            )}
-                            {!uvod && !dosahl && !vyzkouseno && (
+                            {!dosahl && !vyzkouseno && (
                                 <>
                                     <p className="nv-hint">Postavou pohybuješ na počítači pomocí kláves W A S D nebo šipek.</p>
                                     <p className="nv-hint nv-task">Na mobilu pomocí joysticku.</p>
@@ -356,6 +350,8 @@ function NavodPage ()
                             )}
                             {(dosahl || vyzkouseno) && <p className="nv-hint">Na tlačítka ve hře se klikne myší (na telefonu klepnutím).</p>}
                             {vyzkouseno && <p className="nv-hint">Do budov vstoupíš příchodem ke dveřím.</p>}
+                            {vyzkouseno && <p className="nv-hint nv-task">Pro lepší herní zážitek si zapni režim celé obrazovky pomocí fn + f11 nebo na mobilním zařízení pomocí tlačítka v pravém horním rohu v mapě.</p>}
+                            {vyzkouseno && <p className="nv-hint nv-task">Prosíme, během hry nepoužívejte v prohlížeči tlačítko zpět ani nerestartujte stránku!</p>}
                         </div>
 
                         {/* Touch devices only (.touch-controls is hidden for a fine pointer) */}
