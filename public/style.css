@@ -1777,7 +1777,7 @@ html.scroll-locked, html.scroll-locked body {
 .prehled-cert-no { color: #ff5a5a; font-size: 28px; font-weight: bold; }
 
 /* "Hra dokončena": end-of-game screen and the pop-up that leads to it */
-.konec-panel { width: min(760px, 96vw); margin: 16px auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; }
+.konec-panel { width: min(760px, 96vw); max-height: 94vh; max-height: 94dvh; margin: 16px auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
 .konec-lead { margin: 0; font-size: 24px; }
 .konec-total { font-size: 28px; }
 .konec-total b { font-family: 'Press Start 2P', monospace; font-size: 22px; color: #0ec3c9; font-weight: normal; }
