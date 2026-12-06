@@ -59,6 +59,8 @@ function AppPage ({ app }: { app: AppId })
     const thread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, app === 'whatsapp' ? 'wa' : app === 'sms' ? 'sms' : undefined);
     useLockScroll();
+    // Opened from a WhatsApp message (?zpet=whatsapp): going back returns to the WhatsApp chats, not to the PC.
+    const fromWhatsApp = new URLSearchParams(window.location.search).get('zpet') === 'whatsapp';
     useAutoCloseOnlineQuest(player.id);
 
     return (
@@ -67,7 +69,7 @@ function AppPage ({ app }: { app: AppId })
             <ContactScoreToast />
             <div className={`app-window app-${app}`}>
                 <header className="app-header">
-                    <button className="app-back-pc" onClick={() => { window.location.href = withBase(`/play?postava=${player.id}&pc=1`); }}>← Zpět na PC</button>
+                    <button className="app-back-pc" onClick={() => { window.location.href = withBase(fromWhatsApp ? `/whatsapp?postava=${player.id}` : `/play?postava=${player.id}&pc=1`); }}>{fromWhatsApp ? '← Zpět na WhatsApp' : '← Zpět na PC'}</button>
                     <b>{TITLES[app]}</b>
                     <span style={{ width: 90 }} />
                 </header>

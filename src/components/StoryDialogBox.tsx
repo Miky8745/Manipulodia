@@ -3,6 +3,7 @@ import { EventBus } from '../game/EventBus';
 import { CHARACTERS, isCharacterId } from '../lib/characters';
 import { genderize } from '../lib/session';
 import { VirtualKeyboard } from './VirtualKeyboard';
+import { NARRATOR_SKIP_S, lockNarrator, narratorLocked, unlockNarrator } from '../lib/narratorLock';
 import narrator1 from '../sprites/story/vypravec-1.png';
 import narrator2 from '../sprites/story/vypravec-2.png';
 import narrator3 from '../sprites/story/vypravec-3.png';
@@ -49,6 +50,7 @@ export function StoryDialogBox ()
     const [waitLeft, setWaitLeft] = useState(0);
     const [choiceWait, setChoiceWait] = useState(0);
     const [okWait, setOkWait] = useState(0);
+    const [narratorWait, setNarratorWait] = useState(0);
     // Coarse pointer doesn't change mid-session, so this is read once rather
     // than tracked as a live media query.
     const [isMobile] = useState(() => window.matchMedia('(pointer: coarse)').matches);
@@ -81,6 +83,22 @@ export function StoryDialogBox ()
         setOkWait(state.okDelay);
         const id = window.setInterval(() => setOkWait(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
         return () => window.clearInterval(id);
+    }, [state]);
+
+    // A narrator window (plain "Pokračovat") can be skipped only after NARRATOR_SKIP_S seconds: the button counts down and
+    // Enter / Space / Esc are swallowed meanwhile (before the game or the closing sequence sees them).
+    useEffect(() => {
+        const plainNarrator = state.open && (state.narrator !== undefined || state.speaker === 'Vypravěč')
+            && !state.askOpenAnswer && !state.nextButton && !state.okLabel && !state.choices;
+        if (!plainNarrator) { setNarratorWait(0); unlockNarrator(); return; }
+        setNarratorWait(NARRATOR_SKIP_S);
+        lockNarrator();
+        const id = window.setInterval(() => setNarratorWait(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
+        const onKey = (e: KeyboardEvent) => {
+            if (narratorLocked() && (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape')) { e.stopImmediatePropagation(); e.preventDefault(); }
+        };
+        window.addEventListener('keydown', onKey, true);
+        return () => { window.clearInterval(id); window.removeEventListener('keydown', onKey, true); };
     }, [state]);
 
     // Every new explanation page starts the countdown again.
@@ -146,8 +164,8 @@ export function StoryDialogBox ()
             {/* Every window without any other button gets "Pokračovat", which does what Enter does (next window). */}
             {!state.askOpenAnswer && !state.nextButton && !state.okLabel && !state.choices && (
                 <div className="dialog-next-row">
-                    <button className="dialog-answer-submit dialog-next-button" onClick={() => EventBus.emit('hud-enter')}>
-                        Pokračovat
+                    <button className="dialog-answer-submit dialog-next-button" disabled={narratorWait > 0} onClick={() => EventBus.emit('hud-enter')}>
+                        Pokračovat{narratorWait > 0 ? ` (${narratorWait})` : ''}
                     </button>
                 </div>
             )}

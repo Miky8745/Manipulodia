@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { EventBus } from '../game/EventBus';
+import { narratorLocked } from '../lib/narratorLock';
 
 const DEADZONE = 0.15;
 
@@ -117,7 +118,7 @@ export function TouchControls ()
             </div>
             <button
                 className="touch-interact-button"
-                onPointerDown={() => EventBus.emit('hud-enter')}
+                onPointerDown={() => { if (!narratorLocked()) EventBus.emit('hud-enter'); }}
             >
                 OK
             </button>

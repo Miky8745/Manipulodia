@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { withBase } from '../lib/basePath';
+import { playerCharacter } from './player';
 
 interface Article { intro: string; sections: { heading: string; ordered?: boolean; items: string[] }[]; }
 interface Result { url: string; title: string; text: string; ad?: boolean; article?: Article; }
@@ -88,6 +90,12 @@ export function GoogleApp ()
     const [input, setInput] = useState(openManipulace ? 'manipulace' : '');
     const [query, setQuery] = useState<string | null>(openManipulace ? 'manipulace' : null);
     const [article, setArticle] = useState<Result | null>(openManipulace ? GENERIC[0] : null);
+    // The article was opened from Mamka's WhatsApp message: its back button returns to the WhatsApp chats.
+    const fromWhatsApp = new URLSearchParams(window.location.search).get('zpet') === 'whatsapp';
+    const backFromArticle = () => {
+        if (fromWhatsApp) window.location.href = withBase(`/whatsapp?postava=${playerCharacter().id}`);
+        else setArticle(null);
+    };
 
     const submit = (text = input) =>
     {
@@ -129,7 +137,7 @@ export function GoogleApp ()
         const a = article.article;
         return (
             <div className="gg-article">
-                <button className="app-back" onClick={() => setArticle(null)}>← Zpět na výsledky</button>
+                <button className="app-back" onClick={backFromArticle}>{fromWhatsApp ? '← Zpět na WhatsApp' : '← Zpět na výsledky'}</button>
                 <small className="gg-article-url">{article.url}</small>
                 <h2>{article.title}</h2>
                 <p>{a.intro}</p>

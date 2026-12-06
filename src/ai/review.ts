@@ -1,6 +1,54 @@
 // AI review for the certificate: a short personalised summary of the student plus a one/two-sentence review of every
 // section they played. Falls back to the notes recorded by the game when the model is unavailable.
-import { requestReply, type ChatMessage } from './chatApi';
+import { requestChat, requestReply, type ChatMessage } from './chatApi';
+
+// Letters of other writing systems (Korean, Chinese, Japanese, Cyrillic, Arabic...) sometimes slip into the model's text
+// and the PDF cannot draw them anyway. This is the last safety net, after the second model has checked the text.
+const FOREIGN = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Cyrillic}\p{Script=Arabic}\p{Script=Hebrew}\p{Script=Thai}\p{Script=Devanagari}\p{Script=Greek}]/u;
+const FOREIGN_ALL = new RegExp(FOREIGN.source, 'gu');
+const stripForeign = (text: string) => text.replace(FOREIGN_ALL, '').replace(/ {2,}/g, ' ').replace(/ ([,.!?;:])/g, '$1').trim();
+const sanitize = (r: CertificateReview): CertificateReview => ({
+    summary: stripForeign(r.summary),
+    sections: Object.fromEntries(Object.entries(r.sections).map(([id, t]) => [id, stripForeign(t)]))
+});
+
+// Always checked by a second model: it rewrites anything that is not plain Czech (foreign words or characters, broken
+// endings) and returns the same JSON. If it fails or is slow, the main model's text is used after stripping foreign characters.
+async function verifyCzech (review: CertificateReview, gender: 'm' | 'f'): Promise<CertificateReview>
+{
+    const messages: ChatMessage[] = [
+        {
+            role: 'system',
+            content: 'Jsi korektor češtiny. Dostaneš JSON s hodnocením hráče vzdělávací hry. Zkontroluj každý text a oprav ho tak, aby byl VÝHRADNĚ v české řeči: '
+                + 'odstraň nebo přelož jakákoli slova a znaky z jiných jazyků a písem (korejština, čínština, japonština, azbuka, arabština, angličtina apod.), '
+                + 'oprav pravopis a české koncovky. Význam, délku a styl zachovej. '
+                + `Postava je ${gender === 'f' ? 'dívka (ženský rod)' : 'chlapec (mužský rod)'}. `
+                + 'Odpověz POUZE stejným JSON ve stejném tvaru {"summary": "...", "sections": {"<id>": "..."}} se stejnými klíči, bez dalšího textu a bez markdownu.'
+        },
+        { role: 'user', content: JSON.stringify(review) }
+    ];
+    try
+    {
+        const result = await Promise.race([
+            requestChat(messages, undefined, true),
+            new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('timeout')), 40000))
+        ]);
+        const raw = result.content;
+        const parsed = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)) as { summary?: unknown; sections?: Record<string, unknown> };
+        const checked: CertificateReview = {
+            summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : review.summary,
+            sections: Object.fromEntries(Object.entries(review.sections).map(([id, text]) => {
+                const t = parsed.sections?.[id];
+                return [id, typeof t === 'string' && t.trim() ? t.trim() : text];
+            }))
+        };
+        return sanitize(checked);
+    }
+    catch
+    {
+        return sanitize(review);
+    }
+}
 
 export interface SectionResult { id: string; title: string; points: number; max: number; note: string }
 export interface CertificateReview { summary: string; sections: Record<string, string> }
@@ -72,16 +120,17 @@ export async function reviewStudent (name: string, gender: 'm' | 'f', sections: 
         const json = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);
         const parsed = JSON.parse(json) as { summary?: unknown; sections?: Record<string, unknown> };
         const base = fallback(name, gender, sections);
-        return {
+        const review: CertificateReview = {
             summary: typeof parsed.summary === 'string' && parsed.summary.trim() ? parsed.summary.trim() : base.summary,
             sections: Object.fromEntries(sections.map(s => {
                 const text = parsed.sections?.[s.id];
                 return [s.id, typeof text === 'string' && text.trim() ? text.trim() : base.sections[s.id]];
             }))
         };
+        return await verifyCzech(review, gender);
     }
     catch
     {
-        return fallback(name, gender, sections);
+        return sanitize(fallback(name, gender, sections));
     }
 }

@@ -13,7 +13,7 @@ import { downloadWorksheet, loadWorksheet, WORKSHEET_LEVELS, type WorksheetLevel
 import { withBase } from '../lib/basePath';
 
 // The end page (pupil and public): how the player did (total ring + a bar per section), the summary, the certificate when more
-// than 55 % of the points were earned, the summary as a PDF and the worksheet.
+// than 50 % of the points were earned, the summary as a PDF and the worksheet.
 function KonecPage()
 {
     const name = playerNick() || 'Hráč';
@@ -21,7 +21,7 @@ function KonecPage()
     const got = sections.reduce((a, s) => a + s.points, 0);
     const max = sections.reduce((a, s) => a + s.max, 0);
     const percent = max > 0 ? Math.round((got / max) * 100) : 0;
-    const mamCert = max > 0 && got / max > CERT_THRESHOLD;
+    const mamCert = max > 0 && got / max >= CERT_THRESHOLD;
     const girl = playerCharacter().gender === 'f';
     const [pise, setPise] = useState(false);
     const [review, setReview] = useState<CertificateReview | null>(null);
@@ -58,7 +58,7 @@ function KonecPage()
     const zpet = () => { window.location.href = withBase(`/play?postava=${playerCharacter().id}`); };
 
     return (
-        <div id="app" className="ucitel-bg nv-bg">
+        <div id="app" className="ucitel-bg nv-bg konec-page">
             <div className="ucitel-panel konec-panel">
                 <h1 className="ucitel-title">Hra dokončena</h1>
                 <p className="konec-lead">{name}, {girl ? 'dohrála' : 'dohrál'} jsi hru. Tady je, jak ti to šlo.</p>
@@ -90,8 +90,8 @@ function KonecPage()
                 </div>
 
                 {mamCert
-                    ? <p className="konec-ok">✔ Máš víc než {Math.round(CERT_THRESHOLD * 100)} % bodů, certifikát je tvůj.</p>
-                    : <p className="konec-no">✖ Na certifikát je potřeba víc než {Math.round(CERT_THRESHOLD * 100)} % bodů. Zkus hru projít znovu.</p>}
+                    ? <p className="konec-ok">✔ Máš aspoň {Math.round(CERT_THRESHOLD * 100)} % bodů, certifikát je tvůj.</p>
+                    : <p className="konec-no">✖ Na certifikát je potřeba aspoň {Math.round(CERT_THRESHOLD * 100)} % bodů. Zkus hru projít znovu.</p>}
 
                 <div className="konec-buttons">
                     <button type="button" className="button" disabled={!mamCert} onClick={() => downloadDiplomas([name], certificateFilename(name, 'certifikat'))}>

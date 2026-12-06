@@ -16,12 +16,13 @@ export interface ChatToolCall { name: string; arguments: string; }
 export interface ChatResult { content: string; toolCalls: ChatToolCall[]; }
 
 // Streams one full model reply (SSE collected into text + any tool calls). Throws on HTTP errors.
-export async function requestChat (messages: ChatMessage[], tools?: ChatTool[]): Promise<ChatResult>
+// `verifier: true` asks the server for its second (checking) model instead of the main one.
+export async function requestChat (messages: ChatMessage[], tools?: ChatTool[], verifier = false): Promise<ChatResult>
 {
     const response = await apiFetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(tools ? { messages, tools } : { messages })
+        body: JSON.stringify({ messages, ...(tools ? { tools } : {}), ...(verifier ? { verifier: true } : {}) })
     });
 
     if (!response.ok || !response.body)
