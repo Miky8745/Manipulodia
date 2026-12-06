@@ -31,14 +31,14 @@ export function TaskBanner ()
     const current = SECTIONS.find(t => (t.id === 'internet' ? !internetQuestDone() : !t.ids.every(isTaskDone)));
     if (!storyMode || !visible || outro || miniGame || !current) return null;
 
-    // The internet task is three steps in a fixed order: Instagram, then WhatsApp, then SMS.
+    // The internet task jumps through three steps in order, each contact living on its own app:
+    // Eliška on Instagram, then Marek on WhatsApp, then the fake contest on SMS.
     let text = current.task;
     if (current.id === 'internet')
     {
-        // Each contact lives on its own app: Eliška on Instagram, Marek on WhatsApp, the fake contest on SMS.
-        if (!isTaskDone('ig-eliska')) text = 'Jdi na Instagram na počítači v pokoji';
-        else if (!isTaskDone('ig-marek')) text = 'Jdi na WhatsApp na počítači v pokoji';
-        else text = 'Jdi na SMS na počítači v pokoji';
+        if (!isTaskDone('ig-eliska')) text = 'Popovídej si na Instagramu';
+        else if (!isTaskDone('ig-marek')) text = 'Popovídej si na WhatsAppu';
+        else text = 'Popovídej si přes SMS';
     }
 
     return <div key={`${current.id}-${text}`} className="task-banner">{text}</div>;

@@ -138,6 +138,12 @@ function CaseView ({ c, onStage, onFinish, onClose }: { c: Case; onStage: (stage
                 {r.flagsMissed.length > 0 && (
                     <div className="snap-card"><b>Co jsi {missed()}</b>{r.flagsMissed.map(f => <p key={f.id}>🚩 {f.text}<small>{f.why}</small></p>)}</div>
                 )}
+                {r.flagsWrong > 0 && (
+                    <div className="snap-card"><b>Zbytečně označeno: to není nic špatného</b>
+                        <small>Označit víc věcí není chyba, jen je dobré poznat, co opravdu nic neznamená.</small>
+                        {allFindings(c).filter(f => flagged.has(f.id) && !f.red).map(f => <p key={f.id}>⚪ {f.text}<small>{f.why}</small></p>)}
+                    </div>
+                )}
                 <div className="snap-card"><b>Jak manipulace fungovala</b>{c.tactics.map(t => <p key={t.title}><strong>{t.title}:</strong> {t.text}</p>)}</div>
                 <div className="snap-card"><b>Tvoje reakce</b>{c.actions.filter(a => actions.has(a.id) || a.good).map(a => (
                     <p key={a.id}>{a.good ? (actions.has(a.id) ? '✔' : '➕') : '✖'} {a.text}<small>{a.why}</small></p>

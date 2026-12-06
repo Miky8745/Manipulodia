@@ -62,7 +62,7 @@ export function WhatsAppApp ({ dm, initialId = null }: { dm: ReturnType<typeof u
                             <div className="wa-bubble them">
                                 {mamkaText(player.label)}
                                 <br />
-                                <a className="msg-link" href={withBase(`/google?${new URLSearchParams({ postava: player.id, clanek: 'manipulace' }).toString()}`)}>{MAMKA_LINK_TITLE}</a>
+                                <a className="msg-link" href={withBase(`/google?${new URLSearchParams({ postava: player.id, clanek: 'manipulace', zpet: 'whatsapp' }).toString()}`)}>{MAMKA_LINK_TITLE}</a>
                                 <time className="wa-time">{clockOf(mamka.deliveredAt ?? Date.now())}</time>
                             </div>
                         </>

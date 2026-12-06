@@ -2021,3 +2021,8 @@ html.scroll-locked, html.scroll-locked body {
 .konec-summary { border: 3px solid #f2f2f2; background: #0b0d1a; padding: 12px 16px; }
 .konec-summary h2 { margin: 0 0 6px; font-family: 'Press Start 2P', monospace; font-size: 14px; color: #0ec3c9; font-weight: normal; }
 .konec-summary p { margin: 0; font-size: 22px; line-height: 1.35; }
+
+/* "Hra dokončena": the whole page scrolls (the panel was cut off and its buttons unreachable on a short screen). */
+#app.konec-page { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; align-items: flex-start; background-attachment: fixed; }
+#app.konec-page .konec-panel { max-height: none; overflow: visible; flex-shrink: 0; margin: 16px auto; }
+html:has(#app.konec-page), html:has(#app.konec-page) body { overflow-y: auto; height: auto; }

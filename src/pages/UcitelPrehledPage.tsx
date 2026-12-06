@@ -83,8 +83,8 @@ function UcitelPrehledPage()
         return () => clearInterval(timer);
     }, [load]);
 
-    // The certificate is available once the student has more than 55 % of the points possible for the tasks solved so far.
-    const obhajil = (p: Player) => (p.maxScore ?? 0) > 0 && p.score / p.maxScore > CERT_THRESHOLD;
+    // The certificate is available once the student has at least 50 % of the points possible for the tasks solved so far.
+    const obhajil = (p: Player) => (p.maxScore ?? 0) > 0 && p.score / p.maxScore >= CERT_THRESHOLD;
 
     // One document (summary or certificate) of one student.
     const stahnoutJednoho = async (p: Player, kind: DocumentKind) => {
@@ -94,7 +94,7 @@ function UcitelPrehledPage()
         try
         {
             const review = await reviewStudent(p.name, p.gender ?? 'm', p.results);
-            await downloadCertificates(skola, [{ name: p.name, kind, sections: p.results, review }], certificateFilename(p.name, kind));
+            await downloadCertificates(skola, [{ name: p.name, gender: p.gender ?? 'm', kind, sections: p.results, review }], certificateFilename(p.name, kind));
         }
         finally
         {
@@ -158,7 +158,7 @@ function UcitelPrehledPage()
     const [pokrok, setPokrok] = useState('');
     const stahnoutVse = async (kind: DocumentKind) => {
         const hraci = players.filter(p => p.results?.length && (kind === 'shrnuti' || obhajil(p)));
-        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo nemá víc než 55 % bodů, není komu vydat certifikát.'); return; }
+        if (hraci.length === 0) { window.alert(kind === 'shrnuti' ? 'Zatím nikdo nic nevyřešil.' : 'Zatím nikdo nemá aspoň 50 % bodů, není komu vydat certifikát.'); return; }
         if (kind === 'certifikat')
         {
             await downloadDiplomas(hraci.map(p => p.name), `certifikaty-${trida}.pdf`);
@@ -177,7 +177,7 @@ function UcitelPrehledPage()
                     const sections = p.results!;
                     const review = await reviewStudent(p.name, gender, sections);
                     setPokrok(`${++hotovo} / ${hraci.length}`);
-                    return { name: p.name, kind, sections, review };
+                    return { name: p.name, gender, kind, sections, review };
                 }));
                 items.push(...dalsi);
             }
@@ -313,8 +313,8 @@ function UcitelPrehledPage()
                                 <td>{formatSeen(p.lastSeen)}</td>
                                 <td className="prehled-cert-col">
                                     {obhajil(p)
-                                        ? <span className="prehled-cert-ok" title="Má víc než 55 % bodů, může dostat certifikát">✔</span>
-                                        : <span className="prehled-cert-no" title="Zatím nemá víc než 55 % bodů">✖</span>}
+                                        ? <span className="prehled-cert-ok" title="Má aspoň 50 % bodů, může dostat certifikát">✔</span>
+                                        : <span className="prehled-cert-no" title="Zatím nemá aspoň 50 % bodů">✖</span>}
                                 </td>
                                 <td>
                                     <button
@@ -331,7 +331,7 @@ function UcitelPrehledPage()
                                         className="button prehled-remove"
                                         onClick={() => stahnoutJednoho(p, 'certifikat')}
                                         disabled={!obhajil(p) || certId !== null}
-                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát jde vytisknout, až bude mít hráč víc než 55 % bodů'}
+                                        title={obhajil(p) ? 'Stáhnout certifikát (PDF)' : 'Certifikát jde vytisknout, až bude mít hráč aspoň 50 % bodů'}
                                     >
                                         {certId === `${p.id}-certifikat` ? 'Píšu…' : 'Certifikát'}
                                     </button>

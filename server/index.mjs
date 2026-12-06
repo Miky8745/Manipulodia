@@ -63,7 +63,7 @@ app.get('/api/models', async (_req, res) => {
 });
 
 app.post('/api/chat', async (req, res) => {
-    const { messages, model, tools, tool_choice } = req.body || {};
+    const { messages, model, tools, tool_choice, verifier } = req.body || {};
 
     if (!Array.isArray(messages)) {
         return res.status(400).json({ error: 'messages must be an array' });
@@ -77,7 +77,8 @@ app.post('/api/chat', async (req, res) => {
                 Authorization: `Bearer ${API_KEY}`
             },
             body: JSON.stringify({
-                model: model || process.env.MODEL_NAME,
+                // verifier = the second model that checks texts written by the main one (e.g. the certificate summary is pure Czech).
+                model: verifier ? (process.env.VERIFY_MODEL_NAME || process.env.QWEN_MODEL || 'qwen3') : (model || process.env.MODEL_NAME),
                 messages,
                 stream: true,
                 ...(tools ? { tools, tool_choice: tool_choice ?? 'auto' } : {})
