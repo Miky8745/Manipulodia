@@ -1767,7 +1767,14 @@ html.scroll-locked, html.scroll-locked body {
 .nv-box { position: absolute; border: 2px solid #00ff88; background: rgba(0, 255, 136, 0.15); pointer-events: none; }
 .nv-box-drag { border-color: #ff4444; background: none; }
 .nv-edit-label { position: absolute; left: 8px; top: 8px; padding: 4px 6px; font: 14px monospace; color: #00ff88; background: rgba(0, 0, 0, 0.67); pointer-events: none; }
-.nv-side .nv-try { margin-top: 12px; }
+.nv-read-panel-notice {
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    margin: 0 auto; padding: 10px 20px; width: fit-content; max-width: 90%;
+    text-align: center; font-size: clamp(22px, 4vw, 44px); font-weight: bold; color: #fff;
+    background: rgba(0, 0, 0, 0.6); z-index: 4; pointer-events: none;
+    animation: nv-blink 1s steps(1) infinite;
+}
+@keyframes nv-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .nv-box-target { border-color: #4da6ff; background: rgba(77, 166, 255, 0.2); }
 .nv-box-dim { opacity: 0.35; }
 /* Centered without transform (the .ucitel-panel .button:active rule replaces transform and made the button jump away from the cursor) */
