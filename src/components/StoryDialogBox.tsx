@@ -38,6 +38,10 @@ interface StoryDialogState
 const NEXT_DELAY_S = 10;
 // Multiple-choice answers can be picked only this many seconds after the question appears.
 const CHOICE_DELAY_S = 4;
+// The plain "Pokračovat" button (every window with no other button) is the one case that otherwise
+// had no reading-time wait at all - same idea as the other delays, just shorter since it's never more
+// than a line or two of text.
+const POKRACOVAT_DELAY_S = 4;
 // Narrator pictures (poses 1 - 4); a dialog gets the narrator window by setting `narrator`.
 const NARRATORS = [narrator1, narrator2, narrator3, narrator4];
 
@@ -51,6 +55,7 @@ export function StoryDialogBox ()
     const [choiceWait, setChoiceWait] = useState(0);
     const [okWait, setOkWait] = useState(0);
     const [narratorWait, setNarratorWait] = useState(0);
+    const [pokracovatWait, setPokracovatWait] = useState(0);
     // Coarse pointer doesn't change mid-session, so this is read once rather
     // than tracked as a live media query.
     const [isMobile] = useState(() => window.matchMedia('(pointer: coarse)').matches);
@@ -109,6 +114,15 @@ export function StoryDialogBox ()
         return () => window.clearInterval(id);
     }, [state]);
 
+    // The plain "Pokračovat" window (no choices/nextButton/okLabel/askOpenAnswer) restarts its own countdown too.
+    useEffect(() => {
+        const isPlainContinue = state.open && !state.askOpenAnswer && !state.nextButton && !state.okLabel && !state.choices;
+        if (!isPlainContinue) { setPokracovatWait(0); return; }
+        setPokracovatWait(POKRACOVAT_DELAY_S);
+        const id = window.setInterval(() => setPokracovatWait(w => (w > 1 ? w - 1 : (window.clearInterval(id), 0))), 1000);
+        return () => window.clearInterval(id);
+    }, [state]);
+
     useEffect(() => {
         if (!state.open)
         {
@@ -134,6 +148,7 @@ export function StoryDialogBox ()
         setAnswer('');
     };
 
+    const continueWait = Math.max(narratorWait, pokracovatWait);
     const showKeyboard = isMobile && !!state.askOpenAnswer && !state.busy;
 
     // Whenever the narrator speaks he gets his own window (never the plain grey one), even if the scene forgot to ask for it.
@@ -164,8 +179,9 @@ export function StoryDialogBox ()
             {/* Every window without any other button gets "Pokračovat", which does what Enter does (next window). */}
             {!state.askOpenAnswer && !state.nextButton && !state.okLabel && !state.choices && (
                 <div className="dialog-next-row">
-                    <button className="dialog-answer-submit dialog-next-button" disabled={narratorWait > 0} onClick={() => EventBus.emit('hud-enter')}>
-                        Pokračovat{narratorWait > 0 ? ` (${narratorWait})` : ''}
+                    {/* Narrator windows wait 5 s (and block Enter / Space / Esc meanwhile), other plain windows 4 s: the longer one counts. */}
+                    <button className="dialog-answer-submit dialog-next-button" disabled={continueWait > 0} onClick={() => EventBus.emit('hud-enter')}>
+                        Pokračovat{continueWait > 0 ? ` (${continueWait})` : ''}
                     </button>
                 </div>
             )}
