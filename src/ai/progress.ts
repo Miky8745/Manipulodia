@@ -25,11 +25,11 @@ const TASK_TITLES: Record<TaskId, string> = {
     'snap-marek': 'Snapchat: nový kontakt Marek',
     odkaz: 'Podvodný odkaz v SMS',
     'ig-eliska': 'Instagram: nový kontakt Eliška',
-    'ig-soutez': 'Instagram: výherní soutěž',
+    'ig-soutez': 'SMS: výherní soutěž',
     labyrint: 'Cizí strejda v labyrintu',
     kralikarna: 'Babička v králíkárně',
     strom: 'Stromový dům: mamka Elišky',
-    'ig-marek': 'Instagram: spolužák Marek'
+    'ig-marek': 'WhatsApp: spolužák Marek'
 };
 const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];
 
