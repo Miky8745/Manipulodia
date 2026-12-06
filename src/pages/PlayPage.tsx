@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { EventBus } from '../game/EventBus';
 import StartPlayGame from '../game/playMain';
+import { installRotatedTouchFix } from '../game/rotatedTouchFix';
 import { LeaveRoomButton } from '../components/buttons/LeaveRoomButton';
 import { ComputerButton } from '../components/buttons/ComputerButton';
 import { BedButton } from '../components/buttons/BedButton';
@@ -41,12 +42,15 @@ function PlayPage()
     useIncomingMessages(playerCharacter().gender, undefined, online);
 
     useLayoutEffect(() => {
+        let removeTouchFix: (() => void) | null = null;
         if (game.current === null)
         {
             game.current = StartPlayGame('game-container');
+            removeTouchFix = installRotatedTouchFix(game.current);
         }
 
         return () => {
+            removeTouchFix?.();
             game.current?.destroy(true);
             game.current = null;
         };
