@@ -126,7 +126,7 @@ app.get('/api/worksheets/:level', (req, res) => {
 });
 
 // ---- Players & progress (in-memory) ----
-const TOTAL_TASKS = 11;
+const TOTAL_TASKS = 9;
 const players = new Map(); // id -> player
 let nextPlayerId = 1;
 
