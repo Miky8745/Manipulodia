@@ -1,6 +1,6 @@
 /* Colours come from the platform the guide sits in (theme classes below). */
 .app-guide { --g-accent: #fffc00; --g-on-accent: #111; --g-panel: #1b1b1f; --g-card: #26262a; --g-text: #fff; --g-muted: #d6d6d6; --g-close: #2c2c30;
-    position: fixed; top: 0; right: 0; height: 100vh; width: 300px; transform: translateX(100%); transition: transform .3s ease; z-index: 30; }
+    position: fixed; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(300px, 86vw); transform: translateX(100%); transition: transform .3s ease; z-index: 30; }
 .app-guide.open { transform: none; }
 .app-guide-tab { position: absolute; left: -44px; top: 50%; transform: translateY(-50%); width: 44px; padding: 14px 0; background: var(--g-accent); color: var(--g-on-accent); border: 0; border-radius: 12px 0 0 12px; cursor: pointer; font-size: 18px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: -3px 0 12px rgba(0,0,0,.3); }
 .app-guide-tab span { writing-mode: vertical-rl; font-size: 12px; }

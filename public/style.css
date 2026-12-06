@@ -2033,3 +2033,57 @@ html.scroll-locked, html.scroll-locked body {
 #app.konec-page { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; align-items: flex-start; background-attachment: fixed; }
 #app.konec-page .konec-panel { max-height: none; overflow: visible; flex-shrink: 0; margin: 16px auto; }
 html:has(#app.konec-page), html:has(#app.konec-page) body { overflow-y: auto; height: auto; }
+
+/* ===== Phones & tablets: fit narrow/short screens, bigger touch targets ===== */
+
+/* 100vh on mobile includes the area behind the address bar, which cut off the bottom of full-screen pages. */
+.dialog-demo-page { height: 100dvh; }
+.nv-window { max-height: 96dvh; }
+
+/* Panels with a fixed pixel width overflowed phones narrower than ~420px (and were clipped by #app's overflow:hidden);
+   on short landscape screens tall panels also had no way to scroll. */
+.ucitel-panel:not(.nv-window) {
+    max-height: calc(100dvh - 16px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+@media (max-width: 520px) {
+    .ucitel-panel:not(.nv-window),
+    .ucitel-panel.ucitel-panel-wide,
+    .welcome-panel {
+        box-sizing: border-box;
+        width: calc(100vw - 24px);
+        max-width: none;
+        padding: 16px;
+    }
+    .ucitel-title { font-size: 15px; }
+    .welcome-title { font-size: 20px; }
+    .ucitel-kategorie { flex-wrap: wrap; }
+    .trida-qr, .prehled-top .trida-qr { width: min(200px, 60vw); height: min(200px, 60vw); }
+    .prehled-bg .prehled { padding: 14px; }
+    .prehled-top { gap: 12px; }
+    .prehled-stats div { min-width: 0; flex: 1 1 40%; }
+    .prehled-tools .prehled-search, .prehled-tools .prehled-sort { flex: 1 1 100%; }
+    .prehled-tools .button { flex: 1 1 auto; }
+    .postava-list { max-height: none; }
+}
+
+/* The class table is wider than a phone: scroll it sideways instead of clipping the right-hand columns. */
+@media (max-width: 760px) {
+    .prehled-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; font-size: 20px; }
+    .prehled-table th { font-size: 9px; }
+}
+
+/* Touch: at least ~44px tall tap targets, and no sticky "hover" colour left on a button after tapping it. */
+@media (pointer: coarse) {
+    .ucitel-kategorie-btn, .ucitel-panel .button, .ucitel-input, .postava-card,
+    .prehled .prehled-remove, .prehled .trida-max-btn { min-height: 48px; }
+    .welcome-back-button, .leave-room-button, .unstuck-button, .fullscreen-button { min-height: 44px; }
+    .touch-joystick-base { width: 144px; height: 144px; }
+    .touch-interact-button { width: 88px; height: 88px; }
+}
+@media (hover: none) {
+    .ucitel-kategorie-btn:hover:not(.ucitel-kategorie-btn-active), .postava-card:not(.postava-card-active):hover {
+        border-color: #f2f2f2; color: #f2f2f2;
+    }
+}

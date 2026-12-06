@@ -36,7 +36,7 @@
 .ig-reel-audio { font-size: 12px; opacity: .9; }
 
 .ig-story-viewer { position: fixed; inset: 0; z-index: 50; background: #000; display: flex; justify-content: center; align-items: center; }
-.ig-story-frame { position: relative; height: 100vh; max-height: 100vh; aspect-ratio: 9 / 16; max-width: 100vw; overflow: hidden; color: #fff; }
+.ig-story-frame { position: relative; height: 100vh; height: 100dvh; max-height: 100dvh; aspect-ratio: 9 / 16; max-width: 100vw; overflow: hidden; color: #fff; }
 .ig-story-bars { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; gap: 4px; z-index: 2; }
 .ig-story-bar { flex: 1; height: 3px; background: rgba(255,255,255,.35); border-radius: 2px; overflow: hidden; }
 .ig-story-bar div { height: 100%; background: #fff; width: 0; }

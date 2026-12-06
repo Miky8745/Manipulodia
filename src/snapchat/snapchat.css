@@ -1,5 +1,5 @@
-.snap-page { min-height: 100vh; background: #1b1b1b; display: flex; justify-content: center; padding: 12px; box-sizing: border-box; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #fff; }
-.snap-phone { width: min(440px, 100%); background: #111; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 24px); border: 2px solid #fffc00; }
+.snap-page { min-height: 100vh; min-height: 100dvh; background: #1b1b1b; display: flex; justify-content: center; padding: 12px; box-sizing: border-box; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #fff; }
+.snap-phone { width: min(440px, 100%); background: #111; border-radius: 22px; overflow: hidden; display: flex; flex-direction: column; max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); border: 2px solid #fffc00; }
 .snap-top { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #fffc00; color: #111; flex: none; }
 .snap-top span { width: 90px; }
 .snap-link { background: none; border: 0; color: #111; font-weight: 700; cursor: pointer; font-size: 14px; }
@@ -43,7 +43,7 @@
 .snap-card small { display: block; color: #bdbdc2; margin-top: 2px; }
 
 /* Slide-out bar on the right edge of the page: the arrow tab is glued to its left side, no wobbling. */
-.snap-guide { position: fixed; top: 0; right: 0; height: 100vh; width: 300px; transform: translateX(100%); transition: transform .3s ease; z-index: 20; }
+.snap-guide { position: fixed; top: 0; right: 0; height: 100vh; height: 100dvh; width: min(300px, 86vw); transform: translateX(100%); transition: transform .3s ease; z-index: 20; }
 .snap-guide.open { transform: none; }
 .snap-guide-tab { position: absolute; left: -44px; top: 50%; transform: translateY(-50%); width: 44px; padding: 14px 0; background: #fffc00; color: #111; border: 0; border-radius: 12px 0 0 12px; cursor: pointer; font-size: 18px; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: -3px 0 12px rgba(0,0,0,.4); }
 .snap-guide-tab span { writing-mode: vertical-rl; font-size: 12px; }
