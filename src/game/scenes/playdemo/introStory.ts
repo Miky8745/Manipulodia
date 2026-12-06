@@ -76,14 +76,14 @@ export class IntroStory
         this.finish();
     }
 
-    // Outro: a "Welcome!" pop-up bounces in the middle of the picture, then the picture and the pop-up dissolve (slow zoom + fade).
+    // Outro: a "Vítej!" pop-up bounces in the middle of the picture, then the picture and the pop-up dissolve (slow zoom + fade).
     private finish ()
     {
         this.outro = true;
         const { width, height } = this.scene.scale;
         const panel = this.scene.add.rectangle(width / 2, height / 2, Math.min(620, width * 0.8), 170, 0x540d1b, 1)
             .setStrokeStyle(4, 0x000000).setDepth(950).setAlpha(0).setScale(0.4);
-        const label = this.scene.add.text(width / 2, height / 2, 'Welcome!', { fontFamily: '"Press Start 2P", monospace', fontSize: '42px', color: '#ffffff' })
+        const label = this.scene.add.text(width / 2, height / 2, 'Vítej!', { fontFamily: '"Press Start 2P", monospace', fontSize: '42px', color: '#ffffff' })
             .setOrigin(0.5).setDepth(951).setAlpha(0).setScale(0.4);
         const popup = [panel, label];
         this.scene.tweens.add({
