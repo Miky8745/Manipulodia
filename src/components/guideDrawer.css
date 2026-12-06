@@ -21,3 +21,12 @@
 .app-guide.theme-whatsapp { --g-accent: #008069; --g-on-accent: #fff; --g-panel: #f0f2f5; --g-card: #fff; --g-text: #111b21; --g-muted: #667781; --g-close: #d9dbdf; }
 /* SMS (iOS Messages): dark, blue accent. */
 .app-guide.theme-sms { --g-accent: #0a84ff; --g-on-accent: #fff; --g-panel: #1c1c1e; --g-card: #2c2c2e; --g-text: #f2f2f7; --g-muted: #8e8e93; --g-close: #3a3a3c; }
+
+/* Explicit text colours (not only inherited), so the text stays readable inside every host page. */
+.app-guide .app-guide-step b { color: var(--g-text); }
+.app-guide .app-guide-step p, .app-guide .app-guide-goal { color: var(--g-muted); }
+.app-guide.theme-instagram .app-guide-step b { color: #262626; }
+.app-guide.theme-instagram .app-guide-step p { color: #555; }
+.app-guide.theme-instagram .app-guide-goal { color: #555; }
+.app-guide.theme-instagram .app-guide-head h4 { color: #c13584; }
+.app-guide.theme-instagram .app-guide-close { color: #262626; }

@@ -16,10 +16,10 @@ import { GuideDrawer, type GuideStep } from '../components/GuideDrawer';
 import './InstagramPage.css';
 
 const IG_GUIDE: GuideStep[] = [
-    { title: '1. Žádosti o sledování', text: 'Klikni na ❤ vpravo nahoře. Prohlédni si nové účty a rozhodni, koho přijmeš a koho smažeš.' },
-    { title: '2. Zprávy', text: 'Klikni na ✈ vpravo nahoře a otevři zprávy. Piš si s novými kontakty a všímej si, co po tobě chtějí.' },
-    { title: '3. Rozhodni', text: 'Když ti něco nesedí, přestaň psát a kontakt nahlas. Nic není podezřelé samo o sebe, rozhoduj podle souvislostí.' },
-    { title: '4. Hotovo', text: 'Až dokončíš všechny kontakty, vrať se tlačítkem „Zpět na PC“ a pokračuj na WhatsApp.' }
+    { title: 'Žádosti o sledování', text: 'Pod ❤ nahoře čekají žádosti od nových účtů. Můžeš je potvrdit, nebo smazat.' },
+    { title: 'Zprávy', text: 'Pod ✈ nahoře najdeš své konverzace. Můžeš otevřít chat s novým kontaktem a psát si s ním.' },
+    { title: 'V chatu', text: 'Můžeš odpovídat, co chceš, nebo neodpovídat vůbec. Po několika zprávách se v chatu nahoře objeví 🚩, kterou lze konverzaci nahlásit.' },
+    { title: 'Zpět na PC', text: 'Tlačítkem vlevo nahoře se vrátíš na počítač a můžeš otevřít další aplikaci.' }
 ];
 
 const fallback = fallbackGradient;
@@ -234,7 +234,7 @@ function InstagramPage ()
             </div>
 
             {story !== null && <StoryViewer key={story} index={story} onClose={() => setStory(null)} onNavigate={setStory} />}
-            <GuideDrawer storageKey="ig-guide-seen-v1" goal="Zjisti, kdo ti na Instagramu doopravdy píše, a nenech se zmanipulovat." steps={IG_GUIDE} theme="instagram" />
+            <GuideDrawer storageKey="ig-guide-seen-v1" goal="Podívej se, kdo ti na Instagramu píše." steps={IG_GUIDE} theme="instagram" />
         </div>
     );
 }
