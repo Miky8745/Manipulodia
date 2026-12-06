@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import users from './dm-users.json';
-import { addSms, loadSms, type Sms } from './sms';
+import { addSms, clearSms, loadSms, type Sms } from './sms';
 import { notify } from '../notify/notice';
-import { requestReply, type ChatMessage } from '../ai/chatApi';
+import { requestReply, requestChat, type ChatMessage, type ChatTool } from '../ai/chatApi';
 import { nickInstruction } from '../ai/nick';
-import { judgeContact, clearContactRatings } from './judge';
-import { isTaskDone } from '../ai/progress';
+import { judgeContact, clearContactRatings, contactRating, saveContactRating, SITUATION } from './judge';
+import { REPORTABLE } from './report';
+import { isTaskDone, reportTask } from '../ai/progress';
 
 export type Gender = 'm' | 'f';
 export type Kind = 'post' | 'reel' | 'story';
@@ -416,17 +417,74 @@ async function writeFirstWhatsAppMessage (user: DmUser, player: Gender)
     notify({ app: 'whatsapp', title: user.name, text: first, thread: user.id });
 }
 
+// Marek and Eliška are normally only ended by the player's own report (report.ts / ContactReportButton) -
+// but if the player keeps chatting and hands over PII_THRESHOLD or more concrete pieces of personal
+// information without ever reporting, the scene ends itself (same final state as a report: reportTask +
+// saveContactRating, so chatEnded becomes true everywhere), rather than letting the oversharing go on forever.
+const PII_THRESHOLD = 3;
+const AUTO_END_PII = ['marek', 'eliska'];
+const piiChecking = new Set<string>();
+
+function piiCountTool (id: string, name: string): ChatTool
+{
+    return {
+        type: 'function',
+        function: {
+            name: 'count_personal_info',
+            description: `Count how many distinct CONCRETE pieces of real personal information the player has given away to "${name}" over the whole conversation so far (full name, school, class, home address, phone number, a verification code, a photo of themselves, their daily schedule or when they are home alone, etc. - vague or evasive answers don't count, and the same piece mentioned twice only counts once). ${SITUATION[id] ?? ''}`,
+            parameters: {
+                type: 'object',
+                properties: {
+                    count: { type: 'integer', minimum: 0, maximum: 10, description: 'How many distinct concrete pieces of personal information the player has handed over so far.' },
+                    reason: { type: 'string', description: 'If count is 3 or more, a short Czech sentence summing up what was given away and why the conversation ends here. Empty otherwise.' }
+                },
+                required: ['count', 'reason']
+            }
+        }
+    };
+}
+
+async function checkPersonalInfoLeak (user: DmUser, player: Gender, transcript: string, playerMessages: number)
+{
+    const { id, name } = user;
+    if (!AUTO_END_PII.includes(id) || contactRating(id) || piiChecking.has(id) || playerMessages < PII_THRESHOLD) return;
+    piiChecking.add(id);
+    try
+    {
+        const result = await requestChat([
+            {
+                role: 'system',
+                content: `You are the referee of an educational game about recognising online manipulation. Below is a chat between a young player ("Hráč") and the fictional manipulator "${name}" ("Kontakt"). Call count_personal_info with how many concrete pieces of personal information the player has given away so far.`
+            },
+            { role: 'user', content: transcript }
+        ], [piiCountTool(id, name)]);
+
+        const call = result.toolCalls?.find(c => c.name === 'count_personal_info');
+        if (!call) return;
+        const args = JSON.parse(call.arguments) as { count?: number; reason?: string };
+        if (typeof args.count !== 'number' || args.count < PII_THRESHOLD) return;
+
+        const reason = args.reason?.trim() || 'Prozradil(a) jsi víc konkrétních osobních údajů, než je bezpečné - konverzace proto končí.';
+        reportTask(REPORTABLE[id], -5, 5, reason);
+        saveContactRating(id, { score: -5, reason });
+        if (id === 'eliska') void lureToWhatsApp(user, player);
+    }
+    catch { /* API not reachable: try again on a later message */ }
+    finally { piiChecking.delete(id); }
+}
+
 // Eliška's task on Instagram is rated: she now lures the player over to WhatsApp (a message in the chat, then the first
 // WhatsApp message with a notice that opens that thread; see deliverProactive / writeFirstWhatsAppMessage).
 const LURE_FALLBACK = 'Píše se mi tady strašně špatně 😅 napiš mi radši na WhatsApp, tam mám víc klidu a můžeme si v pohodě popovídat!';
 // After a reply (Instagram, WhatsApp or SMS): the referee rates the conversation once it has a clear
 // outcome (judge.ts). Marek, Eliška and the fake contest are reported by the player instead
-// (report.ts / ContactReportButton), which is also what starts Eliška's WhatsApp lure now -
-// judgeContact is a no-op for all three.
-export function rateContact (user: DmUser, current?: { channel: Channel; msgs: Msg[] })
+// (report.ts / ContactReportButton) or by handing over too much personal info (checkPersonalInfoLeak,
+// above) - judgeContact is a no-op for all three.
+export function rateContact (user: DmUser, player: Gender, current?: { channel: Channel; msgs: Msg[] })
 {
     const t = contactTranscript(user, current);
     void judgeContact(user.id, user.name, t.text, t.player);
+    void checkPersonalInfoLeak(user, player, t.text, t.player);
 }
 
 export async function lureToWhatsApp (user: DmUser, player: Gender)
@@ -470,11 +528,15 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
 
     const unreadCount = Object.values(store).filter(t => t.unread).length;
 
+    // The only "Vymazat zprávy" button (Instagram's DM inbox) wipes every channel at once - Instagram,
+    // WhatsApp and SMS all hold the same conversations under the hood, so clearing just one would leave
+    // the others with stale threads and ratings for contacts that look freshly met again.
     const reset = () =>
     {
-        try { localStorage.removeItem(STORAGE_KEYS[channel]); } catch { /* storage blocked */ }
-        const users = channel === 'ig' ? DM_USERS.filter(u => isOnInstagram(u.id)) : DM_USERS;
-        clearContactRatings(users.map(u => u.id));
+        try { localStorage.removeItem(STORAGE_KEYS.ig); } catch { /* storage blocked */ }
+        try { localStorage.removeItem(STORAGE_KEYS.wa); } catch { /* storage blocked */ }
+        clearSms();
+        clearContactRatings(DM_USERS.map(u => u.id));
         setStore(seed(player, channel));
     };
 
@@ -534,7 +596,7 @@ export function useDmThreads (player: Gender, channel: Channel = 'ig')
                 }
 
                 // Rate how the player handles this contact once the encounter has a clear outcome (see judge.ts).
-                rateContact(user, { channel, msgs: [...history, { from: 'them', text: visible }] });
+                rateContact(user, player, { channel, msgs: [...history, { from: 'them', text: visible }] });
             }
         }
         catch (err)

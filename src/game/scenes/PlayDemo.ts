@@ -26,11 +26,12 @@ import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/mom
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
 import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { IntroStory, preloadIntroStory } from './playdemo/introStory';
-import { SECTIONS, GAMEMODE_KEY } from '../../ai/sections';
+import { SECTIONS, GAMEMODE_KEY, type Section, internetQuestDone } from '../../ai/sections';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { Babka, BABKA_TEXTURE, BABKA_TEXTURE_URL, BABKA_FRAME_WIDTH, BABKA_FRAME_HEIGHT } from './playdemo/babka';
 import { Strejda, STREJDA_TEXTURE, STREJDA_TEXTURE_URL, STREJDA_FRAME_WIDTH, STREJDA_FRAME_HEIGHT } from './playdemo/strejda';
+import { Bully, BULLY_TEXTURE, BULLY_TEXTURE_URL, BULLY_FRAME_WIDTH, BULLY_FRAME_HEIGHT } from './playdemo/bully';
 import { unreadSmsCount, isHacked, currentNick, playerGender } from '../smsBridge';
 import { miniDone, isTaskDone } from './progressBridge';
 
@@ -85,8 +86,6 @@ export class PlayDemo extends Scene
     private atTreeEntry = false;
     private atPenEntry = false;
     private atMazeEntry = false;
-    // Mikuláš, a static NPC standing in front of the blackboard in the classroom, facing the camera.
-    private classMikulas?: Phaser.GameObjects.Sprite;
     private inOnlineWorld = false;
     private onlineObjects: Phaser.GameObjects.GameObject[] = [];
     private roomTrigger!: BorderBox;
@@ -109,6 +108,7 @@ export class PlayDemo extends Scene
     // The rabbit hutch and the maze: like the classroom, entered by walking onto the entry spot; the player is 3x bigger inside.
     private area: 'pen' | 'maze' | null = null;
     private mazeSpawn?: BorderBox;
+    private mazeNewTarget?: BorderBox;
     private penEntries: BorderBox[] = [];
     // The pen entry area the player is standing in / last used (the way back out leads below it).
     private penDoor?: BorderBox;
@@ -136,6 +136,7 @@ export class PlayDemo extends Scene
     private penRabbits!: PenRabbits;
     private babka!: Babka;
     private strejda!: Strejda;
+    private bully!: Bully;
     private hayStory!: HayStory;
     private mazeStory!: MazeStory;
     private introStory!: IntroStory;
@@ -170,6 +171,7 @@ export class PlayDemo extends Scene
         this.load.spritesheet(MOM_TEXTURE, MOM_TEXTURE_URL, { frameWidth: MOM_FRAME, frameHeight: MOM_FRAME });
         this.load.spritesheet(BABKA_TEXTURE, BABKA_TEXTURE_URL, { frameWidth: BABKA_FRAME_WIDTH, frameHeight: BABKA_FRAME_HEIGHT });
         this.load.spritesheet(STREJDA_TEXTURE, STREJDA_TEXTURE_URL, { frameWidth: STREJDA_FRAME_WIDTH, frameHeight: STREJDA_FRAME_HEIGHT });
+        this.load.spritesheet(BULLY_TEXTURE, BULLY_TEXTURE_URL, { frameWidth: BULLY_FRAME_WIDTH, frameHeight: BULLY_FRAME_HEIGHT });
         preloadTreeCats(this);
         preloadPenRabbits(this);
         preloadHayStory(this);
@@ -210,6 +212,7 @@ export class PlayDemo extends Scene
         this.penSpawn = sceneBorders.penSpawn;
         this.penEntries = sceneBorders.penEntries;
         this.mazeSpawn = sceneBorders.mazeSpawn;
+        this.mazeNewTarget = sceneBorders.mazeNewTarget;
         this.penBorders = sceneBorders.penIndoor;
         this.penExit = sceneBorders.penExit;
         this.mazeEntry = sceneBorders.mazeEntry;
@@ -302,6 +305,7 @@ export class PlayDemo extends Scene
         this.penRabbits = new PenRabbits(this, (x, y) => this.toScreenCoords(x, y), () => this.backgroundScale);
         this.babka = new Babka(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * AREA_CHARACTER_SCALE_MULTIPLIER);
         this.strejda = new Strejda(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * MAZE_CHARACTER_SCALE_MULTIPLIER);
+        this.bully = new Bully(this, (x, y) => this.toScreenCoords(x, y), () => TARGET_CHARACTER_HEIGHT * CLASS_CHARACTER_SCALE_MULTIPLIER);
         this.rampaZones = sceneBorders.rampa;
         this.classFlowerZones = sceneBorders.classFlower;
         this.story.parkLocked = () => !this.sectionPlayable('park');
@@ -674,19 +678,9 @@ export class PlayDemo extends Scene
         this.borders = this.classBorders;
         this.player.setPosition(this.scale.width / 2, this.scale.height * 0.75);
         this.applyCharacterScale();
-        this.showClassMikulas();
+        this.bully.show();
         // No "Odejít" button in the classroom (it only listens to this event); exit via the exit area.
         EventBus.emit('room-state', false);
-    }
-
-    // Mikuláš stands on the floor in front of the blackboard (picture pixels), facing the camera (frame 0 = front idle pose).
-    private showClassMikulas ()
-    {
-        const scale = (TARGET_CHARACTER_HEIGHT * CLASS_CHARACTER_SCALE_MULTIPLIER) / CONTENT_HEIGHT.mikulas;
-        const feet = this.toScreenCoords(1050, 480);
-        this.classMikulas = this.add.sprite(feet.x, feet.y - FOOT_OFFSET * CLASS_CHARACTER_SCALE_MULTIPLIER, 'mikulas', 0)
-            .setScale(scale)
-            .setDepth(feet.y / 1000);
     }
 
     private applyEnterArea (area: 'pen' | 'maze')
@@ -753,8 +747,7 @@ export class PlayDemo extends Scene
         this.penRabbits.hide();
         this.babka.hide();
         this.strejda.hide();
-        this.classMikulas?.destroy();
-        this.classMikulas = undefined;
+        this.bully.hide();
         this.player.setDepth(0);
         this.inClass = false;
         this.inTree = false;
@@ -960,12 +953,21 @@ export class PlayDemo extends Scene
         EventBus.emit('bed-zone', visible);
     }
 
+    // Whether a story section counts as finished. The online questline special-cases itself (see
+    // sections.ts's internetQuestDone): it's done once all three chats (Eliška, the contest, Marek) have
+    // a clear outcome, or the player got hacked - "odkaz" (the scam link) doesn't have to be done too.
+    private sectionDone (s: Section)
+    {
+        return s.id === 'internet' ? internetQuestDone() : s.ids.every(isTaskDone);
+    }
+
     // Story mode: a finished section can't be entered again.
     private sectionLocked (id: string)
     {
         let story = false;
         try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
-        return story && !!SECTIONS.find(s => s.id === id)?.ids.every(isTaskDone);
+        const section = SECTIONS.find(s => s.id === id);
+        return story && !!section && this.sectionDone(section);
     }
 
     // Story mode: the sections run one after another. A section is playable once every earlier one is finished (and it isn't finished
@@ -976,13 +978,13 @@ export class PlayDemo extends Scene
         try { story = localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { /* storage blocked */ }
         if (!story) return true;
         const index = SECTIONS.findIndex(s => s.id === id);
-        return index >= 0 && SECTIONS.slice(0, index).every(s => s.ids.every(isTaskDone)) && !this.sectionLocked(id);
+        return index >= 0 && SECTIONS.slice(0, index).every(s => this.sectionDone(s)) && !this.sectionLocked(id);
     }
 
     // Where the "!" of the current task stands: at the place of the task, or at the door / gate leading to it.
     private taskMarkerTarget (): BorderBox | undefined
     {
-        const current = SECTIONS.find(s => !s.ids.every(isTaskDone));
+        const current = SECTIONS.find(s => !this.sectionDone(s));
         if (!current) return undefined;
         const outside = !this.inRoom && !this.area;
         const inHouse = this.inRoom && !this.inClass && !this.inTree && !this.area && !this.inOnlineWorld;
@@ -1011,7 +1013,16 @@ export class PlayDemo extends Scene
                 .setOrigin(0.5, 1).setDepth(500);
         }
         const p = this.toScreenCoords(target.x + target.width / 2, target.y);
-        this.taskMarker.setPosition(p.x, p.y - 8 - Math.abs(Math.sin(this.time.now / 260)) * 14).setVisible(true);
+        // The marker of the park section stands 10 px lower, the one of the maze 30 px lower.
+        const currentId = SECTIONS.find(sec => !this.sectionDone(sec))?.id;
+        const lower = currentId === 'park' ? 10 : 0;
+        // In the maze the marker stands to the left of the uncle, its bottom at his feet (he is centred on the bench box).
+        const inMaze = currentId === 'labyrint' && this.area === 'maze';
+        const left = inMaze ? 70 : 0;
+        const baseY = inMaze
+            ? this.toScreenCoords(0, target.y + target.height / 2).y + TARGET_CHARACTER_HEIGHT * MAZE_CHARACTER_SCALE_MULTIPLIER / 2
+            : p.y - 8 + lower + (currentId === 'labyrint' ? 30 : 0);
+        this.taskMarker.setPosition(p.x - left, baseY - Math.abs(Math.sin(this.time.now / 260)) * 14).setVisible(true);
     }
 
     private toScreenCoords (x: number, y: number)
@@ -1249,7 +1260,7 @@ export class PlayDemo extends Scene
         }
 
         this.story.update(this.player.x, this.player.y);
-        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
+        this.mazeStory.update(this.area === 'maze', this.area === 'maze' && this.sectionPlayable('labyrint') && this.boxContainsScreenPoint(this.mazeNewTarget ?? MAZE_BENCH, this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier()));
         this.hayStory.update(this.area === 'pen' && this.sectionPlayable('kralikarna'), this.player.x, this.player.y + FOOT_OFFSET * this.characterScaleMultiplier());
         this.cat.update();
     }

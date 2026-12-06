@@ -18,7 +18,7 @@ export function MazeButton ()
     if (!visible) return null;
 
     return (
-        <div className="computer-button-frame">
+        <div className="computer-button-frame computer-button-frame-low">
             <button className="computer-button maze-button" onClick={() => EventBus.emit('enter-maze-request')}>
                 Vstoupit do bludiště
             </button>

@@ -18,7 +18,7 @@ export function TreeHouseButton ()
     if (!visible) return null;
 
     return (
-        <div className="computer-button-frame">
+        <div className="computer-button-frame computer-button-frame-low">
             <button className="computer-button tree-button" onClick={() => EventBus.emit('enter-tree-request')}>
                 Jít do stromového domu
             </button>

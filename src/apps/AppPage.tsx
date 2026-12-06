@@ -13,12 +13,36 @@ import { MusicApp } from './MusicApp';
 import { PhotosApp } from './PhotosApp';
 import { SmsApp } from './SmsApp';
 import { GoogleApp } from './GoogleApp';
+import { GuideDrawer, type GuideStep } from '../components/GuideDrawer';
 import type { AppId } from './appIds';
 import { withBase } from '../lib/basePath';
 import { useLockScroll } from '../lib/useLockScroll';
+import { useAutoCloseOnlineQuest } from './useAutoCloseOnlineQuest';
 import './apps.css';
 
 const TITLES: Record<AppId, string> = { tiktok: 'TikTok', youtube: 'YouTube', facebook: 'Facebook', whatsapp: 'WhatsApp', games: 'Hry', music: 'Hudba', photos: 'Fotky', sms: 'Zprávy (SMS)', google: 'Google' };
+
+// Right-hand "Návod" bar, only for the apps that are a step of the internet task (Instagram has its own in InstagramPage).
+const APP_GUIDES: Partial<Record<AppId, { goal: string; steps: GuideStep[] }>> = {
+    whatsapp: {
+        goal: 'Podívej se, kdo ti na WhatsAppu píše.',
+        steps: [
+            { title: 'Seznam chatů', text: 'Vidíš tu své konverzace. Nové zprávy mají vpravo číslo.' },
+            { title: 'Chat', text: 'Klikni na kontakt, přečti si zprávy a můžeš odpovědět.' },
+            { title: 'V chatu', text: 'Můžeš odpovídat, co chceš, nebo neodpovídat vůbec. Po několika zprávách se nahoře objeví 🚩, kterou lze konverzaci nahlásit.' },
+            { title: 'Zpět na PC', text: 'Tlačítkem vlevo nahoře se vrátíš na počítač a můžeš otevřít další aplikaci.' }
+        ]
+    },
+    sms: {
+        goal: 'Podívej se, kdo ti poslal SMS.',
+        steps: [
+            { title: 'Seznam SMS', text: 'Vidíš tu odesílatele a poslední zprávu. Nové zprávy mají vpravo tečku.' },
+            { title: 'Zpráva', text: 'Klikni na odesílatele, přečti si zprávu a můžeš odpovědět.' },
+            { title: 'V chatu', text: 'Můžeš odpovídat, co chceš, nebo neodpovídat vůbec. Po několika zprávách se nahoře objeví 🚩, kterou lze konverzaci nahlásit. Odkazy ve zprávách jdou otevřít kliknutím.' },
+            { title: 'Zpět na PC', text: 'Tlačítkem vlevo nahoře se vrátíš na počítač.' }
+        ]
+    }
+};
 
 // WhatsApp is the only app with its own chat history: it is mounted separately so its messages never mix with Instagram's.
 function WhatsAppPage ({ gender, initialId }: { gender: 'm' | 'f'; initialId: string | null })
@@ -35,6 +59,7 @@ function AppPage ({ app }: { app: AppId })
     const thread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, app === 'whatsapp' ? 'wa' : app === 'sms' ? 'sms' : undefined);
     useLockScroll();
+    useAutoCloseOnlineQuest(player.id);
 
     return (
         <div className="app-page">
@@ -58,6 +83,7 @@ function AppPage ({ app }: { app: AppId })
                     {app === 'google' && <GoogleApp />}
                 </div>
             </div>
+            {APP_GUIDES[app] && <GuideDrawer storageKey={`${app}-guide-seen-v1`} goal={APP_GUIDES[app]!.goal} steps={APP_GUIDES[app]!.steps} theme={app as 'whatsapp' | 'sms'} />}
         </div>
     );
 }

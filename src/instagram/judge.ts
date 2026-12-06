@@ -39,9 +39,9 @@ export function useContactRating (id: string | undefined)
     }, [id]);
     return rating;
 }
-// The conversation with a rated contact is over (like the old man's scene); only Eliška goes on, on WhatsApp and SMS.
-export const chatEnded = (id: string | undefined, medium: 'ig' | 'wa' | 'sms') =>
-    !!id && !!contactRating(id) && !(id === 'eliska' && medium !== 'ig');
+// The conversation with a rated contact is over everywhere, on every platform, the moment it's rated -
+// Eliška's WhatsApp lure may still send her one last message there, but the player can't reply to it.
+export const chatEnded = (id: string | undefined, _medium: 'ig' | 'wa' | 'sms') => !!id && !!contactRating(id);
 
 // Marek, Eliška and the fake contest are scored differently (see report.ts): the player has to notice
 // and *report* the scam themselves rather than being judged on how the live chat goes, so none of them

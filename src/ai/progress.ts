@@ -12,31 +12,31 @@ const KEY = 'manipulodia-tasks-v2'; // { taskId: { points, max } }
 const NICK_KEY = 'manipulodia-prezdivka';
 const HEARTBEAT_MS = 10000;
 
-// Must match TOTAL_TASKS on the server.
+// 'odkaz' (clicking the scam link) and 'strom' (the talk with the mum, no score) are tracked internally only: they are not graded results, so they are not on the certificate or
+// in the teacher's overview and does not count in the total. TOTAL_TASKS on the server = the listed tasks.
 export type TaskId = 'park' | 'trida' | 'snap-eliska' | 'snap-marek' | 'odkaz' | 'ig-eliska' | 'ig-soutez' | 'ig-marek' | 'labyrint' | 'kralikarna' | 'strom';
+type UnlistedTask = 'odkaz' | 'strom';
 
 interface TaskResult { points: number; max: number; note: string }
 
 // Section names shown on the certificate.
-const TASK_TITLES: Record<TaskId, string> = {
+const TASK_TITLES: Record<Exclude<TaskId, UnlistedTask>, string> = {
     park: 'Cizí muž v parku',
     trida: 'Dva starší kluci ve třídě',
     'snap-eliska': 'Snapchat: nový kontakt Eliška',
     'snap-marek': 'Snapchat: nový kontakt Marek',
-    odkaz: 'Podvodný odkaz v SMS',
     'ig-eliska': 'Instagram: nový kontakt Eliška',
-    'ig-soutez': 'Instagram: výherní soutěž',
+    'ig-soutez': 'SMS: výherní soutěž',
     labyrint: 'Cizí strejda v labyrintu',
     kralikarna: 'Babička v králíkárně',
-    strom: 'Stromový dům: mamka Elišky',
-    'ig-marek': 'Instagram: spolužák Marek'
+    'ig-marek': 'WhatsApp: spolužák Marek'
 };
-const TASK_ORDER = Object.keys(TASK_TITLES) as TaskId[];
+const TASK_ORDER = Object.keys(TASK_TITLES) as Exclude<TaskId, UnlistedTask>[];
 
 // The game is complete when every task in this list is solved. Remove an id here to make it optional
-// (e.g. 'odkaz' only counts when the player actually clicks the scam link).
 const REQUIRED_TASKS: TaskId[] = TASK_ORDER;
 
+export const TASKS_CHANGED_EVENT = 'manipulodia-tasks-changed';
 export const GAME_COMPLETE_EVENT = 'manipulodia-game-complete';
 const COMPLETE_SHOWN_KEY = 'manipulodia-konec-shown';
 export const isGameComplete = () => { const tasks = load(); return REQUIRED_TASKS.every(id => tasks[id]); };
@@ -66,7 +66,7 @@ export async function syncProgress ()
         if (!trida || !playerId) return;
 
         const tasks = load();
-        const results = Object.values(tasks);
+        const results = TASK_ORDER.filter(id => tasks[id]).map(id => tasks[id]);
         const sections = TASK_ORDER.filter(id => tasks[id]).map(id => ({ id, title: TASK_TITLES[id], ...tasks[id] }));
         const gender = playerGender() ?? CHARACTERS.find(c => c.id === localStorage.getItem('ig-postava'))?.gender ?? 'm';
         const body = JSON.stringify({
@@ -114,6 +114,7 @@ export function reportTask (id: TaskId, points: number, max: number, note = '')
         localStorage.setItem(KEY, JSON.stringify(tasks));
     }
     catch { /* storage blocked */ }
+    window.dispatchEvent(new Event(TASKS_CHANGED_EVENT)); // the task banner re-reads the tasks at once
     syncProgress();
     if (isGameComplete() && !completeShown()) window.dispatchEvent(new Event(GAME_COMPLETE_EVENT));
 }

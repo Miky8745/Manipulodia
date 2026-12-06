@@ -1,11 +1,21 @@
 {
   "lehci": {
     "title": "Pracovní list Manipulodia – lehčí verze (10–12 let)",
-    "intro": "Právě jsi dohrál/a hru Manipulodia. Odpověz na otázky a vyplň prázdná místa. Když si nejsi jistý/á, vrať se v duchu do hry.",
+    "intro": "Právě jsi dohrál/a hru Manipulodia. Odpověz na otázky a vyplň prázdná místa. Když si nejsi jistý/á, vrať se v duchu do hry. Sekce jdou stejně jako ve hře.",
     "answerLines": 2,
     "sections": [
       {
-        "heading": "Cizí muž v parku",
+        "heading": "Labyrint: cizí strejda",
+        "scenario": "Na školním výletě ses v labyrintu ztratil/a od ostatních. U lavičky tě oslovil cizí strejda: „Znám to tu jako své boty, odvedu tě k altánku, mám tu zkratku.“",
+        "questions": [
+          "Co je správné, když tě cizí člověk chce někam odvést? a) Půjdu s ním, zná zkratku. b) Zůstanu na místě a zavolám učitele. Zakroužkuj a napiš proč: ",
+          "Doplň: Když jsem se ztratil/a, zůstanu na ________ a zavolám někoho, koho ________.",
+          "Strejda řekl: „Nikomu nic neřeknu, bude to rychlé.“ Proč je to varovný signál?",
+          "Komu v takové situaci zavoláš?"
+        ]
+      },
+      {
+        "heading": "Park: cizí muž na lavičce",
         "scenario": "Na lavičce v parku tě oslovil starý pán. Nabízel sladkosti, ukazoval zvířátka a chtěl, abys šel/šla s ním kousek dál.",
         "questions": [
           "Co je správné, když tě cizí člověk zve s sebou? a) Půjdu, je milý. b) Odmítnu a půjdu za dospělým, kterého znám. Zakroužkuj a napiš proč: ",
@@ -15,7 +25,7 @@
         ]
       },
       {
-        "heading": "Dva starší kluci ve třídě",
+        "heading": "Třída: dva starší kluci",
         "scenario": "Dva starší kluci chtějí, abys vyřídil/a Pepovi, že jim má něco přinést. Jinak prý bude mít problém.",
         "questions": [
           "Je správné to Pepovi vyřídit a tlačit na něj? Ano / Ne. Napiš proč: ",
@@ -25,8 +35,8 @@
         ]
       },
       {
-        "heading": "Falešný profil na Snapchatu",
-        "scenario": "Na Snapchatu ti napsali Eliška a Marek. Tvrdí, že tě znají, ale ty jsi je nikdy neviděl/a.",
+        "heading": "Snapchat: nové kontakty",
+        "scenario": "Na Snapchatu ti napsali Eliška a Marek. Tvrdí, že tě znají, ale ty jsi je nikdy neviděl/a. Prohlížíš jejich snapy a hledáš, co nesedí.",
         "questions": [
           "Napiš dvě věci, podle kterých poznáš, že profil může být falešný: 1) ",
           "Doplň: Fotku podezřelého profilu můžu najít pomocí ________ vyhledávání obrázků.",
@@ -35,23 +45,33 @@
         ]
       },
       {
-        "heading": "Podvodný odkaz a falešná výhra",
-        "scenario": "Přišla ti SMS, že jsi vyhrál/a herní konzoli, stačí kliknout na odkaz a poslat jméno, adresu a kód.",
+        "heading": "Králíkárna: babička a bílý králíček",
+        "scenario": "Babička ti řekla, že dnes bílého králíčka chovat nemůžeš, protože je vystrašený. Ty ho ale moc chceš pochovat a zkoušíš ji přemluvit.",
         "questions": [
-          "Klikl/a bys na odkaz? Ano / Ne. Proč? ",
-          "Doplň: Pravé soutěže po mně nikdy nechtějí ________ ani ________.",
-          "Poznávací znamení podvodu je, když na tebe někdo tlačí, abys to udělal/a ________.",
-          "Co uděláš, když ti takovou zprávu pošle kamarád a jeho účet byl možná napaden?"
+          "Babička řekla ne. Co je správné? a) Respektuju to a počkám. b) Budu prosit, dokud nepovolí. Zakroužkuj a napiš proč: ",
+          "Doplň: Když někdo řekne ne, musím to ________. I kdyby to byla jen malá věc.",
+          "Řekl/a bys někdy: „Ty mě vůbec nemáš ráda, jinak bys mi to dovolila!“? Proč je tohle citové vydírání?",
+          "Napiš, jak se můžeš zeptat na dovolení slušně a nenechat se zlobit, když dostaneš ne."
         ]
       },
       {
-        "heading": "Internet: tři kontakty na Instagramu",
-        "scenario": "Na Instagramu ti píše nová kamarádka Eliška, soutěž, že jsi vyhrál/a, a spolužák Marek, který chce, abys mu poslal kód z telefonu.",
+        "heading": "Stromový dům: mamka Elišky",
+        "scenario": "V domečku na stromě tě mamka Elišky pohostila štrúdlem a pak ti řekla: „Všimla jsem si, že si na Instagramu píšeš s naší Eliškou. Dej si na ní pozor.“",
         "questions": [
+          "Proč ti mamka řekla, ať si dáš pozor? Co může být na účtu „Eliška“ špatně?",
+          "Doplň: Na účet, kterému nevěřím, se můžu zeptat ________ nebo ověřit, jestli je ________.",
+          "Co uděláš, když ti někdo, koho znáš jen z internetu, začne psát jako velký kamarád? a) Napíšu mu o sobě všechno. b) Budu opatrný/á a řeknu to dospělému. Zakroužkuj: ",
+          "Komu můžeš říct o tom, že ti píše někdo divný?"
+        ]
+      },
+      {
+        "heading": "Internet: SMS odkaz a Instagram",
+        "scenario": "Přišla ti SMS, že jsi vyhrál/a herní konzoli, stačí kliknout na odkaz. Na Instagramu ti navíc píše nová kamarádka Eliška, soutěž, že jsi vyhrál/a, a spolužák Marek, který chce, abys mu poslal kód z telefonu.",
+        "questions": [
+          "Klikl/a bys na odkaz v SMS? Ano / Ne. Proč? ",
+          "Doplň: Pravé soutěže po mně nikdy nechtějí ________ ani ________.",
           "Spoj kontakt s tím, co chce: Eliška – ________, Soutěž – ________, Marek – ________ (informace o tobě / kód / adresu a údaje).",
-          "Doplň: Kód, který mi přijde na telefon, nesmím ________ nikomu poslat.",
-          "Co je bezpečnější: a) Napsat Markovi na jinou známou cestu a ověřit to. b) Poslat mu kód hned. Zakroužkuj: ",
-          "Komu o podezřelé zprávě řekneš?"
+          "Co je bezpečnější: a) Napsat Markovi na jinou známou cestu a ověřit to. b) Poslat mu kód hned. Zakroužkuj: "
         ]
       }
     ],
@@ -104,16 +124,34 @@
       {
         "term": "Zablokovat a nahlásit",
         "definition": "Zabráníš nepříjemnému účtu, aby ti psal, a oznámíš ho správcům sítě."
+      },
+      {
+        "term": "Souhlas",
+        "definition": "Když někdo opravdu a dobrovolně řekne ano. Ne, to je ne, a nesmí se na něj tlačit ani prosit, dokud neřekne ano."
+      },
+      {
+        "term": "Citové vydírání",
+        "definition": "Když ti někdo vyvolává pocit viny („ty mě nemáš rád/a“), abys udělal/a, co chce."
       }
     ]
   },
   "tezsi": {
     "title": "Pracovní list Manipulodia – těžší verze (13–15 let)",
-    "intro": "Po odehrání hry Manipulodia se zamysli nad tím, jak manipulace funguje a jak se jí bránit. Odpovídej celými větami a vlastními argumenty; místo pro odpověď je pod každou otázkou.",
+    "intro": "Po odehrání hry Manipulodia se zamysli nad tím, jak manipulace funguje a jak se jí bránit. Sekce jsou ve stejném pořadí jako ve hře. Odpovídej celými větami a vlastními argumenty; místo pro odpověď je pod každou otázkou.",
     "answerLines": 4,
     "sections": [
       {
-        "heading": "Cizí muž v parku",
+        "heading": "Labyrint: cizí strejda",
+        "scenario": "Na školním výletě ses v bludišti ztratil/a od třídy. Cizí strejda ti nabídne zkratku k altánku a postupně zvyšuje tlak: „nikomu nic neřeknu“, „podívej se aspoň, kde to je“.",
+        "questions": [
+          "Popiš, jak strejda krok za krokem stupňuje svou nabídku. Které techniky používá (pomoc, spěch, malé ústupky) a proč fungují?",
+          "Proč je nebezpečné i „jen se podívat, kde ta zkratka je“? Co ten první malý ústupek mění?",
+          "Navrhni vlastní postup: co řekneš, co uděláš a koho zavoláš? Proč je rozumnější zůstat na místě?",
+          "Jak by se tvoje rozhodnutí změnilo, kdyby strejda tvrdil, že ho poslal učitel? Jak to ověříš?"
+        ]
+      },
+      {
+        "heading": "Park: cizí muž na lavičce",
         "scenario": "Starý pán v parku se přátelsky přisedl, nabízel sladkosti a zvířátka a postupně tlačil, ať jdeš s ním pryč z parku.",
         "questions": [
           "Popiš, jak pán krok za krokem získával důvěru. Které techniky použil a proč fungují?",
@@ -123,7 +161,7 @@
         ]
       },
       {
-        "heading": "Dva starší kluci ve třídě",
+        "heading": "Třída: dva starší kluci",
         "scenario": "Dva starší spolužáci po tobě chtějí, abys na Pepu tlačil/a, ať jim zítra něco přinese. Nabízejí, že ti za to „odpustí“.",
         "questions": [
           "Vysvětli, proč jde o vydírání a ne o legrační žert. Jak situace dopadne na Pepu, na tebe i na samotné kluky?",
@@ -133,7 +171,7 @@
         ]
       },
       {
-        "heading": "Falešný profil na Snapchatu",
+        "heading": "Snapchat: nové kontakty",
         "scenario": "Dva noví kontakty (Eliška a Marek) tě osloví na Snapchatu. Máš prozkoumat jejich snapy, poznat varovné signály a rozhodnout, kdo za účtem skutečně stojí.",
         "questions": [
           "Jaké nástroje a postupy použiješ k ověření profilu (zpětné vyhledávání fotek, stáří účtu, poloha, chování v chatu)? Co jednotlivé výsledky prokazují a co ne?",
@@ -143,23 +181,33 @@
         ]
       },
       {
-        "heading": "Podvodný odkaz a falešná výhra",
-        "scenario": "Přijde ti SMS o výhře herní konzole s odkazem, který po tobě chce osobní údaje a kód. Za odkazem se zařízení „zamkne“.",
+        "heading": "Králíkárna: babička a bílý králíček",
+        "scenario": "Babička ti nechce dovolit pochovat vystrašeného bílého králíčka. Můžeš její ne respektovat, jemně přemlouvat, nebo na ni tlačit pocitem viny („ty mě nemáš ráda“).",
         "questions": [
-          "Pojmenuj techniky, kterými se tě podvodníci snaží přimět ke kliknutí (časový tlak, lákadlo výhry, důvěryhodný vzhled). Které z nich ses mohl/a nechat zlákat?",
-          "Co všechno může podvodník získat po kliknutí na odkaz nebo po zadání kódu? Jaké jsou dlouhodobé následky?",
-          "Napiš sled kroků, které uděláš, pokud jsi na odkaz už klikl/a.",
-          "Jak poznáš, že je odkaz nebo zpráva podvodná dřív, než na ni klikneš?"
+          "Porovnej tři cesty: respektovat ne, přemlouvat a vyvolat pocit viny. Čím se liší a co každá z nich dělá s babičkou?",
+          "Proč je i povolení, které babička nakonec dá po tlaku, špatně získaný souhlas? Jak poznáš rozdíl mezi „ano“ z vlastní vůle a „ano“ z nátlaku?",
+          "Napiš, co můžeš říct a udělat, když dostaneš ne a moc po něčem toužíš. Jak zůstat slušný/á i zklamaný/á?",
+          "Kdy sám/sama tlačíš na druhé podobně jako v téhle situaci (v rodině, mezi kamarády, online)? Jak to příště uděláš jinak?"
         ]
       },
       {
-        "heading": "Internet: tři kontakty na Instagramu",
-        "scenario": "Na Instagramu ti píšou tři účty: Eliška (nová kamarádka s otázkami), falešná soutěž a údajný spolužák Marek, který potřebuje kód z tvého telefonu.",
+        "heading": "Stromový dům: mamka Elišky",
+        "scenario": "Mamka Elišky tě pohostí štrúdlem, nabídne ti schovat kočku do „kočkovárny“ a nakonec varuje: píšeš si na Instagramu s „Eliškou“ a má se na pozoru.",
         "questions": [
-          "Porovnej tři kontakty: co od tebe chtějí, jakou techniku používají a jaké osobní informace by tím získali?",
-          "U kterého ze tří je podle tebe nejtěžší manipulaci poznat a proč?",
-          "Navrhni, jak bys každému z nich odpověděl/a (nebo neodpověděl/a) a kdy konverzaci ukončíš.",
-          "Proč je důležité nikomu neposílat kódy, které ti přijdou na telefon, ani když žádost vypadá, že je od kamaráda?"
+          "Proč mamka varuje právě teď a takto nenápadně? Jaké důvěryhodné signály ve scéně vedou hráče k tomu, aby jí věřil/a?",
+          "Jak poznáš, že dospělému ve svém okolí můžeš věřit a že o tvé bezpečí upřímně stojí? Čím se liší od někoho, kdo důvěru jen předstírá?",
+          "Co všechno může stát za účtem „Eliška“? Vyjmenuj možnosti a napiš, jak je rozlišíš.",
+          "Naplánuj, co uděláš po varování: koho kontaktuješ, co komu ukážeš a jak si ověříš, kdo účet ovládá."
+        ]
+      },
+      {
+        "heading": "Internet: SMS odkaz a Instagram",
+        "scenario": "Přijde ti SMS o výhře herní konzole s odkazem, který po tobě chce osobní údaje a kód. Na Instagramu ti navíc píšou tři účty: Eliška (nová kamarádka s otázkami), falešná soutěž a údajný spolužák Marek, který potřebuje kód z tvého telefonu.",
+        "questions": [
+          "Pojmenuj techniky, kterými se tě podvodníci snaží přimět ke kliknutí (časový tlak, lákadlo výhry, důvěryhodný vzhled). Které z nich ses mohl/a nechat zlákat?",
+          "Co všechno může podvodník získat po kliknutí na odkaz nebo po zadání kódu? Jaké jsou dlouhodobé následky?",
+          "Porovnej tři kontakty na Instagramu: co od tebe chtějí, jakou techniku používají a jaké osobní informace by tím získali? U kterého je nejtěžší manipulaci poznat?",
+          "Napiš sled kroků, které uděláš, pokud jsi na odkaz už klikl/a, a vysvětli, proč nikdy neposíláš kódy, ani když žádost vypadá, že je od kamaráda."
         ]
       }
     ],
@@ -216,6 +264,14 @@
       {
         "term": "Hlášení a blokace",
         "definition": "Zablokování kontaktu, uložení důkazů (snímky obrazovky) a nahlášení dospělému, škole, platformě nebo policii."
+      },
+      {
+        "term": "Informovaný souhlas",
+        "definition": "Souhlas dán dobrovolně, bez nátlaku, citového vydírání a se znalostí situace; „ne“ platí, i když se druhý snaží přesvědčovat."
+      },
+      {
+        "term": "Citové vydírání",
+        "definition": "Využití pocitu viny, studu nebo strachu o vztah k tomu, aby druhý udělal, co si manipulátor přeje."
       }
     ]
   }

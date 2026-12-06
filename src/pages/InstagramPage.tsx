@@ -11,7 +11,16 @@ import { ContactScoreToast } from '../components/ContactScoreToast';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { withBase } from '../lib/basePath';
 import { useLockScroll } from '../lib/useLockScroll';
+import { useAutoCloseOnlineQuest } from '../apps/useAutoCloseOnlineQuest';
+import { GuideDrawer, type GuideStep } from '../components/GuideDrawer';
 import './InstagramPage.css';
+
+const IG_GUIDE: GuideStep[] = [
+    { title: 'Žádosti o sledování', text: 'Pod ❤ nahoře čekají žádosti od nových účtů. Můžeš je potvrdit, nebo smazat.' },
+    { title: 'Zprávy', text: 'Pod ✈ nahoře najdeš své konverzace. Můžeš otevřít chat s novým kontaktem a psát si s ním.' },
+    { title: 'V chatu', text: 'Můžeš odpovídat, co chceš, nebo neodpovídat vůbec. Po několika zprávách se v chatu nahoře objeví 🚩, kterou lze konverzaci nahlásit.' },
+    { title: 'Zpět na PC', text: 'Tlačítkem vlevo nahoře se vrátíš na počítač a můžeš otevřít další aplikaci.' }
+];
 
 const fallback = fallbackGradient;
 
@@ -173,6 +182,7 @@ function InstagramPage ()
     const initialThread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, 'ig');
     useLockScroll();
+    useAutoCloseOnlineQuest(player.id);
 
     return (
         <div className="ig-page">
@@ -224,6 +234,7 @@ function InstagramPage ()
             </div>
 
             {story !== null && <StoryViewer key={story} index={story} onClose={() => setStory(null)} onNavigate={setStory} />}
+            <GuideDrawer storageKey="ig-guide-seen-v1" goal="Podívej se, kdo ti na Instagramu píše." steps={IG_GUIDE} theme="instagram" />
         </div>
     );
 }

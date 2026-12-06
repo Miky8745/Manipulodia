@@ -1,7 +1,6 @@
 import { Scene } from 'phaser';
 import { EventBus } from '../../EventBus';
-import { markMini, miniDone, playerGender } from '../progressBridge';
-import { reportTask } from '../../../ai/progress';
+import { markMini, miniDone, playerGender, reportTask } from '../progressBridge';
 
 // Pictures of the uncle ("strejda") met at the bench in the maze: put strejda1.jpg / strejda-1.jpg, 2 and 3 into
 // src/sprites/story/labyrint/ (png / jpeg work too). Missing pictures are simply skipped.

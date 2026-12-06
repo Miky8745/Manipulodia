@@ -1,4 +1,5 @@
-import type { TaskId } from './progress';
+import { isTaskDone, type TaskId } from './progress';
+import { isHacked } from '../lib/hack';
 
 // The chosen game mode (set by the Gamemode page): 'pribehovka' | 'volna'. Story-only features check it.
 export const GAMEMODE_KEY = 'manipulodia-gamemode';
@@ -17,3 +18,10 @@ export const SECTIONS: Section[] = [
     { id: 'strom', ids: ['strom'], loc: 'tree', title: 'Stromový dům', task: 'Vylez do stromového domu za mamkou Elišky' },
     { id: 'internet', ids: ['odkaz', 'ig-eliska', 'ig-soutez', 'ig-marek'], loc: 'room', title: 'Internet', task: 'Zkus internet na počítači v pokoji' }
 ];
+
+// The online questline's own "done" rule: all three chats (Eliška, the fake contest, Marek) closed, or the
+// player got hacked instead. "odkaz" (the scam link) deliberately isn't required here even though it's one
+// of the 'internet' section's ids - it only ever gets marked done by actually clicking the link, which
+// always sets isHacked() too, so a player who never falls for it could otherwise never finish the chapter.
+export const INTERNET_CHAT_IDS: TaskId[] = ['ig-eliska', 'ig-soutez', 'ig-marek'];
+export const internetQuestDone = () => INTERNET_CHAT_IDS.every(isTaskDone) || isHacked();
