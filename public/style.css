@@ -1342,7 +1342,7 @@ html.scroll-locked, html.scroll-locked body {
     background: rgba(127, 216, 255, 0.16);
     border: 2px solid rgba(127, 216, 255, 0.5);
     color: #e8fbff;
-    font-family: "Press Start 2p", monospace;
+    font-family: inherit;
     font-size: 0.6em;
     letter-spacing: 0.5px;
     padding: 10px 14px;
@@ -1367,6 +1367,13 @@ html.scroll-locked, html.scroll-locked body {
 .dialog-choice-button:active {
     background: rgba(91, 194, 232, 0.4);
     transform: translateX(4px) scale(0.98);
+}
+
+/* Touch: taller option buttons with more room between them, so a finger (less precise than a mouse
+   cursor) is less likely to tap the wrong choice or the one right next to it. */
+@media (pointer: coarse) {
+    .dialog-choices { gap: 16px; }
+    .dialog-choice-button { padding: 22px 14px; }
 }
 
 .dialog-restart-button {
@@ -1944,6 +1951,9 @@ html.scroll-locked, html.scroll-locked body {
 .dialog-answer-submit { font-size: 1.05em; font-weight: bold; }
 .dialog-score { font-size: 1.1em; font-weight: bold; text-shadow: none; }
 .dialog-next-button { font-size: 1.05em; }
+/* The multiple-choice options (strejda's maze riddle, babka's hay-pile questions) were left at their
+   original tiny size when the rest of the dialog got this legibility pass - bump them to match. */
+.dialog-choice-button { font-size: 1.05em; font-weight: 500; }
 
 /* The narrator's ("Vypravěč") dialog window has a frame in #540D1B; all other dialogs keep the normal HUD look. */
 .dialog-box.dialog-narrator {
