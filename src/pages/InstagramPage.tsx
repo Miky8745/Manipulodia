@@ -11,6 +11,7 @@ import { ContactScoreToast } from '../components/ContactScoreToast';
 import { useIncomingMessages } from '../notify/useIncomingMessages';
 import { withBase } from '../lib/basePath';
 import { useLockScroll } from '../lib/useLockScroll';
+import { useAutoCloseOnlineQuest } from '../apps/useAutoCloseOnlineQuest';
 import { GuideDrawer, type GuideStep } from '../components/GuideDrawer';
 import './InstagramPage.css';
 
@@ -181,6 +182,7 @@ function InstagramPage ()
     const initialThread = new URLSearchParams(window.location.search).get('thread');
     useIncomingMessages(player.gender, 'ig');
     useLockScroll();
+    useAutoCloseOnlineQuest(player.id);
 
     return (
         <div className="ig-page">

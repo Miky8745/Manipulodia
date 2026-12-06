@@ -26,8 +26,7 @@ import { MomChat, MOM_TEXTURE, MOM_TEXTURE_URL, MOM_FRAME } from './playdemo/mom
 import { TreeCats, preloadTreeCats } from './playdemo/treeCats';
 import { MazeStory, preloadMazeStory } from './playdemo/mazeStory';
 import { IntroStory, preloadIntroStory } from './playdemo/introStory';
-import { SECTIONS, GAMEMODE_KEY, type Section } from '../../ai/sections';
-import type { TaskId } from '../../ai/progress';
+import { SECTIONS, GAMEMODE_KEY, type Section, internetQuestDone } from '../../ai/sections';
 import { HayStory, preloadHayStory } from './playdemo/hayStory';
 import { PenRabbits, preloadPenRabbits } from './playdemo/penRabbits';
 import { Babka, BABKA_TEXTURE, BABKA_TEXTURE_URL, BABKA_FRAME_WIDTH, BABKA_FRAME_HEIGHT } from './playdemo/babka';
@@ -955,13 +954,11 @@ export class PlayDemo extends Scene
     }
 
     // Whether a story section counts as finished. The online questline special-cases itself (see
-    // GameCompleteModal's internetDone): "odkaz" (the scam link) doesn't have to be done too - a player
-    // who never falls for it would otherwise never finish the section - and getting hacked ends it on
-    // its own regardless of whether all three chats (Eliška, the contest, Marek) had a clear outcome yet.
+    // sections.ts's internetQuestDone): it's done once all three chats (Eliška, the contest, Marek) have
+    // a clear outcome, or the player got hacked - "odkaz" (the scam link) doesn't have to be done too.
     private sectionDone (s: Section)
     {
-        const chatIds: TaskId[] = ['ig-eliska', 'ig-soutez', 'ig-marek'];
-        return s.id === 'internet' ? chatIds.every(isTaskDone) || isHacked() : s.ids.every(isTaskDone);
+        return s.id === 'internet' ? internetQuestDone() : s.ids.every(isTaskDone);
     }
 
     // Story mode: a finished section can't be entered again.

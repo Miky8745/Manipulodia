@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { GAME_COMPLETE_EVENT, TASKS_CHANGED_EVENT, isGameComplete, isTaskDone, markCompleteShown, completeShown, type TaskId } from '../ai/progress';
-import { GAMEMODE_KEY } from '../ai/sections';
+import { GAME_COMPLETE_EVENT, TASKS_CHANGED_EVENT, isGameComplete, isTaskDone, markCompleteShown, completeShown } from '../ai/progress';
+import { GAMEMODE_KEY, INTERNET_CHAT_IDS, internetQuestDone } from '../ai/sections';
 import { EventBus } from '../game/EventBus';
 import { playerCharacter } from '../apps/player';
 import { currentNick, playerGender } from '../lib/session';
@@ -19,14 +19,9 @@ const speech = (hacked: boolean): string[] => [
 ];
 const POPUP_MS = 3200;
 
-// Story mode ends once the online questline is over: either all three chats (Eliška, the contest, Marek) have a clear
-// outcome, or the player got hacked instead. "odkaz" (the scam link) is deliberately not part of this: it only ever
-// gets marked done by actually clicking the link (LinkPage.tsx), which always sets isHacked() too - requiring it here
-// would mean a player who never falls for the link could never finish the story on the safe path.
+// Story mode ends once the online questline is over (see sections.ts's internetQuestDone: all three chats closed, or hacked).
 const storyMode = () => { try { return localStorage.getItem(GAMEMODE_KEY) === 'pribehovka'; } catch { return false; } };
-const INTERNET_CHAT_IDS: TaskId[] = ['ig-eliska', 'ig-soutez', 'ig-marek'];
-const internetDone = () => INTERNET_CHAT_IDS.every(isTaskDone);
-const finished = () => (storyMode() ? internetDone() || isHacked() : isGameComplete());
+const finished = () => (storyMode() ? internetQuestDone() : isGameComplete());
 
 // The end: the intro picture with a "Game complete!" pop-up, then the narrator ends the game, and then the page for the pupil
 // / public opens (certificate, worksheet, charts and summary).
@@ -44,7 +39,7 @@ export function GameCompleteModal ()
             // Wait until the dialog of the last scene (its score and explanation) has been dismissed.
             if (document.querySelector('.story-dialog-box')) { window.clearTimeout(timer); timer = window.setTimeout(check, 800); return; }
             started.current = true;
-            hacked.current = isHacked() && !internetDone();
+            hacked.current = isHacked() && !INTERNET_CHAT_IDS.every(isTaskDone);
             EventBus.emit('outro-active', true);
             EventBus.emit('player-freeze', true);
             setStage('popup');
