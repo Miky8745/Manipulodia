@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { EventBus } from '../game/EventBus';
-import { isTaskDone, miniDone, TASKS_CHANGED_EVENT } from '../ai/progress';
+import { isTaskDone, TASKS_CHANGED_EVENT } from '../ai/progress';
 import { SECTIONS } from '../ai/sections';
 import { GAMEMODE_KEY } from '../pages/GamemodePage';
 import { CHALET_PENDING_KEY } from '../game/scenes/playdemo/introStory';
@@ -35,8 +35,9 @@ export function TaskBanner ()
     let text = current.task;
     if (current.id === 'internet')
     {
-        if (!(['ig-eliska', 'ig-soutez', 'ig-marek'] as const).every(isTaskDone)) text = 'Jdi na Instagram na počítači v pokoji';
-        else if (!miniDone('whatsapp')) text = 'Jdi na WhatsApp na počítači v pokoji';
+        // Each contact lives on its own app: Eliška on Instagram, Marek on WhatsApp, the fake contest on SMS.
+        if (!isTaskDone('ig-eliska')) text = 'Jdi na Instagram na počítači v pokoji';
+        else if (!isTaskDone('ig-marek')) text = 'Jdi na WhatsApp na počítači v pokoji';
         else text = 'Jdi na SMS na počítači v pokoji';
     }
 

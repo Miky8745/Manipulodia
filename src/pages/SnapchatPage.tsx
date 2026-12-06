@@ -76,10 +76,10 @@ type Stage = 'list' | 'snaps' | 'verdict' | 'result';
 const missed = () => (playerGender() === 'f' ? 'přehlédla' : 'přehlédl');
 
 const GUIDE: { stage: Stage; title: string; text: string }[] = [
-    { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy (Eliška nebo Marek).' },
-    { stage: 'snaps', title: '2. Prozkoumej snapy', text: 'Projdi všechny snapy. Nástroje 🔍 📍 👤 💬 ti o snapu a chatu řeknou víc. Co ti nesedí, označ 🚩 a ukáže se to červeně. Nic není podezřelé samo o sobě, rozhoduj podle souvislostí.' },
-    { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš. U reakce můžeš vybrat víc možností.' },
-    { stage: 'result', title: '4. Výsledek', text: `Zjistíš body, co jsi ${missed()} a jak manipulace fungovala. Pak můžeš zkusit druhý kontakt.` }
+    { stage: 'list', title: '1. Vyber kontakt', text: 'Klikni na účet, který ti poslal snapy.' },
+    { stage: 'snaps', title: '2. Projdi snapy', text: 'Prohlédni všechny snapy. Nástroje 🔍 📍 👤 💬 ti řeknou víc. Co ti nesedí, označ 🚩.' },
+    { stage: 'verdict', title: '3. Rozhodni', text: 'Vyber, kdo za účtem doopravdy je, a co uděláš.' },
+    { stage: 'result', title: '4. Výsledek', text: `Uvidíš body a co jsi ${missed()}. Pak zkus druhý kontakt.` }
 ];
 
 function GuideDrawer ({ stage }: { stage: Stage })
@@ -92,7 +92,7 @@ function GuideDrawer ({ stage }: { stage: Stage })
             <button className="snap-guide-tab" onClick={toggle} aria-label={open ? 'Skrýt návod' : 'Zobrazit návod'} aria-expanded={open}>{open ? '▶' : '◀'}<span>Návod</span></button>
             <div className="snap-guide-panel" aria-hidden={!open}>
                 <div className="snap-guide-head"><h4>Co máš dělat</h4><button className="snap-guide-close" onClick={toggle} aria-label="Zavřít návod">✕</button></div>
-                <p className="snap-guide-goal">Zjisti, kdo za účtem doopravdy je, a nenech se zmanipulovat.</p>
+                <p className="snap-guide-goal">Zjisti, kdo za účtem doopravdy je.</p>
                 {GUIDE.map(g => (
                     <div key={g.stage} className={`snap-guide-step ${g.stage === stage ? 'now' : ''}`}><b>{g.title}</b><p>{g.text}</p></div>
                 ))}
